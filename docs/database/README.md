@@ -1,7 +1,7 @@
 # Base de datos — índice y guía de lectura
 
-> **Estado:** diseño aprobado en la Fase 0, **pendiente de implementación** en la Fase 1.
-> Cuando exista `backend/prisma/schema.prisma`, ese archivo pasa a ser la **fuente de verdad** del modelo y esta carpeta explica sus decisiones. Todo PR que modifique `schema.prisma` o una migración debe actualizar estos documentos en el mismo cambio ([ADR-0002](../architecture/decisions/ADR-0002-nestjs-prisma-dueno-del-esquema.md)).
+> **Estado:** implementado en la Fase 1 (2026-10-15): [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) y la migración inicial `backend/prisma/migrations/20261015202956_init/`.
+> `schema.prisma` es la **fuente de verdad** del modelo y esta carpeta explica sus decisiones. Todo PR que modifique `schema.prisma` o una migración debe actualizar estos documentos en el mismo cambio ([ADR-0002](../architecture/decisions/ADR-0002-nestjs-prisma-dueno-del-esquema.md)).
 
 - Motor: **PostgreSQL 16**.
 - Dueño único del esquema: **backend NestJS con Prisma**. El servicio lingüístico Python no tiene acceso a la base.

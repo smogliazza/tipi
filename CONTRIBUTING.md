@@ -4,7 +4,7 @@
 
 1. Crear una rama desde `main`: `tipo/descripcion-corta` (por ejemplo, `feat/vocabulary-filters`, `fix/oauth-state`, `docs/database-indexes`). Para el trabajo por fases: `fase-N-tema`.
 2. Hacer cambios pequeños y coherentes. Una funcionalidad o capa por PR cuando sea posible.
-3. Antes de abrir el PR, ejecutar localmente: `make lint typecheck test` (a partir de la Fase 1).
+3. Antes de abrir el PR, ejecutar localmente: `make lint typecheck test`.
 4. Abrir un PR con: qué cambia, por qué, cómo se probó (comandos y resultados reales), qué documentación se actualizó y qué queda pendiente.
 5. Al menos una revisión antes de fusionar a `main`. `main` siempre debe poder levantarse siguiendo el README.
 

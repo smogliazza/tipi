@@ -39,3 +39,6 @@ backend/src/generated/prisma/
 *.log
 npm-debug.log*
 pnpm-debug.log*
+
+# Overrides locales de Docker Compose (por ejemplo, CA de un proxy corporativo)
+compose.override.local.yaml

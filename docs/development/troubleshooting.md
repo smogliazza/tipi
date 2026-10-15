@@ -1,0 +1,133 @@
+# Solución de problemas
+
+Problemas **reales** encontrados al construir y verificar el entorno (Fase 1, 2026-10-15), con su síntoma, causa y solución. Si encontrás uno nuevo, agregalo acá en el mismo PR que lo resuelve.
+
+## Instalación
+
+### Corepack no logra ejecutar pnpm 12
+
+**Síntoma:** `pnpm -v` descarga `pnpm-12.x.tgz` y falla con `Cannot find module '…/corepack/v1/pnpm/12.x/bin/pnpm.cjs'`.
+
+**Causa:** en el entorno verificado (Node 22.22 con su Corepack), Corepack descargó pnpm 12 pero no encontró su ejecutable. No se investigó más a fondo: pnpm 10 funciona sin problemas.
+
+**Solución:** ya está resuelta en el repo: cada `package.json` fija `"packageManager": "pnpm@10.34.7"` y Corepack usa esa versión dentro de `backend/` y `frontend/`. Ejecutá `pnpm` siempre desde la carpeta del componente (o con `make`). Ver [ADR-0011](../architecture/decisions/ADR-0011-versiones-iniciales.md).
+
+### Avisos de "Ignored build scripts" al instalar
+
+**Síntoma:** `pnpm install` avisa que ignoró scripts de `prisma`, `@prisma/engines`, `esbuild`.
+
+**Causa:** pnpm 10 no ejecuta scripts de instalación de dependencias salvo que se autoricen.
+
+**Solución:** ya están autorizados en `pnpm.onlyBuiltDependencies` de cada `package.json`. Si agregás una dependencia que necesita su script, sumala a esa lista (no uses `pnpm approve-builds` de forma interactiva en el repo).
+
+## Docker
+
+### `docker info` dice que no puede conectarse al daemon
+
+**Síntoma:** `failed to connect to the docker API at unix:///var/run/docker.sock`.
+
+**Causa:** está instalado el cliente de Docker pero el servicio no está corriendo.
+
+**Solución:** abrí Docker Desktop, o en Linux `sudo systemctl start docker`. (En el entorno del agente se inició a mano con `dockerd`.)
+
+### `429 Too Many Requests` al descargar imágenes de Docker Hub
+
+**Síntoma:** `docker compose build` falla en `FROM python:3.13-slim` con `unexpected status … 429 Too Many Requests`.
+
+**Causa:** Docker Hub limita las descargas anónimas por IP (frecuente en redes compartidas o CI).
+
+**Solución:** `docker login` con una cuenta gratuita (sube el límite), o descargar la imagen desde un espejo y etiquetarla con el nombre original, sin tocar los Dockerfiles:
+
+```bash
+docker pull mirror.gcr.io/library/python:3.13-slim && docker tag mirror.gcr.io/library/python:3.13-slim python:3.13-slim
+docker pull mirror.gcr.io/library/node:22-bookworm-slim && docker tag mirror.gcr.io/library/node:22-bookworm-slim node:22-bookworm-slim
+docker pull mirror.gcr.io/library/node:22-bookworm && docker tag mirror.gcr.io/library/node:22-bookworm node:22-bookworm
+```
+
+### `CERTIFICATE_VERIFY_FAILED` / `self-signed certificate in certificate chain` durante el build
+
+**Síntoma:** dentro del build, `pip`, `uv` o `pnpm` fallan al descargar paquetes por un certificado no confiable.
+
+**Causa:** la red pasa por un proxy que inspecciona TLS (habitual en redes corporativas) y su CA no está dentro de la imagen.
+
+**Solución:** no desactives la verificación TLS. Sin modificar los Dockerfiles del repo, usá un override local que **no se versiona** y que agrega la CA a cada imagen. Con BuildKit, copiá la CA a una carpeta (`./ca/ca.crt`), generá copias de los Dockerfiles que, después de cada `FROM`, agreguen:
+
+```dockerfile
+COPY --from=ca ca.crt /opt/corporate-ca.crt
+ENV SSL_CERT_FILE=/opt/corporate-ca.crt NODE_EXTRA_CA_CERTS=/opt/corporate-ca.crt PIP_CERT=/opt/corporate-ca.crt REQUESTS_CA_BUNDLE=/opt/corporate-ca.crt
+```
+
+y apuntá a ellas con un `compose.override.local.yaml` (`build.dockerfile` + `build.additional_contexts: { ca: ./ca }`): `docker compose -f compose.yaml -f compose.override.local.yaml build`. Si `SSL_CERT_FILE` apunta solo a la CA corporativa, tiene que ser un *bundle* que incluya también las raíces públicas. Así se verificaron las imágenes en el entorno del agente.
+
+### El backend no puede ejecutar migraciones dentro de una imagen `-slim`
+
+**Síntoma (previsto y confirmado):** la imagen `node:22-bookworm-slim` no trae `libssl`/`libcrypto`, que el motor de migraciones de Prisma necesita. Instalarlo con `apt-get` exige acceso a `deb.debian.org`, que algunas redes bloquean.
+
+**Solución adoptada:** la imagen de **desarrollo** del backend usa `node:22-bookworm` (completa, con OpenSSL). La imagen de producción, más liviana, se define en la Fase 7.
+
+### Un contenedor recibe variables que no le corresponden
+
+**Síntoma:** con `env_file: .env`, todos los contenedores reciben **todo** el `.env` (por ejemplo, `language-ai` recibía `DATABASE_URL`, lo que viola [ADR-0002](../architecture/decisions/ADR-0002-nestjs-prisma-dueno-del-esquema.md)).
+
+**Solución adoptada:** `compose.yaml` no usa `env_file`; cada servicio declara la lista explícita de variables que necesita (`environment:` con `${VAR:-}`). Si agregás una variable, sumala solo al servicio que la usa. Comprobación: `docker compose exec language-ai env | grep DATABASE_URL` no debe mostrar nada.
+
+## Configuración
+
+### El servicio lingüístico no arranca con el `.env` de ejemplo
+
+**Síntoma:** `Input should be a valid number, unable to parse string as a number` para `LLM_PRICE_INPUT_PER_MTOK` (variables vacías como `LLM_PRICE_INPUT_PER_MTOK=`).
+
+**Causa:** pydantic-settings trataba la cadena vacía como valor.
+
+**Solución:** ya corregido (`env_ignore_empty=True`): una variable vacía equivale a no definida, igual que en el backend. Hay un test que lo cubre.
+
+### El backend o el servicio lingüístico se niegan a arrancar
+
+Es intencional: validan sus variables al arrancar y muestran **qué** variable falla, nunca su valor. Ejemplos reales:
+
+```text
+Configuración inválida. Revisá las variables de entorno:
+  - INTERNAL_SERVICE_TOKEN: debe tener al menos 32 caracteres
+```
+
+Revisá `.env` contra `.env.example` y [environment-variables.md](../operations/environment-variables.md).
+
+## Base de datos y Prisma 7
+
+### `prisma` no encuentra `DATABASE_URL`
+
+**Causa:** desde Prisma 7 la CLI no lee `.env` por sí sola.
+
+**Solución:** ya resuelto: `backend/prisma.config.ts` carga el `.env` de la raíz del monorepo (sin pisar variables ya definidas). Ejecutá los comandos desde `backend/` o con `make`.
+
+### `prisma migrate reset` no ejecuta el seeder
+
+**Causa:** cambio de comportamiento en Prisma 7.
+
+**Solución:** usá `make db-reset` (`pnpm db:reset`), que corre `prisma migrate reset --force` y después `prisma db seed`.
+
+### `prisma migrate reset` se niega a correr cuando lo ejecuta un agente de IA
+
+**Síntoma:** el comando termina con un mensaje que pide el consentimiento explícito de la persona usuaria y menciona `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION`.
+
+**Causa:** Prisma 7 detecta que lo ejecuta un agente de IA y bloquea acciones destructivas.
+
+**Solución:** a una persona que ejecuta `make db-reset` en su terminal no le pasa. Un agente debe pedir permiso explícito a la persona usuaria antes de reiniciar la base y no esquivar la salvaguarda. Los tests de integración no reinician la base: usan `prisma migrate deploy` + `TRUNCATE` sobre `tipi_test`.
+
+### Cambiaste una migración que ya estaba aplicada en tu base local
+
+**Síntoma:** `prisma migrate dev` avisa que la migración fue modificada después de aplicarse y propone reiniciar.
+
+**Solución:** solo en tu base local: `make db-reset`. Para la base de tests: `docker compose exec postgres sh -c 'dropdb -U tipi tipi_test && createdb -U tipi -O tipi tipi_test'` (o `dropdb`/`createdb` locales). **Nunca** se edita una migración aplicada en un entorno compartido: se crea una nueva ([migrations.md](../database/migrations.md)).
+
+## Desarrollo
+
+### `nest start --watch` dice "Found 0 errors" pero falla con `Cannot find module 'dist/main'`
+
+**Causa:** compilación incremental de TypeScript + borrado de `dist/` al iniciar: con un `*.tsbuildinfo` viejo, `tsc` cree que no hay nada que emitir.
+
+**Solución:** ya corregido (`"incremental": false` en `backend/tsconfig.build.json`). Si te pasa con otra configuración, borrá `backend/*.tsbuildinfo`. En Docker se veía al **reiniciar** el contenedor `backend` (el primer arranque funcionaba): si tenés una imagen construida antes de la corrección, reconstruila con `docker compose build backend`.
+
+### `make dev` deja procesos vivos
+
+Ctrl+C detiene los tres servicios (el `Makefile` captura la señal y termina el grupo de procesos). Si cerraste la terminal de otra forma y quedó algo escuchando en 3000, 5173 u 8000, buscá el proceso (`lsof -i :3000`) y terminalo.

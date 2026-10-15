@@ -1,0 +1,147 @@
+# TIPI — entorno de desarrollo local con Docker Compose.
+# Uso: `cp .env.example .env && make up`. Guía: docs/development/local-setup.md
+#
+# - postgres: única base de datos; solo el backend tiene su URL.
+# - backend: NestJS en modo desarrollo (recarga al guardar).
+# - language-ai: FastAPI; sin DATABASE_URL. Publicado en localhost:8000 solo para diagnóstico.
+# - frontend: Vite con proxy de /api hacia el backend.
+#
+# En producción no se usa este archivo (ver Fase 7).
+
+name: ${COMPOSE_PROJECT_NAME:-tipi}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Definí POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Definí POSTGRES_DB en .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  language-ai:
+    build:
+      context: ./services/language-ai
+      dockerfile: ../../docker/language-ai/Dockerfile
+      target: dev
+    restart: unless-stopped
+    # Lista explícita: este servicio nunca recibe DATABASE_URL ni credenciales de Google.
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Definí INTERNAL_SERVICE_TOKEN en .env}
+      TRANSLATION_PROVIDER: ${TRANSLATION_PROVIDER:-demo}
+      CONTENT_PROVIDER: ${CONTENT_PROVIDER:-demo}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-}
+      LLM_PRICE_INPUT_PER_MTOK: ${LLM_PRICE_INPUT_PER_MTOK:-}
+      LLM_PRICE_OUTPUT_PER_MTOK: ${LLM_PRICE_OUTPUT_PER_MTOK:-}
+      DEEPL_API_KEY: ${DEEPL_API_KEY:-}
+      GENERATION_MAX_RETRIES: ${GENERATION_MAX_RETRIES:-}
+      PROMPT_VERSION_TRANSLATE: ${PROMPT_VERSION_TRANSLATE:-}
+      PROMPT_VERSION_SCENARIOS: ${PROMPT_VERSION_SCENARIOS:-}
+      PROMPT_VERSION_EXERCISES: ${PROMPT_VERSION_EXERCISES:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./services/language-ai/app:/app/app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../docker/backend/Dockerfile
+      target: dev
+    restart: unless-stopped
+    # Lista explícita: el backend nunca recibe claves de proveedores de IA/traducción.
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      APP_URL: ${APP_URL:-http://localhost:5173}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_URL_TEST: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}_test
+      SESSION_COOKIE_SECRET: ${SESSION_COOKIE_SECRET:?Definí SESSION_COOKIE_SECRET en .env}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-}
+      SESSION_ABSOLUTE_TTL_DAYS: ${SESSION_ABSOLUTE_TTL_DAYS:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      GOOGLE_MOBILE_CLIENT_IDS: ${GOOGLE_MOBILE_CLIENT_IDS:-}
+      DEMO_MODE: ${DEMO_MODE:-}
+      DEMO_MODE_ALLOW_IN_PRODUCTION: ${DEMO_MODE_ALLOW_IN_PRODUCTION:-}
+      LANGUAGE_SERVICE_URL: http://language-ai:8000
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Definí INTERNAL_SERVICE_TOKEN en .env}
+      LANGUAGE_SERVICE_TIMEOUT_MS: ${LANGUAGE_SERVICE_TIMEOUT_MS:-}
+      LANGUAGE_SERVICE_BATCH_TIMEOUT_MS: ${LANGUAGE_SERVICE_BATCH_TIMEOUT_MS:-}
+      SRS_LADDER: ${SRS_LADDER:-}
+      PRACTICE_DEFAULT_SESSION_SIZE: ${PRACTICE_DEFAULT_SESSION_SIZE:-}
+      TRANSLATION_CACHE_TTL_DAYS: ${TRANSLATION_CACHE_TTL_DAYS:-}
+      RATE_LIMIT_TRANSLATIONS_PER_MINUTE: ${RATE_LIMIT_TRANSLATIONS_PER_MINUTE:-}
+      RATE_LIMIT_TRANSLATIONS_PER_DAY: ${RATE_LIMIT_TRANSLATIONS_PER_DAY:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      OPENAPI_ENABLED: ${OPENAPI_ENABLED:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/prisma:/app/prisma
+      - ./backend/test:/app/test
+    depends_on:
+      postgres:
+        condition: service_healthy
+      language-ai:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/frontend/Dockerfile
+      target: dev
+    restart: unless-stopped
+    # Solo variables VITE_* (públicas) y el destino del proxy.
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+      VITE_DEV_API_PROXY_TARGET: http://backend:3000
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  pgdata:

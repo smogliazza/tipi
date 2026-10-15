@@ -8,7 +8,7 @@ TIPI es una aplicación web de aprendizaje de vocabulario que conecta la traducc
 traducir → comprender → guardar → practicar → recordar
 ```
 
-> **Estado actual: Fase 0 completa — documentación y decisiones.** Todavía no hay código ejecutable. Ver el [plan de implementación](docs/development/implementation-plan.md).
+> **Estado actual: Fase 1 completa — infraestructura y base de datos.** Los tres servicios arrancan con sus healthchecks, la base se crea desde cero con migraciones y seeders, y lint, tipos y tests pasan. Todavía no hay funciones de producto (login, traducción, práctica): llegan en las fases 2 a 5. Ver el [plan de implementación](docs/development/implementation-plan.md).
 
 ## Arquitectura en 30 segundos
 
@@ -17,7 +17,7 @@ traducir → comprender → guardar → practicar → recordar
 | [`frontend/`](frontend/) | Interfaz web responsive | React + TypeScript + Vite |
 | [`backend/`](backend/) | API pública `/api/v1`, dominio y **única dueña** de la base de datos | NestJS + TypeScript + Prisma |
 | [`services/language-ai/`](services/language-ai/) | Servicio interno de traducción y generación lingüística (sin base de datos) | Python + FastAPI + Pydantic |
-| `docker/` | Dockerfiles por componente (Fase 1) | Docker Compose |
+| [`docker/`](docker/) | Dockerfiles de desarrollo por componente | Docker Compose |
 | [`docs/`](docs/) | Documentación técnica y funcional | Markdown + Mermaid |
 
 Base de datos: PostgreSQL 16. Login: Google OAuth. Detalles en [docs/architecture/overview.md](docs/architecture/overview.md).
@@ -32,14 +32,17 @@ Base de datos: PostgreSQL 16. Login: Google OAuth. Detalles en [docs/architectur
 
 ## Inicio rápido
 
-Disponible a partir de la Fase 1. El procedimiento previsto (con y sin Docker) está en [docs/development/local-setup.md](docs/development/local-setup.md). Resumen:
+Procedimiento completo (con y sin Docker) en [docs/development/local-setup.md](docs/development/local-setup.md). Resumen con Docker:
 
 ```bash
 cp .env.example .env
 make up
-make db-migrate db-seed
-# http://localhost:5173
+make db-migrate DOCKER=1
+make db-seed DOCKER=1
+# http://localhost:5173 → página "Estado del sistema"
 ```
+
+Si algo falla: [docs/development/troubleshooting.md](docs/development/troubleshooting.md).
 
 Sin credenciales de Google ni de un proveedor de IA, TIPI funciona en **modo demo**, siempre identificado como tal.
 

@@ -25,7 +25,7 @@ public/
 tests/          e2e (Playwright, Fase 6)
 ```
 
-## Comandos (a partir de la Fase 1)
+## Comandos
 
 ```bash
 pnpm install

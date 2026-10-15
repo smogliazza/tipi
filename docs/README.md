@@ -34,7 +34,7 @@
 | [api-contracts.md](architecture/api-contracts.md) | API pública `/api/v1`: convenciones, errores, endpoints, límites |
 | [language-service-contract.md](architecture/language-service-contract.md) | Contrato interno NestJS ↔ Python |
 | [ai-providers.md](architecture/ai-providers.md) | Adaptadores de proveedores y criterios de evaluación (preliminar) |
-| [decisions/](architecture/decisions/README.md) | ADRs 0001–0010 |
+| [decisions/](architecture/decisions/README.md) | ADRs 0001–0011 |
 
 ## Base de datos
 
@@ -56,6 +56,7 @@
 | [phase-reports.md](development/phase-reports.md) | Informe de cierre de cada fase |
 | [local-setup.md](development/local-setup.md) | Levantar el entorno (con y sin Docker) |
 | [testing.md](development/testing.md) | Estrategia y comandos de prueba |
+| [troubleshooting.md](development/troubleshooting.md) | Problemas reales encontrados y cómo resolverlos |
 
 ## Seguridad y operación
 
@@ -65,4 +66,3 @@
 | [environment-variables.md](operations/environment-variables.md) | Todas las variables de entorno |
 | `operations/deployment.md` | *Fase 7* |
 | `operations/backup-restore.md` | *Fase 7* |
-| `development/troubleshooting.md` | *Fase 1* (se escribe con problemas reales encontrados) |
