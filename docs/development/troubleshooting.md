@@ -126,7 +126,7 @@ Revisá `.env` contra `.env.example` y [environment-variables.md](../operations/
 
 **Causa:** compilación incremental de TypeScript + borrado de `dist/` al iniciar: con un `*.tsbuildinfo` viejo, `tsc` cree que no hay nada que emitir.
 
-**Solución:** ya corregido (`"incremental": false` en `backend/tsconfig.build.json`). Si te pasa con otra configuración, borrá `backend/*.tsbuildinfo`.
+**Solución:** ya corregido (`"incremental": false` en `backend/tsconfig.build.json`). Si te pasa con otra configuración, borrá `backend/*.tsbuildinfo`. En Docker se veía al **reiniciar** el contenedor `backend` (el primer arranque funcionaba): si tenés una imagen construida antes de la corrección, reconstruila con `docker compose build backend`.
 
 ### `make dev` deja procesos vivos
 

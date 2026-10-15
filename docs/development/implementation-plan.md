@@ -6,7 +6,7 @@
 | Fase | Objetivo | Estado |
 |------|----------|--------|
 | 0 | Inspección, documentación, decisiones, estructura | ✅ Completa |
-| 1 | Infraestructura y base de datos | Pendiente |
+| 1 | Infraestructura y base de datos | ✅ Completa (2026-10-15) |
 | 2 | Backend de producto y autenticación | Pendiente |
 | 3 | Frontend funcional | Pendiente |
 | 4 | Traducción y generación lingüística | Pendiente |
