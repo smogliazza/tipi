@@ -68,9 +68,19 @@ Todas las operaciones son **sin efectos** del lado de Python (no guardan nada), 
 
 ### `GET /health`
 
+Sin autenticación (no expone datos sensibles). Implementado en la Fase 1.
+
 ```json
 { "status": "ok", "mode": "demo", "translation_provider": "demo", "content_provider": "demo", "version": "0.1.0" }
 ```
+
+`mode` es `demo` si alguno de los proveedores configurados es el demo; `live` si ninguno lo es.
+
+### `GET /internal/v1/ping`
+
+Agregado en la Fase 1. Requiere `X-Internal-Token`; responde `200 { "status": "ok" }` o `401 { "error": { "code": "unauthorized", "message": "Invalid internal token.", "retryable": false } }`. El backend lo usa en `GET /api/v1/health/ready` para comprobar que ambos servicios comparten el mismo `INTERNAL_SERVICE_TOKEN`. No tiene efectos ni payload.
+
+Rutas inexistentes responden con el mismo sobre de error (`404`). Peticiones que no cumplen el esquema → `400 invalid_request`. El servicio no publica `/docs` ni `/openapi.json`: el contrato es el JSON Schema exportado (Fase 4).
 
 ### `POST /internal/v1/translations`
 

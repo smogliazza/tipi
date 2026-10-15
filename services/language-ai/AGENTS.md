@@ -29,7 +29,7 @@ contracts/        *.schema.json exportados y fixtures/ (generados, versionados)
 tests/            unit/ · contract/ · eval_cases/
 ```
 
-## Comandos (a partir de la Fase 1)
+## Comandos
 
 ```bash
 uv sync
