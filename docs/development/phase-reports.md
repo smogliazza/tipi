@@ -32,7 +32,9 @@ Cada fase cierra con un informe: qué se hizo, comandos ejecutados con resultado
 | Ejemplos numéricos del planificador (`spaced-repetition.md`) | Verificados a mano paso por paso |
 | Índice de destino del término en el ejemplo de `scenarios.content` (`targetSpan` 32–36) | Verificado a mano |
 
-### Decisiones que conviene que el fundador confirme
+### Decisiones confirmadas por el fundador (2026-10-15)
+
+Las seis decisiones siguientes quedaron confirmadas; los ADR correspondientes se mantienen en estado *Aceptado*.
 
 1. **Término + significado** en lugar de "texto original + traducción" ([ADR-0008](../architecture/decisions/ADR-0008-modelo-termino-significado.md)).
 2. **Escalera de intervalos** con `again → −2`, `hard → =`, `good → +1`, `easy → +2` ([ADR-0006](../architecture/decisions/ADR-0006-repeticion-espaciada.md)).
