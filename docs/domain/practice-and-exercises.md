@@ -1,0 +1,95 @@
+# Práctica, ejercicios y evaluación
+
+> Estado: aprobado (Fase 0). Implementación en `backend/src/modules/practice` y `reviews` (Fase 5), con contenido generado por `services/language-ai` (Fase 4).
+
+## Ciclo de vida del contenido de práctica
+
+```mermaid
+flowchart TD
+    A["Usuario guarda una palabra"] --> B["NestJS crea vocabulary_item + review_state"]
+    B --> C{"¿Servicio lingüístico<br/>disponible?"}
+    C -- sí --> D["En segundo plano, dentro del mismo proceso:<br/>pedir escenarios y ejercicios"]
+    D --> E["Validar con JSON Schema<br/>y reglas de negocio"]
+    E -- válido --> F[("Guardar scenarios + exercises<br/>origin = provider o demo")]
+    E -- inválido --> G["Registrar en provider_usage_logs<br/>y no guardar"]
+    C -- no --> H["Nada: se resolverá al armar la sesión"]
+    G --> H
+```
+
+- La generación posterior al guardado **no bloquea** la respuesta al usuario. No hay cola: es una promesa en el mismo proceso, con su propio timeout y manejo de errores. Si el proceso se reinicia en el medio, no se pierde nada importante: se vuelve a intentar al armar la siguiente sesión.
+- Meta por palabra: al menos **2 ejercicios activos** de tipos distintos.
+- Los ejercicios se **reutilizan** entre sesiones (`times_served`); no se llama a la IA cada vez.
+
+## Armar una sesión (`POST /api/v1/practice-sessions`)
+
+1. Si hay una sesión `in_progress`, se marca `abandoned` (lo respondido se conserva).
+2. `N = user_preferences.session_size` (10 por defecto; 3–20). El cliente puede pedir menos, nunca más.
+3. Seleccionar palabras:
+   - **Vencidas**: `review_states` no suspendidas con `next_review_at <= now()`, ordenadas por `next_review_at ASC`, hasta `N`.
+   - Si hay menos de 5 vencidas y el cliente pidió `includeExtra = true`, completar hasta 5 con las **próximas a vencer** como práctica extra (`affects_schedule = false`).
+   - Si no hay ninguna, responder `200` con `{ session: null, reason: "nothing_due" }` y el momento de la próxima revisión.
+4. Para cada palabra, elegir un ejercicio:
+   - Tipo según escalón: escalones 0–1 → reconocimiento (`multiple_choice`, `meaning_in_context`); escalón ≥ 2 → recuperación activa (`cloze`), con reconocimiento como alternativa.
+   - Entre los activos (`retired_at IS NULL`) del tipo preferido, el de menor `times_served`; evitar repetir el mismo ejercicio del último intento.
+   - Si no hay ejercicio adecuado: pedir al servicio lingüístico **en un solo lote** los ejercicios faltantes (timeout total 8 s). Si falla o vence el tiempo, usar **ejercicios de respaldo** ([ADR-0009](../architecture/decisions/ADR-0009-modo-demo-y-respaldo.md)).
+5. Insertar `practice_sessions` + `practice_session_items` en una transacción; incrementar `times_served`.
+6. Responder la sesión con los enunciados (`prompt`), **sin** soluciones.
+
+## Ejercicios de respaldo (sin IA)
+
+| Tipo | Cómo se construye | Requisito |
+|------|-------------------|-----------|
+| `multiple_choice` | Enunciado: "¿Qué significa «term»?" (con un ejemplo guardado como contexto si existe). Opciones: el `meaning` correcto + 3 `meaning` de otras palabras del mismo par del usuario, al azar con semilla fija por sesión. | ≥ 4 palabras en el par. |
+| `cloze` | Toma un ejemplo guardado que contenga el término y lo reemplaza por `____`. Respuesta aceptada: el término. | Un ejemplo que contenga el término literal. |
+| `recall` | "¿Te acordás qué significa «term»?" → muestra el significado → la persona elige "No me acordaba" (`again`) / "Me costó" / "Bien" / "Fácil". | Ninguno. |
+
+Se identifican con `origin = 'fallback'` y la interfaz los presenta como "Ejercicio simple".
+
+## Responder (`POST /api/v1/reviews/attempts`)
+
+Cuerpo: `{ sessionItemId, answer, responseMs, idempotencyKey }`.
+
+1. Si ya existe un intento del usuario con esa `idempotencyKey`, devolver ese resultado (sin efectos).
+2. Verificar que el ítem pertenece a una sesión del usuario, está `in_progress` y no fue respondido.
+3. Evaluar (ver abajo). Si es incorrecta → `grade = again`; si es correcta → `grade = good` (provisional).
+4. Si `affects_schedule`: bloquear `review_states` (`FOR UPDATE`) y aplicar el [planificador](spaced-repetition.md).
+5. Insertar `review_attempts`, marcar `answered_at` del ítem, actualizar contadores de la sesión; si era el último ítem, completar la sesión.
+6. Responder: `{ attemptId, isCorrect, expected, explanation, feedback, grade, nextReviewAt, sessionProgress }`.
+
+## Evaluación de respuestas
+
+La decisión final **siempre** es de NestJS.
+
+| Tipo | Método (`evaluation_method`) | Regla |
+|------|------------------------------|-------|
+| `multiple_choice`, `meaning_in_context` | `option_match` | `answer === solution.correctOptionId`. |
+| `cloze` | `normalized_match` | Normalizar respuesta y variantes aceptadas con `normalizeTerm` ([schema.md](../database/schema.md#normalización-de-texto)). Coincidencia exacta → correcta. Si no, ver tolerancia. |
+| `recall` | `self_assessed` | La calificación es la que elige la persona. |
+| (futuro) producción breve | `ai_rubric` | `POST /internal/v1/evaluate-response` devuelve una propuesta con rúbrica; NestJS valida y decide. Fuera del MVP inicial. |
+
+**Tolerancia en `cloze`:** si la respuesta tiene distancia de edición 1 (Damerau-Levenshtein) con alguna variante aceptada **y** la variante tiene 6 o más caracteres, se considera correcta con aviso ("¡Bien! Ojo con la ortografía: *overwhelmed*") y la calificación provisional pasa a `hard`. Las tildes **sí** cuentan como diferencia (no se ignoran), pero entran en la tolerancia de 1.
+
+## Feedback
+
+- Correcta: confirmación breve + explicación + ejemplo.
+- Incorrecta: sin culpa ("Casi. Era *bark*.") + explicación + la respuesta esperada.
+- Nunca se muestran puntajes comparativos con otras personas.
+- Textos en español rioplatense natural, sin exagerar modismos.
+
+## Fin de sesión y abandono
+
+- La sesión se completa al responder su último ítem. Resumen: `planned_count`, `answered_count`, `correct_count` y, por palabra, la próxima revisión.
+- `POST /api/v1/practice-sessions/{id}/finish` permite terminar antes: la sesión pasa a `abandoned` (nombre técnico; la interfaz dice "Terminaste antes") y conserva lo respondido.
+- Una tarea programada marca `abandoned` las sesiones `in_progress` sin actividad por más de 2 horas.
+
+## Calidad del contenido generado
+
+Reglas que el servicio lingüístico valida **y** NestJS revalida antes de guardar:
+
+- El término (o una forma flexionada declarada) aparece en el contexto; en `cloze`, el hueco reemplaza exactamente una aparición.
+- Exactamente una opción correcta; distractores plausibles pero inequívocamente incorrectos en ese contexto.
+- Idioma correcto en cada campo (frases en el idioma que se aprende; explicaciones en el nativo).
+- Longitudes dentro de los límites del esquema.
+- Sin contenido ofensivo ni datos personales inventados de personas reales.
+
+Si un usuario reporta un ejercicio ("Este ejercicio está mal"), se retira (`retired_at`) y se registra para revisión. *(Botón de reporte: Fase 6.)*

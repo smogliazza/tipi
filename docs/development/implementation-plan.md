@@ -1,0 +1,78 @@
+# Plan de implementación
+
+> Estado: aprobado (Fase 0). Basado en el plan incremental del fundador. Al cerrar cada fase se actualiza la columna **Estado** y se agrega un resumen en [phase-reports.md](phase-reports.md).
+> Regla: no se avanza a la siguiente fase con errores críticos sin resolver. Cada fase termina con tests/comprobaciones ejecutados de verdad y documentación actualizada.
+
+| Fase | Objetivo | Estado |
+|------|----------|--------|
+| 0 | Inspección, documentación, decisiones, estructura | ✅ Completa |
+| 1 | Infraestructura y base de datos | Pendiente |
+| 2 | Backend de producto y autenticación | Pendiente |
+| 3 | Frontend funcional | Pendiente |
+| 4 | Traducción y generación lingüística | Pendiente |
+| 5 | Vocabulario, práctica y repetición espaciada | Pendiente |
+| 6 | Integración y calidad | Pendiente |
+| 7 | PWA y preparación para despliegue | Pendiente |
+
+## Fase 0 — Inspección y planificación
+
+**Entregables:** documentación de producto, arquitectura, base de datos, dominio, API, contrato interno, seguridad, variables de entorno; ADRs 0001–0010; `README.md`, `AGENTS.md`, `CONTRIBUTING.md` de raíz y de cada componente; `.editorconfig`, `.gitignore`.
+
+**Criterios de aceptación:** cualquier persona o agente puede entender alcance, límites, modelo de datos y orden de trabajo sin esta conversación. Sin código de producto.
+
+## Fase 1 — Infraestructura y base de datos
+
+**Entregables**
+- `compose.yaml` con `postgres` (16, volumen persistente, healthcheck), `backend`, `frontend`, `language-ai`; Dockerfiles en `docker/`.
+- Esqueletos ejecutables: NestJS con `/api/v1/health` y `/health/ready`; FastAPI con `/health` y autenticación por token interno; React con una página que consulta `/api/v1/health`.
+- Validación de variables de entorno al arrancar (backend y Python).
+- `backend/prisma/schema.prisma` completo según `docs/database/`, migración inicial con restricciones manuales, `seed.ts` idempotente (referencia + plantilla demo).
+- `.env.example`, `Makefile` con `install`, `dev`, `test`, `lint`, `typecheck`, `db-*`.
+- `docs/development/local-setup.md` y `troubleshooting.md` verificados.
+
+**Criterios de aceptación**
+- `make db-reset` funciona dos veces seguidas desde una base vacía; `make db-seed` repetido no duplica.
+- Test de integración que verifica cada restricción manual (CHECK, índices parciales, FKs compuestas).
+- Healthchecks responden en los tres servicios.
+- Si Docker no está disponible en el entorno de desarrollo del agente, se verifica con PostgreSQL local y se deja constancia.
+
+## Fase 2 — Backend de producto y autenticación
+
+**Entregables**
+- Módulos `auth` (Google OAuth web, sesiones, CSRF, logout, demo, preparación móvil), `users` (`/me`, eliminar cuenta), `preferences`, `languages`.
+- Filtro global de errores con formato común, `ValidationPipe`, `helmet`, rate limiting, logger estructurado con `requestId`.
+- OpenAPI en `/api/docs` y exportado a `docs/architecture/openapi.json`.
+- Tests unitarios (servicios) e integración (Supertest + base real): flujo OAuth con Google simulado, CSRF, revocación, acceso cruzado, eliminación de cuenta.
+
+**Criterios de aceptación:** `pnpm test` y `pnpm test:e2e` pasan; ningún secreto en el frontend; acceso cruzado probado.
+
+## Fase 3 — Frontend funcional
+
+**Entregables:** landing, login, onboarding, dashboard con traductor (conectado a la API; en esta fase la traducción real depende de la Fase 4, así que se muestra el modo demo **identificado** si el backend lo informa), preferencias, biblioteca (lista/detalle/editar/borrar contra la API real), estados completos, navegación accesible, diseño mobile-first con tokens.
+
+**Criterios de aceptación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` pasan; sin datos ficticios silenciosos; revisión de teclado y lector de pantalla en las pantallas principales.
+
+> Nota: la biblioteca necesita `POST/GET/PATCH/DELETE /vocabulary`, que se implementa al inicio de esta fase en el backend (adelantando parte de la Fase 5) para poder conectar la interfaz a la API real.
+
+## Fase 4 — Traducción y generación lingüística
+
+**Entregables**
+- Evaluación documentada de proveedores con fuentes y ADR de proveedor inicial.
+- Servicio Python: adaptadores (`demo`, `openai_compatible`, opcional dedicado), pipelines de traducción, escenarios y ejercicios, validación Pydantic, regeneración acotada, prompts versionados, JSON Schema exportado, fixtures.
+- NestJS: cliente interno con Ajv, caché de traducciones, `provider_usage_logs`, `POST /translations`.
+
+**Criterios de aceptación:** tests de contrato sin tokens en ambos lados; timeouts, salida inválida y proveedor caído cubiertos; modo demo identificado.
+
+## Fase 5 — Vocabulario, práctica y repetición espaciada
+
+**Entregables:** planificador `ladder-v1` (función pura + tests de tabla), estados de repaso, sesiones, armado con ejercicios generados y de respaldo, evaluación, intentos idempotentes, ajuste de calificación, `/reviews/*`, `/practice-sessions/*`, `/progress`; pantallas de práctica, resumen y progreso.
+
+**Criterios de aceptación:** recorrido traducir → guardar → practicar → próxima revisión correcta; sesión nunca supera el límite; reintentos no duplican.
+
+## Fase 6 — Integración y calidad
+
+**Entregables:** test E2E (Playwright) del recorrido completo con proveedores demo y Google simulado; revisión de accesibilidad, seguridad (tabla de amenazas), aislamiento y fallos de proveedor; exportación de datos; botón de reporte de ejercicios; documentación actualizada.
+
+## Fase 7 — PWA y despliegue
+
+**Entregables:** evaluación PWA (manifest, service worker, offline de solo lectura), Web Push si es viable (con `push_subscriptions`), `docs/operations/deployment.md` y `backup-restore.md`, revisión de costes y dependencias, verificación de que la API sirve a clientes móviles.
