@@ -1,6 +1,15 @@
 # Variables de entorno
 
-> Estado: diseño aprobado (Fase 0). El archivo `.env.example` de la raíz (Fase 1) contiene exactamente estas variables con valores de ejemplo y **sin secretos reales**. Cada servicio valida sus variables al arrancar y se niega a iniciar con un mensaje claro si falta una obligatoria o tiene un formato inválido.
+> Estado: implementado en la Fase 1. El archivo [`.env.example`](../../.env.example) de la raíz contiene exactamente estas variables con valores de ejemplo y **sin secretos reales**. Cada servicio valida sus variables al arrancar y se niega a iniciar con un mensaje claro si falta una obligatoria o tiene un formato inválido. El mensaje nombra la variable, **nunca su valor**.
+
+Reglas comunes (verificadas con tests):
+
+- Una variable vacía (`GOOGLE_CLIENT_ID=`) equivale a no definida.
+- Validación: backend en `backend/src/config/env.schema.ts` (Zod); servicio lingüístico en `services/language-ai/app/config.py` (pydantic-settings).
+- En desarrollo sin Docker, backend y servicio lingüístico leen el `.env` de la raíz del monorepo; el frontend también (Vite con `envDir: '..'`). Las variables ya definidas en el entorno tienen prioridad.
+- En Docker Compose cada contenedor recibe **solo su lista explícita** de variables (`compose.yaml` no usa `env_file`). Compose reemplaza las URLs internas: `DATABASE_URL` → `postgres:5432`, `LANGUAGE_SERVICE_URL` → `http://language-ai:8000`, `VITE_DEV_API_PROXY_TARGET` → `http://backend:3000`.
+
+Validaciones adicionales del backend: `SESSION_COOKIE_SECRET` e `INTERNAL_SERVICE_TOKEN` con 32+ caracteres; `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` juntas o ninguna (y entonces `GOOGLE_REDIRECT_URI` es obligatoria); `DEMO_MODE=true` con `NODE_ENV=production` exige `DEMO_MODE_ALLOW_IN_PRODUCTION=true`; `SESSION_ABSOLUTE_TTL_DAYS ≥ SESSION_TTL_DAYS`; `SRS_LADDER` con 2–20 escalones estrictamente crecientes; booleanos solo `true`/`false`. El servicio lingüístico exige `INTERNAL_SERVICE_TOKEN` con 32+ caracteres y `DEEPL_API_KEY` si `TRANSLATION_PROVIDER=deepl`.
 
 Leyenda: **Oblig.** = obligatoria siempre; **Prod.** = obligatoria en producción; **Opc.** = opcional.
 
@@ -22,7 +31,7 @@ Leyenda: **Oblig.** = obligatoria siempre; **Prod.** = obligatoria en producció
 | `APP_URL` | `http://localhost:5173` | Oblig. | URL pública del sitio (frontend y `/api` bajo el mismo origen). |
 | `FRONTEND_URL` | `http://localhost:5173` | Oblig. | A dónde redirigir tras el login. Normalmente igual a `APP_URL`. |
 | `DATABASE_URL` | `postgresql://tipi:tipi_local_only@localhost:5432/tipi` | Oblig. | Conexión a PostgreSQL. |
-| `DATABASE_URL_TEST` | `postgresql://tipi:tipi_local_only@localhost:5432/tipi_test` | Opc. (tests) | Base aislada para tests de integración. |
+| `DATABASE_URL_TEST` | `postgresql://tipi:tipi_local_only@localhost:5432/tipi_test` | Opc. (tests) | Base aislada para tests de integración. El nombre de la base debe terminar en `_test`. |
 | `SESSION_COOKIE_SECRET` | (32+ caracteres aleatorios) | Oblig. | Firma de la cookie temporal del flujo OAuth. |
 | `SESSION_TTL_DAYS` | `30` | Opc. | Expiración deslizante. |
 | `SESSION_ABSOLUTE_TTL_DAYS` | `90` | Opc. | Expiración absoluta. |

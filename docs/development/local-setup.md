@@ -1,34 +1,52 @@
 # Entorno local
 
-> Estado: **plan (Fase 0)**. Los comandos de esta página se vuelven ejecutables y se verifican en la Fase 1; hasta entonces el repositorio solo contiene documentación.
+> Estado: **verificado en la Fase 1** (2026-10-15). Los comandos de esta página se ejecutaron de verdad; los resultados están en el [informe de la Fase 1](phase-reports.md#fase-1--infraestructura-y-base-de-datos-2026-10-15). Si algo falla, ver [troubleshooting.md](troubleshooting.md).
 
 ## Requisitos
 
 | Opción | Necesitás |
 |--------|-----------|
-| A — Docker (recomendada) | Docker Desktop o Docker Engine con Compose v2, `make` (en Windows: WSL2) |
-| B — Sin Docker | Node.js 22 + Corepack (pnpm), Python 3.12+ y `uv`, PostgreSQL 16 |
+| A — Docker (recomendada) | Docker Engine o Docker Desktop con Compose v2, `make` (en Windows: WSL2) |
+| B — Sin Docker | Node.js 22 + Corepack, Python 3.12+ y [`uv`](https://docs.astral.sh/uv/), PostgreSQL 16, `make` |
+
+Para correr lint, tipos y tests (`make lint typecheck test`) hacen falta las herramientas de la opción B, aunque la aplicación corra en Docker. La base de los tests de integración puede ser la del contenedor `postgres`.
+
+pnpm se instala solo: cada `package.json` fija `"packageManager": "pnpm@10.34.7"` y Corepack lo descarga la primera vez (`corepack enable` si todavía no lo habilitaste).
 
 ## Opción A — Docker Compose
 
 ```bash
 git clone https://github.com/smogliazza/tipi.git
 cd tipi
-cp .env.example .env          # completar si querés Google o un proveedor de IA; sin eso funciona en modo demo
+cp .env.example .env          # sin cambios funciona en modo demo
 make up                       # docker compose up -d --build
-make db-migrate db-seed       # migraciones y datos iniciales (desde el contenedor backend)
+make db-migrate DOCKER=1      # migraciones, desde el contenedor backend
+make db-seed DOCKER=1         # idiomas + validación de datos demo
 ```
 
-Servicios:
+`make up` construye las imágenes de desarrollo (`docker/<componente>/Dockerfile`) y levanta cuatro servicios. Los healthchecks de Compose esperan a que cada uno responda antes de arrancar el siguiente (`postgres` → `language-ai` → `backend` → `frontend`). `docker compose ps` debe mostrar los cuatro como `healthy`.
 
-| Servicio | URL |
-|----------|-----|
-| Frontend (Vite) | http://localhost:5173 |
-| API (vía proxy de Vite) | http://localhost:5173/api/v1/health |
-| API directa | http://localhost:3000/api/v1/health |
-| OpenAPI | http://localhost:3000/api/docs |
-| Servicio lingüístico | solo red interna (en desarrollo, publicado en http://localhost:8000/health para diagnóstico) |
-| PostgreSQL | localhost:5432 |
+| Servicio | URL | Qué responde |
+|----------|-----|--------------|
+| Frontend (Vite) | http://localhost:5173 | Página "Estado del sistema" |
+| API vía proxy de Vite | http://localhost:5173/api/v1/health | `{"status":"ok"}` |
+| API directa | http://localhost:3000/api/v1/health/ready | Base, servicio lingüístico y modo de proveedores |
+| Servicio lingüístico | http://localhost:8000/health | Solo para diagnóstico; en producción no se publica |
+| PostgreSQL | `localhost:5432` (solo desde la máquina local) | Bases `tipi` y `tipi_test` |
+
+Detalles:
+
+- El código fuente se monta en los contenedores (`src/`, `prisma/`, `app/`): los cambios se recargan solos.
+- La base de tests `tipi_test` se crea la primera vez que se inicializa el volumen (`docker/postgres/initdb/`).
+- Cada contenedor recibe **solo sus variables** (lista explícita en `compose.yaml`): `language-ai` no recibe `DATABASE_URL`, el backend no recibe claves de proveedores de IA y el frontend solo recibe variables `VITE_*`.
+- Los comandos de base de datos sin `DOCKER=1` corren en tu máquina contra `localhost:5432`, que también es el `postgres` del contenedor. Ambas formas sirven.
+
+Detener y limpiar:
+
+```bash
+make down                     # detiene los contenedores, conserva los datos
+docker compose down -v        # además borra el volumen de PostgreSQL (tipi_pgdata)
+```
 
 ## Opción B — Sin Docker
 
@@ -37,32 +55,68 @@ Servicios:
 createuser tipi --pwprompt         # contraseña de ejemplo: tipi_local_only
 createdb tipi -O tipi
 createdb tipi_test -O tipi
+# Alternativa: solo la base en Docker →  docker compose up -d postgres
 
-# 2. Dependencias
-make install                       # o: (cd backend && pnpm install) (cd frontend && pnpm install) (cd services/language-ai && uv sync)
+# 2. Variables (los valores de ejemplo ya apuntan a localhost)
+cp .env.example .env
 
-# 3. Variables
-cp .env.example .env               # ajustar DATABASE_URL a localhost y LANGUAGE_SERVICE_URL=http://localhost:8000
+# 3. Dependencias (pnpm install en backend y frontend, prisma generate, uv sync)
+make install
 
 # 4. Base
-make db-migrate db-seed
+make db-migrate
+make db-seed
 
-# 5. Levantar (tres terminales, o `make dev`)
+# 5. Levantar los tres servicios (Ctrl+C detiene todo)
+make dev
+```
+
+`make dev` equivale a abrir tres terminales:
+
+```bash
 cd services/language-ai && uv run uvicorn app.main:app --reload --port 8000
 cd backend && pnpm start:dev
 cd frontend && pnpm dev
 ```
 
-## Configurar Google OAuth (opcional)
+Sin `make` (por ejemplo, en Windows sin WSL), cada objetivo del `Makefile` es una línea de comandos nativos del componente: abrí el `Makefile` y copiá la línea.
+
+## Comandos habituales
+
+| Objetivo | `make` | Comando del componente |
+|----------|--------|------------------------|
+| Lint y formato | `make lint` | `pnpm lint && pnpm format:check` · `uv run ruff check . && uv run ruff format --check .` |
+| Tipos | `make typecheck` | `pnpm typecheck` · `uv run mypy app` |
+| Todos los tests | `make test` | ver [testing.md](testing.md) |
+| Aplicar migraciones | `make db-migrate` | `cd backend && pnpm db:migrate` |
+| Nueva migración | `make db-migrate-new name=<nombre>` | `pnpm prisma migrate dev --create-only --name <nombre>` |
+| Estado de migraciones | `make db-status` | `pnpm db:status` |
+| Sembrar (idempotente) | `make db-seed` | `pnpm db:seed` |
+| Cuenta demo local | — | `cd backend && pnpm seed --demo-user` |
+| Reiniciar la base local | `make db-reset` (`YES=1` para no preguntar) | `pnpm db:reset [--yes]` |
+| Regenerar artefactos derivados | `make contracts` | ver el `Makefile` |
+
+Agregá `DOCKER=1` a cualquier `make db-*` para ejecutarlo dentro del contenedor `backend`.
+
+## Comprobar que todo funciona
+
+```bash
+curl http://localhost:5173/api/v1/health          # {"status":"ok"}
+curl http://localhost:3000/api/v1/health/ready    # {"status":"ok","checks":{"database":"ok","languageService":"ok","languageProviderMode":"demo"}}
+curl http://localhost:8000/health                 # {"status":"ok","mode":"demo",...}
+curl -i http://localhost:8000/internal/v1/ping    # 401 sin X-Internal-Token
+```
+
+En el navegador, http://localhost:5173 muestra "Estado del sistema" con la API, la base, el servicio lingüístico y la etiqueta **Modo demo**.
+
+## Configurar Google OAuth (opcional, Fase 2)
 
 1. En Google Cloud Console → *APIs & Services* → *Credentials*, crear un **OAuth client ID** de tipo *Web application*.
 2. *Authorized JavaScript origins*: `http://localhost:5173`.
 3. *Authorized redirect URIs*: `http://localhost:5173/api/v1/auth/google/callback`.
-4. Copiar *Client ID* y *Client secret* a `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `.env`.
-5. Reiniciar el backend. `GET /api/v1/auth/providers` debe informar `google: true`.
+4. Copiar *Client ID* y *Client secret* a `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `.env` (las dos o ninguna: el backend no arranca con una sola).
+5. Reiniciar el backend. A partir de la Fase 2, `GET /api/v1/auth/providers` informa `google: true`.
 
-Sin estas variables, la aplicación funciona con la cuenta demo (si `DEMO_MODE=true`) y la landing explica que el login con Google no está configurado.
+## Configurar un proveedor de IA (opcional, Fase 4)
 
-## Configurar un proveedor de IA (opcional)
-
-Ver [ai-providers.md](../architecture/ai-providers.md). Sin proveedor, el servicio lingüístico funciona en **modo demo** con un diccionario limitado y lo indica en cada respuesta.
+Ver [ai-providers.md](../architecture/ai-providers.md). Sin proveedor, el servicio lingüístico funciona en **modo demo** y lo informa en `/health`. Si se configura `TRANSLATION_PROVIDER=llm` sin `LLM_BASE_URL` o `LLM_MODEL`, el servicio no arranca (no cae al modo demo en silencio).

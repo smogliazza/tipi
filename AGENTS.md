@@ -35,7 +35,7 @@ Monorepo de TIPI (aprendizaje de vocabulario: traducir → guardar → practicar
    - Decisión técnica relevante → nuevo ADR en `docs/architecture/decisions/`.
 6. Informá qué archivos cambiaste, qué comandos ejecutaste y **sus resultados reales**. Nunca digas que un test pasó si no lo ejecutaste.
 
-## Comandos (a partir de la Fase 1)
+## Comandos
 
 ```bash
 make install      # dependencias de los tres componentes
@@ -46,9 +46,11 @@ make lint         # lint de todo
 make typecheck    # tipos de todo
 make db-migrate   # migraciones (desarrollo)
 make db-seed      # seeders idempotentes
-make db-reset     # reinicia la base LOCAL
-make contracts    # regenera OpenAPI, JSON Schema y tipos del frontend
+make db-reset     # reinicia la base LOCAL (pide confirmación; YES=1 para omitirla)
+make contracts    # regenera artefactos derivados (Fase 1: copia del diccionario demo)
 ```
+
+Con `DOCKER=1`, los objetivos `make db-*` corren dentro del contenedor `backend`.
 
 ## Archivos que no se editan a mano
 

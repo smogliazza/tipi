@@ -1,6 +1,6 @@
 # Estrategia de pruebas
 
-> Estado: aprobado (Fase 0). Los comandos existen a partir de la Fase 1.
+> Estado: aprobado (Fase 0); comandos implementados y ejecutados en la Fase 1.
 
 ## Principio
 
@@ -22,12 +22,25 @@ Una función no está terminada porque compile o se vea bien: está terminada cu
 ## Reglas
 
 - **Sin tokens en CI.** Ningún test automático llama a proveedores reales de IA ni a Google.
-- **Base real para integración.** Los tests de integración usan PostgreSQL (no SQLite ni mocks de Prisma), con una base separada (`DATABASE_URL_TEST`) que se migra al inicio y se limpia con `TRUNCATE … CASCADE` entre suites.
+- **Base real para integración.** Los tests de integración usan PostgreSQL (no SQLite ni mocks de Prisma), con una base separada (`DATABASE_URL_TEST`, nombre terminado en `_test`). Antes de todas las suites, `test/support/global-setup.ts` aplica migraciones pendientes con `prisma migrate deploy` (no destructivo) y vacía las tablas con `TRUNCATE … CASCADE`; cada suite limpia lo suyo. Nunca se reinicia la base de test con `migrate reset`.
 - **Tests de aislamiento obligatorios.** Cada endpoint de un recurso privado tiene un test donde el usuario B intenta leer/modificar/borrar un recurso del usuario A y recibe `404`.
 - **Reloj inyectable.** El planificador y todo lo que depende del tiempo reciben el reloj por parámetro; nada de esperar en los tests.
 - **Fixtures compartidas** de contratos en `services/language-ai/contracts/fixtures/`.
 
-## Comandos (a partir de la Fase 1)
+## Qué hay en la Fase 1
+
+| Suite | Archivo | Cubre |
+|-------|---------|-------|
+| Backend unitario | `src/config/env.schema.spec.ts` | Validación de variables, escalera `SRS_LADDER`, mensajes sin valores secretos |
+| Backend unitario | `src/common/text/normalize-term.spec.ts` | Normalización de términos |
+| Backend unitario | `prisma/seed/demo.spec.ts`, `scripts/db-reset.spec.ts` | Copia del diccionario demo idéntica a la fuente; plantilla; salvaguardas de `db-reset` |
+| Backend integración | `test/db/constraints.e2e-spec.ts` | Cada `CHECK`, el índice único parcial, los índices parciales, las FKs compuestas y las reglas de borrado, contra PostgreSQL |
+| Backend integración | `test/db/seed.e2e-spec.ts` | Idempotencia del seeder y cuenta demo local |
+| Backend integración | `test/health.e2e-spec.ts` | `/health` y `/health/ready` con base real y servicio lingüístico simulado |
+| Python | `tests/unit/`, `tests/contract/` | Configuración, `/health`, autenticación de `/internal/v1`, forma del diccionario demo |
+| Frontend | `src/features/status/SystemStatus.test.tsx` | Página de estado: éxito, degradado, base caída, API sin respuesta |
+
+## Comandos
 
 | Acción | Raíz | Componente |
 |--------|------|-----------|
