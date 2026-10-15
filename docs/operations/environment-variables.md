@@ -1,0 +1,78 @@
+# Variables de entorno
+
+> Estado: diseño aprobado (Fase 0). El archivo `.env.example` de la raíz (Fase 1) contiene exactamente estas variables con valores de ejemplo y **sin secretos reales**. Cada servicio valida sus variables al arrancar y se niega a iniciar con un mensaje claro si falta una obligatoria o tiene un formato inválido.
+
+Leyenda: **Oblig.** = obligatoria siempre; **Prod.** = obligatoria en producción; **Opc.** = opcional.
+
+## Compartidas / Docker Compose
+
+| Variable | Ejemplo | Requisito | Descripción |
+|----------|---------|-----------|-------------|
+| `COMPOSE_PROJECT_NAME` | `tipi` | Opc. | Prefijo de contenedores y volúmenes. |
+| `POSTGRES_USER` | `tipi` | Oblig. (compose) | Usuario de PostgreSQL local. |
+| `POSTGRES_PASSWORD` | `tipi_local_only` | Oblig. (compose) | Solo para desarrollo local. |
+| `POSTGRES_DB` | `tipi` | Oblig. (compose) | Base de desarrollo. |
+
+## Backend (NestJS)
+
+| Variable | Ejemplo | Requisito | Descripción |
+|----------|---------|-----------|-------------|
+| `NODE_ENV` | `development` | Oblig. | `development`, `test` o `production`. |
+| `PORT` | `3000` | Opc. | Puerto HTTP. |
+| `APP_URL` | `http://localhost:5173` | Oblig. | URL pública del sitio (frontend y `/api` bajo el mismo origen). |
+| `FRONTEND_URL` | `http://localhost:5173` | Oblig. | A dónde redirigir tras el login. Normalmente igual a `APP_URL`. |
+| `DATABASE_URL` | `postgresql://tipi:tipi_local_only@localhost:5432/tipi` | Oblig. | Conexión a PostgreSQL. |
+| `DATABASE_URL_TEST` | `postgresql://tipi:tipi_local_only@localhost:5432/tipi_test` | Opc. (tests) | Base aislada para tests de integración. |
+| `SESSION_COOKIE_SECRET` | (32+ caracteres aleatorios) | Oblig. | Firma de la cookie temporal del flujo OAuth. |
+| `SESSION_TTL_DAYS` | `30` | Opc. | Expiración deslizante. |
+| `SESSION_ABSOLUTE_TTL_DAYS` | `90` | Opc. | Expiración absoluta. |
+| `GOOGLE_CLIENT_ID` | `xxxx.apps.googleusercontent.com` | Opc.* | OAuth web. *Sin esto, el login con Google se informa como no disponible. |
+| `GOOGLE_CLIENT_SECRET` | (secreto) | Opc.* | OAuth web. |
+| `GOOGLE_REDIRECT_URI` | `http://localhost:5173/api/v1/auth/google/callback` | Opc.* | Debe coincidir con lo registrado en Google Cloud. |
+| `GOOGLE_MOBILE_CLIENT_IDS` | `id1,id2` | Opc. | Audiencias aceptadas para `id_token` móviles. |
+| `DEMO_MODE` | `true` | Opc. | Habilita cuentas demo efímeras. Por defecto `false`. |
+| `DEMO_MODE_ALLOW_IN_PRODUCTION` | `false` | Opc. | Debe ser `true` explícitamente para usar demo con `NODE_ENV=production`. |
+| `LANGUAGE_SERVICE_URL` | `http://language-ai:8000` | Oblig. | URL interna del servicio lingüístico. |
+| `INTERNAL_SERVICE_TOKEN` | (32+ caracteres aleatorios) | Oblig. | Token compartido con el servicio lingüístico. |
+| `LANGUAGE_SERVICE_TIMEOUT_MS` | `15000` | Opc. | Timeout de traducción. |
+| `LANGUAGE_SERVICE_BATCH_TIMEOUT_MS` | `8000` | Opc. | Timeout del lote de ejercicios. |
+| `SRS_LADDER` | `5m,8h,24h,3d,7d,30d,180d` | Opc. | Escalera de intervalos ([estrategia](../domain/spaced-repetition.md)). |
+| `PRACTICE_DEFAULT_SESSION_SIZE` | `10` | Opc. | Tamaño de sesión para usuarios nuevos. |
+| `TRANSLATION_CACHE_TTL_DAYS` | `30` | Opc. | Vencimiento de la caché. |
+| `RATE_LIMIT_TRANSLATIONS_PER_MINUTE` | `30` | Opc. | Ver [límites](../architecture/api-contracts.md#límites-de-uso-rate-limiting). |
+| `RATE_LIMIT_TRANSLATIONS_PER_DAY` | `500` | Opc. | — |
+| `CORS_ALLOWED_ORIGINS` | (vacío) | Opc. | Solo si el frontend se sirve desde otro origen. |
+| `LOG_LEVEL` | `info` | Opc. | `debug`, `info`, `warn`, `error`. |
+| `OPENAPI_ENABLED` | `true` | Opc. | `/api/docs`. Por defecto `false` en producción. |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | — | Opc. (Fase 7) | Web Push. |
+| `PUSH_SUBSCRIPTION_ENCRYPTION_KEY` | — | Opc. (Fase 7) | Cifrado de claves de suscripción en reposo. |
+
+## Servicio lingüístico (Python)
+
+| Variable | Ejemplo | Requisito | Descripción |
+|----------|---------|-----------|-------------|
+| `APP_ENV` | `development` | Oblig. | `development`, `test`, `production`. |
+| `INTERNAL_SERVICE_TOKEN` | (igual que el backend) | Oblig. | Autentica las llamadas de NestJS. |
+| `TRANSLATION_PROVIDER` | `demo` | Opc. | `demo` (por defecto), `llm`, `deepl`. |
+| `CONTENT_PROVIDER` | `demo` | Opc. | `demo` (por defecto), `llm`. |
+| `LLM_BASE_URL` | `https://api.example.com/v1` | Si `llm` | Endpoint compatible con OpenAI (incluye Ollama y vLLM). |
+| `LLM_API_KEY` | (secreto) | Si `llm` remoto | Vacío para Ollama local. |
+| `LLM_MODEL` | `nombre-del-modelo` | Si `llm` | Modelo. |
+| `LLM_TIMEOUT_S` | `12` | Opc. | Timeout por llamada al proveedor. |
+| `LLM_PRICE_INPUT_PER_MTOK` | — | Opc. | USD por millón de tokens de entrada (para estimar coste). |
+| `LLM_PRICE_OUTPUT_PER_MTOK` | — | Opc. | USD por millón de tokens de salida. |
+| `DEEPL_API_KEY` | (secreto) | Si `deepl` | Traducción dedicada. |
+| `GENERATION_MAX_RETRIES` | `1` | Opc. | Regeneraciones si la salida no valida (máx. 2). |
+| `PROMPT_VERSION_TRANSLATE` / `_SCENARIOS` / `_EXERCISES` | `v1` | Opc. | Versión activa de cada prompt. |
+| `LOG_LEVEL` | `info` | Opc. | — |
+
+Si `TRANSLATION_PROVIDER` o `CONTENT_PROVIDER` valen `llm` pero falta `LLM_BASE_URL` o `LLM_MODEL`, el servicio **no arranca** (no cae silenciosamente al modo demo). El modo demo solo se usa cuando se configura explícitamente o cuando no se configuró ningún proveedor.
+
+## Frontend (Vite)
+
+Solo variables públicas (todo lo que empieza con `VITE_` termina en el navegador; **nunca** secretos).
+
+| Variable | Ejemplo | Requisito | Descripción |
+|----------|---------|-----------|-------------|
+| `VITE_API_BASE_URL` | `/api/v1` | Opc. | Base de la API (relativa, mismo origen). |
+| `VITE_DEV_API_PROXY_TARGET` | `http://localhost:3000` | Opc. (dev) | Destino del proxy de Vite (`http://backend:3000` en Docker). |

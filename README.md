@@ -1,1 +1,52 @@
-# tipi
+# TIPI
+
+**Traducí algo hoy. Practicalo para recordarlo.**
+
+TIPI es una aplicación web de aprendizaje de vocabulario que conecta la traducción con la práctica: buscás una palabra, entendés sus sentidos con ejemplos naturales, la guardás y la practicás con ejercicios breves justo antes de olvidarla (repetición espaciada).
+
+```
+traducir → comprender → guardar → practicar → recordar
+```
+
+> **Estado actual: Fase 0 completa — documentación y decisiones.** Todavía no hay código ejecutable. Ver el [plan de implementación](docs/development/implementation-plan.md).
+
+## Arquitectura en 30 segundos
+
+| Carpeta | Qué es | Tecnología |
+|---------|--------|-----------|
+| [`frontend/`](frontend/) | Interfaz web responsive | React + TypeScript + Vite |
+| [`backend/`](backend/) | API pública `/api/v1`, dominio y **única dueña** de la base de datos | NestJS + TypeScript + Prisma |
+| [`services/language-ai/`](services/language-ai/) | Servicio interno de traducción y generación lingüística (sin base de datos) | Python + FastAPI + Pydantic |
+| `docker/` | Dockerfiles por componente (Fase 1) | Docker Compose |
+| [`docs/`](docs/) | Documentación técnica y funcional | Markdown + Mermaid |
+
+Base de datos: PostgreSQL 16. Login: Google OAuth. Detalles en [docs/architecture/overview.md](docs/architecture/overview.md).
+
+## Documentación
+
+- [Índice de la documentación](docs/README.md)
+- [Visión del producto](docs/product/vision.md) · [Requisitos](docs/product/requirements.md) · [Flujos](docs/product/user-flows.md)
+- [Base de datos](docs/database/README.md)
+- [API pública](docs/architecture/api-contracts.md) · [Contrato interno](docs/architecture/language-service-contract.md)
+- [Decisiones de arquitectura (ADR)](docs/architecture/decisions/README.md)
+
+## Inicio rápido
+
+Disponible a partir de la Fase 1. El procedimiento previsto (con y sin Docker) está en [docs/development/local-setup.md](docs/development/local-setup.md). Resumen:
+
+```bash
+cp .env.example .env
+make up
+make db-migrate db-seed
+# http://localhost:5173
+```
+
+Sin credenciales de Google ni de un proveedor de IA, TIPI funciona en **modo demo**, siempre identificado como tal.
+
+## Contribuir
+
+Ver [CONTRIBUTING.md](CONTRIBUTING.md). Si sos un agente de IA, leé primero [AGENTS.md](AGENTS.md).
+
+## Licencia
+
+[MIT](LICENSE).

@@ -1,0 +1,44 @@
+# Estrategia de pruebas
+
+> Estado: aprobado (Fase 0). Los comandos existen a partir de la Fase 1.
+
+## Principio
+
+Una función no está terminada porque compile o se vea bien: está terminada cuando sus tests pasan **ejecutados de verdad** y su documentación está al día. Todo informe de fase lista los comandos ejecutados y su resultado real; lo que no se pudo ejecutar se declara.
+
+## Niveles
+
+| Nivel | Dónde | Herramientas | Qué cubre |
+|-------|-------|--------------|-----------|
+| Unitario backend | `backend/src/**/*.spec.ts` | Jest | Lógica pura: planificador, normalización de texto, evaluación de respuestas, mapeo término/significado, construcción de ejercicios de respaldo, validación de contratos. |
+| Integración backend | `backend/test/**/*.e2e-spec.ts` | Jest + Supertest + PostgreSQL real | Endpoints completos con base real: auth (Google simulado), CSRF, aislamiento entre usuarios, vocabulario, sesiones, idempotencia, restricciones de la base. |
+| Unitario Python | `services/language-ai/tests/unit` | pytest | Validadores, pipelines con proveedor simulado, normalización, construcción de prompts. |
+| Contrato Python | `services/language-ai/tests/contract` | pytest + httpx | Endpoints internos con proveedor `demo` y simulado (válido, inválido, lento, error); JSON Schema actualizado. |
+| Contrato backend | `backend/test/contracts` | Jest + servidor HTTP simulado | El cliente interno valida fixtures, rechaza salidas inválidas, maneja timeouts y caídas. |
+| Unitario frontend | `frontend/src/**/*.test.tsx` | Vitest + Testing Library | Componentes y hooks: estados de carga/error/vacío, formularios, accesibilidad básica (roles, etiquetas). |
+| E2E | `frontend/tests/e2e` | Playwright | Recorrido completo con proveedores demo (Fase 6). |
+| Evaluación lingüística | `services/language-ai/tests/eval_cases` | Script manual | Calidad con proveedores reales (consume tokens; no corre en CI). |
+
+## Reglas
+
+- **Sin tokens en CI.** Ningún test automático llama a proveedores reales de IA ni a Google.
+- **Base real para integración.** Los tests de integración usan PostgreSQL (no SQLite ni mocks de Prisma), con una base separada (`DATABASE_URL_TEST`) que se migra al inicio y se limpia con `TRUNCATE … CASCADE` entre suites.
+- **Tests de aislamiento obligatorios.** Cada endpoint de un recurso privado tiene un test donde el usuario B intenta leer/modificar/borrar un recurso del usuario A y recibe `404`.
+- **Reloj inyectable.** El planificador y todo lo que depende del tiempo reciben el reloj por parámetro; nada de esperar en los tests.
+- **Fixtures compartidas** de contratos en `services/language-ai/contracts/fixtures/`.
+
+## Comandos (a partir de la Fase 1)
+
+| Acción | Raíz | Componente |
+|--------|------|-----------|
+| Todo | `make test` | — |
+| Backend unitarios | `make test-backend` | `cd backend && pnpm test` |
+| Backend integración | `make test-backend-e2e` | `cd backend && pnpm test:e2e` |
+| Python | `make test-language` | `cd services/language-ai && uv run pytest` |
+| Frontend | `make test-frontend` | `cd frontend && pnpm test` |
+| Lint | `make lint` | `pnpm lint` / `uv run ruff check` |
+| Tipos | `make typecheck` | `pnpm typecheck` / `uv run mypy app` |
+
+## Cobertura
+
+No se fija un porcentaje global. Sí se exige cobertura de: planificador (todas las ramas), evaluación de respuestas, autenticación, aislamiento por usuario, cliente interno y validadores de contenido generado.
