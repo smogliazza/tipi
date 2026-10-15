@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "demo-template-v1",
+  "description": "Plantilla de las cuentas demo: qué palabras del diccionario demo reciben y con qué estado de repaso inicial. Fechas relativas al momento de la siembra (docs/database/seed-data.md).",
+  "learningLanguage": "en",
+  "nativeLanguage": "es",
+  "items": [
+    { "term": "bark", "step": 0, "status": "new", "dueInMinutes": -5, "reviewCount": 0, "correctCount": 0 },
+    { "term": "deadline", "step": 0, "status": "new", "dueInMinutes": -5, "reviewCount": 0, "correctCount": 0 },
+    { "term": "borrow", "step": 0, "status": "new", "dueInMinutes": -5, "reviewCount": 0, "correctCount": 0 },
+    { "term": "cozy", "step": 0, "status": "new", "dueInMinutes": -5, "reviewCount": 0, "correctCount": 0 },
+    { "term": "bank", "step": 2, "status": "learning", "dueInMinutes": 1440, "reviewCount": 2, "correctCount": 2 },
+    { "term": "actually", "step": 2, "status": "learning", "dueInMinutes": 1440, "reviewCount": 2, "correctCount": 2 },
+    {
+      "term": "run out of",
+      "step": 2,
+      "status": "learning",
+      "dueInMinutes": 1440,
+      "reviewCount": 2,
+      "correctCount": 2
+    },
+    { "term": "lend", "step": 4, "status": "reviewing", "dueInMinutes": 7200, "reviewCount": 4, "correctCount": 4 },
+    {
+      "term": "meanwhile",
+      "step": 4,
+      "status": "reviewing",
+      "dueInMinutes": 7200,
+      "reviewCount": 4,
+      "correctCount": 4
+    },
+    { "term": "nap", "step": 6, "status": "mastered", "dueInMinutes": 172800, "reviewCount": 6, "correctCount": 6 }
+  ]
+}

@@ -1,6 +1,6 @@
 # Datos iniciales (seeders)
 
-> Estado: diseño aprobado (Fase 0); implementación en `backend/prisma/seed.ts` en la Fase 1.
+> Estado: implementado en la Fase 1: `backend/prisma/seed.ts` (CLI), `backend/prisma/seed/` (lógica) y `backend/prisma/seed-data/` (datos). Idempotencia verificada en `backend/test/db/seed.e2e-spec.ts`.
 
 ## Principios
 
@@ -13,13 +13,17 @@
 
 | Objetivo | Comando del componente | `make` |
 |----------|------------------------|--------|
-| Ejecutar seeders | `pnpm prisma db seed` | `make db-seed` |
+| Ejecutar seeders (referencia + validación de datos demo) | `pnpm prisma db seed` | `make db-seed` |
 | Solo referencia | `pnpm seed --only=reference` | — |
+| Crear o restablecer la cuenta demo local | `pnpm seed --demo-user` | — |
+| Habilitar o deshabilitar un idioma existente | `pnpm seed --set-language-enabled=<code>:<true\|false>` | — |
 | Reiniciar base local y sembrar | `pnpm prisma migrate reset` (corre el seeder al final) | `make db-reset` |
 
 ## Datos de referencia
 
 ### `languages`
+
+Archivo: `backend/prisma/seed-data/languages.json`.
 
 | code | name_es | native_name | is_enabled | sort_order |
 |------|---------|-------------|------------|------------|
@@ -39,14 +43,15 @@ Habilitar o deshabilitar un idioma es cambiar `is_enabled` en el seeder y volver
 
 Un conjunto pequeño y revisado a mano de palabras en inglés con significado en español (por ejemplo: `bark`, `bank`, `run out of`, `cozy`, `deadline`, `borrow`, `lend`, `actually`, `meanwhile`, `overwhelmed`, entre 20 y 30 entradas), cada una con sentidos, 2–3 ejemplos y ejercicios ya escritos.
 
-- **Fuente única**: `services/language-ai/app/providers/demo_data/dictionary.en-es.json`. El servicio lingüístico lo usa en modo demo y el seeder del backend lo lee (copia validada en `backend/prisma/seed-data/demo-dictionary.json`, generada por `make contracts`) para poblar cuentas demo. Un test verifica que ambas copias coinciden.
+- **Fuente única**: `services/language-ai/app/providers/demo_data/dictionary.en-es.json` (22 entradas en la Fase 1, formato `demo-dictionary-v1`, en `snake_case` como el contrato interno). El servicio lingüístico lo usará en modo demo (Fase 4) y el seeder del backend lo lee (copia en `backend/prisma/seed-data/demo-dictionary.json`, generada por `make contracts`) para poblar cuentas demo. Un test del backend verifica que ambas copias son idénticas y otro del servicio lingüístico verifica las reglas de forma de cada entrada y ejercicio.
+- Al sembrar, los ejercicios se convierten al formato JSONB `exercise-v1` (`correct_option_id` → `correctOptionId`, `accepted_answers` → `acceptedAnswers`).
 - Contenido escrito para ser natural y útil; nunca generado en tiempo de ejecución.
 
 ### Cuentas demo efímeras
 
-El seeder **no** crea una cuenta demo fija. Las cuentas demo las crea el backend bajo demanda (`POST /api/v1/auth/demo`) y les copia un subconjunto del diccionario demo. El seeder sí deja disponible la *plantilla* (lista de términos y su estado de repaso inicial) para que el poblado sea determinista.
+El seeder **no** crea una cuenta demo fija. Las cuentas demo las crea el backend bajo demanda (`POST /api/v1/auth/demo`, Fase 2) y les copia un subconjunto del diccionario demo. La *plantilla* (lista de términos y su estado de repaso inicial) vive en `backend/prisma/seed-data/demo-template.json` (formato `demo-template-v1`) para que el poblado sea determinista. No hay tabla para la plantilla: `make db-seed` la valida contra el diccionario (términos existentes, sin repetidos, mismo par de idiomas) y falla si algo no coincide.
 
-Para pruebas manuales en desarrollo existe `pnpm seed --demo-user`, que crea o restablece **una** cuenta demo local con email `NULL`, nombre "Demo local" y vencimiento a 24 h, e imprime cómo entrar. Se niega a ejecutarse con `NODE_ENV=production`.
+Para pruebas manuales en desarrollo existe `pnpm seed --demo-user`, que crea o restablece **una** cuenta demo local con email `NULL`, nombre "Demo local", preferencias `es` → `en` y vencimiento a 24 h. Usa un identificador fijo (`01920000-0000-7000-8000-00000000de30`): restablecer es borrarla en cascada y volver a crearla, así que repetirlo no duplica nada. Se niega a ejecutarse con `NODE_ENV=production`. El ingreso con esa cuenta llega con `POST /api/v1/auth/demo` (Fase 2).
 
 ### Estados de repaso de ejemplo
 
@@ -59,11 +64,18 @@ Para que el panel no aparezca vacío, el vocabulario demo se siembra con estados
 | 2 | 4 | en 5 días | Repasando |
 | 1 | 6 | en 120 días | Dominada |
 
-Las fechas se calculan **relativas al momento de la siembra**, no son fijas.
+Las fechas se calculan **relativas al momento de la siembra**, no son fijas. La plantilla indica el estado explícitamente (`new`, `learning`, `reviewing`, `mastered`), los contadores de repaso y el desfase de la próxima revisión en minutos; el seeder no aplica lógica del planificador (eso llega en la Fase 5).
+
+| Escalón | Palabras de la plantilla |
+|---------|--------------------------|
+| 0 (`new`, vencidas hace 5 min) | bark, deadline, borrow, cozy |
+| 2 (`learning`) | bank, actually, run out of |
+| 4 (`reviewing`) | lend, meanwhile |
+| 6 (`mastered`) | nap |
 
 ## Datos de test
 
-Los tests de integración no dependen de los seeders demo: cada suite crea sus propios usuarios con factorías (`test/factories/`) y limpia con `TRUNCATE … CASCADE` entre suites. Solo se reutiliza el seeder de **referencia** (idiomas). La base de test es distinta de la de desarrollo (`DATABASE_URL_TEST`).
+Los tests de integración no dependen de los seeders demo: cada suite crea sus propios datos y limpia con `TRUNCATE … CASCADE`. La base de test es distinta de la de desarrollo (`DATABASE_URL_TEST`, cuyo nombre debe terminar en `_test`). En la Fase 1 las suites de base de datos insertan filas con SQL directo (para probar restricciones) y la del seeder ejecuta los seeders reales; las factorías de `test/factories/` llegan con los primeros endpoints (Fase 2).
 
 ## Reiniciar el entorno local
 

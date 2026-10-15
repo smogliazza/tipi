@@ -1,6 +1,6 @@
 # Migraciones
 
-> Estado: procedimiento aprobado (Fase 0). Los comandos se vuelven ejecutables en la Fase 1, cuando exista `backend/prisma/`.
+> Estado: implementado y verificado en la Fase 1 con Prisma 7.10 ([ADR-0011](../architecture/decisions/ADR-0011-versiones-iniciales.md)).
 
 ## Principios
 
@@ -8,6 +8,14 @@
 - Cada migración es una carpeta en `backend/prisma/migrations/AAAAMMDDHHMMSS_nombre/` con un `migration.sql` versionado en git. **Nunca** se edita una migración que ya se aplicó en un entorno compartido (staging o producción); se crea otra.
 - El mismo PR que cambia `schema.prisma` incluye la migración, los tests afectados y la actualización de `docs/database/`.
 - En producción **no** se aplican migraciones automáticamente al arrancar el contenedor. Se aplican con un paso explícito del despliegue (`prisma migrate deploy`), después de un backup.
+
+## Prisma 7: lo que cambia respecto de versiones anteriores
+
+- La conexión se configura en `backend/prisma.config.ts` (`datasource.url`), no en `schema.prisma`. Ese archivo también carga el `.env` de la raíz del monorepo, porque la CLI de Prisma 7 ya no lo lee sola. Las variables ya definidas en el entorno (Docker Compose, CI) tienen prioridad.
+- El cliente se genera como código TypeScript en `backend/src/generated/prisma/` (generador `prisma-client`, no versionado) y se conecta con el *driver adapter* `@prisma/adapter-pg`.
+- `prisma migrate reset` **ya no ejecuta el seeder**: `make db-reset` lo ejecuta aparte.
+- Cuando lo ejecuta un agente de IA, `prisma migrate reset` se niega a correr sin el consentimiento explícito de la persona usuaria (ver [troubleshooting](../development/troubleshooting.md#prisma-migrate-reset-se-niega-a-correr-cuando-lo-ejecuta-un-agente-de-ia)).
+- `prisma migrate dev` crea una base temporal (*shadow database*) para comparar: el usuario de PostgreSQL necesita permiso `CREATEDB` en desarrollo (el usuario del contenedor lo tiene).
 
 ## Comandos
 
@@ -23,7 +31,7 @@ Desde `backend/` (o con `make` desde la raíz):
 | Reiniciar la base local (borra todo, aplica todo, corre seeders) | `pnpm prisma migrate reset` | `make db-reset` |
 | Regenerar el cliente tipado | `pnpm prisma generate` | (incluido en `install`) |
 
-`make db-reset` pide confirmación y se niega a ejecutarse si `NODE_ENV=production` o si `DATABASE_URL` no apunta a `localhost`/`postgres` (servicio de Docker).
+`make db-reset` (script `backend/scripts/db-reset.ts`) pide confirmación (salvo `YES=1` / `--yes`), se niega a ejecutarse si `NODE_ENV=production` o si `DATABASE_URL` no apunta a `localhost`, `127.0.0.1`, `::1` o `postgres` (servicio de Docker), y después de `prisma migrate reset --force` ejecuta `prisma db seed`. Con `DOCKER=1`, cualquier objetivo `make db-*` corre dentro del contenedor `backend`.
 
 ## Restricciones que se escriben a mano
 
@@ -41,7 +49,9 @@ Prisma no declara `CHECK`, índices parciales ni índices únicos parciales. Pro
    ```
 
 4. `pnpm prisma migrate dev` para aplicarla.
-5. Un test de integración (`test/db/constraints.e2e-spec.ts`) verifica que cada restricción manual existe y rechaza datos inválidos. Así no se pierden si alguien regenera migraciones.
+5. Un test de integración (`test/db/constraints.e2e-spec.ts`) verifica que cada restricción manual existe y rechaza datos inválidos. Así no se pierden si alguien regenera migraciones. Si agregás o quitás un `CHECK`, actualizá la lista `DOCUMENTED_CHECKS` del test y la tabla de [indexes-and-constraints.md](indexes-and-constraints.md): el test exige que coincidan exactamente.
+
+Verificado en la Fase 1: después de aplicar la migración inicial, `prisma migrate dev --create-only` genera una migración **vacía**; es decir, Prisma no intenta borrar los índices parciales ni las restricciones `CHECK` escritas a mano.
 
 ## Revertir
 
@@ -73,4 +83,4 @@ Prisma Migrate no genera migraciones de reversión automáticas. La política es
 
 ## Primera migración (Fase 1)
 
-`<timestamp>_init` crea las 15 tablas, todos los enums, claves, índices y las restricciones manuales listadas en [indexes-and-constraints.md](indexes-and-constraints.md). Criterio de aceptación: `make db-reset` funciona dos veces seguidas desde una base vacía y `make test` (integración de base) pasa.
+`20261015202956_init` crea las 15 tablas, los 15 enums, claves, índices y, al final del archivo, las restricciones manuales listadas en [indexes-and-constraints.md](indexes-and-constraints.md) (34 `CHECK`, 1 índice único parcial y 3 índices parciales), cada una con un comentario que apunta a su fila. Criterio de aceptación: `make db-reset` funciona dos veces seguidas desde una base vacía y `make test` (integración de base) pasa. Resultados en el [informe de la Fase 1](../development/phase-reports.md).

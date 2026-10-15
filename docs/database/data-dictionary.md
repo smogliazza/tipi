@@ -1,8 +1,10 @@
 # Diccionario de datos
 
-> Estado: diseño aprobado (Fase 0). Columnas en el orden en que se definen en `schema.prisma`.
+> Estado: implementado en la Fase 1. Columnas en el orden en que se definen en `schema.prisma`.
 > Abreviaturas: **N** = admite `NULL`; **Def.** = valor por defecto; **PK/FK/UK** = clave primaria/foránea/única. Todos los `timestamptz` se guardan en UTC.
-> `created_at` y `updated_at` se comportan igual en todas las tablas que los tienen: `created_at` con `DEFAULT now()`; `updated_at` lo mantiene Prisma (`@updatedAt`) en cada escritura.
+> `created_at` y `updated_at` se comportan igual en todas las tablas que los tienen: `created_at` con `DEFAULT now()` (en el SQL, `CURRENT_TIMESTAMP`); `updated_at` lo mantiene Prisma (`@updatedAt`) en cada escritura, por eso no tiene `DEFAULT` en la base.
+> Todos los `timestamptz` son `timestamptz(3)` (precisión de milisegundos, la misma que `Date` en JavaScript). Los UUIDv7 los genera Prisma Client (`@default(uuid(7))`), no la base: un `INSERT` en SQL directo debe indicar el `id`.
+> "No en blanco" significa al menos un carácter que no sea espacio en blanco: `CHECK (col ~ '[^[:space:]]')`. Se descartó `length(trim(col)) > 0` porque `trim()` de PostgreSQL solo quita espacios y aceptaba textos formados solo por tabulaciones o saltos de línea.
 
 ---
 
@@ -28,7 +30,7 @@ Idiomas ofrecidos por la aplicación. Datos de referencia cargados por seeder.
 |---------|------|---|------|---------------|-------------|---------|
 | `id` | `uuid` | no | UUIDv7 (app) | PK | Identificador. | `0192f0c1-…` |
 | `email` | `varchar(320)` | sí | — | UK; guardado en minúsculas; `NULL` solo si `is_demo` (ver `CHECK users_email_required`) | Email verificado por Google. | `ana@example.com` |
-| `display_name` | `varchar(120)` | no | — | `CHECK (length(trim(display_name)) > 0)` | Nombre para mostrar. | `Ana` |
+| `display_name` | `varchar(120)` | no | — | `CHECK users_display_name_not_blank` | Nombre para mostrar. | `Ana` |
 | `avatar_url` | `varchar(2048)` | sí | — | Solo `https://` (validado en app) | Foto de perfil de Google. | `https://lh3.googleusercontent.com/…` |
 | `timezone` | `varchar(64)` | no | `'UTC'` | Zona IANA válida (validado en app) | Zona horaria para mostrar fechas y agrupar días activos. | `America/Montevideo` |
 | `ui_locale` | `varchar(8)` | no | `'es'` | — | Idioma de la interfaz (hoy solo `es`). | `es` |
@@ -68,7 +70,7 @@ Idiomas ofrecidos por la aplicación. Datos de referencia cargados por seeder.
 | `created_at` | `timestamptz` | no | `now()` | — | Inicio de sesión. | — |
 | `last_used_at` | `timestamptz` | no | `now()` | — | Último uso (actualizado como máximo una vez por hora). | — |
 | `expires_at` | `timestamptz` | no | — | `CHECK (expires_at > created_at)` | Vencimiento deslizante (30 días desde el último uso). | — |
-| `absolute_expires_at` | `timestamptz` | no | — | `CHECK (absolute_expires_at >= expires_at)` al crear | Vencimiento absoluto (90 días desde el login). | — |
+| `absolute_expires_at` | `timestamptz` | no | — | `absolute_expires_at >= expires_at` al crear (validado en app, no es `CHECK`: la expiración deslizante se recalcula con cada uso) | Vencimiento absoluto (90 días desde el login). | — |
 | `revoked_at` | `timestamptz` | sí | — | — | Revocación (logout). | — |
 
 Una sesión es válida si `revoked_at IS NULL AND now() < expires_at AND now() < absolute_expires_at` y el usuario no está deshabilitado.
@@ -122,9 +124,9 @@ Una sesión es válida si `revoked_at IS NULL AND now() < expires_at AND now() <
 | `user_id` | `uuid` | no | — | FK → `users.id` `ON DELETE CASCADE` | Dueño. | — |
 | `learning_language_code` | `varchar(8)` | no | — | FK → `languages.code` `RESTRICT` | Idioma del término. | `en` |
 | `native_language_code` | `varchar(8)` | no | — | FK → `languages.code` `RESTRICT`; `CHECK` distinto del anterior | Idioma del significado. | `es` |
-| `term` | `varchar(200)` | no | — | `CHECK (length(trim(term)) > 0)` | Término tal como se muestra. | `bark` |
+| `term` | `varchar(200)` | no | — | `CHECK vocabulary_items_term_not_blank` | Término tal como se muestra. | `bark` |
 | `term_normalized` | `varchar(200)` | no | — | UK `(user_id, learning_language_code, native_language_code, term_normalized)` | Término normalizado para unicidad y búsqueda. | `bark` |
-| `meaning` | `varchar(300)` | no | — | `CHECK (length(trim(meaning)) > 0)` | Traducción principal. Editable. | `ladrar` |
+| `meaning` | `varchar(300)` | no | — | `CHECK vocabulary_items_meaning_not_blank` | Traducción principal. Editable. | `ladrar` |
 | `part_of_speech` | `part_of_speech` | sí | — | — | Categoría gramatical del sentido principal. | `verb` |
 | `register` | `language_register` | sí | — | — | Registro del sentido principal. | `neutral` |
 | `senses` | `jsonb` | no | `'[]'` | `CHECK (jsonb_typeof(senses) = 'array')`; esquema validado en app | Sentidos alternativos (ver [formato](schema.md#vocabulary_itemssenses)). | `[{"meaning":"corteza"}]` |
@@ -145,7 +147,7 @@ Una sesión es válida si `revoked_at IS NULL AND now() < expires_at AND now() <
 |---------|------|---|------|---------------|-------------|---------|
 | `id` | `uuid` | no | UUIDv7 | PK | Identificador. | — |
 | `vocabulary_item_id` | `uuid` | no | — | FK → `vocabulary_items.id` `ON DELETE CASCADE` | Palabra a la que pertenece. | — |
-| `sentence` | `varchar(400)` | no | — | `CHECK (length(trim(sentence)) > 0)` | Frase en el idioma que se aprende. | `Dogs bark at night.` |
+| `sentence` | `varchar(400)` | no | — | `CHECK vocabulary_examples_sentence_not_blank` | Frase en el idioma que se aprende. | `Dogs bark at night.` |
 | `translation` | `varchar(400)` | sí | — | — | Traducción al idioma nativo. | `Los perros ladran de noche.` |
 | `position` | `smallint` | no | — | UK `(vocabulary_item_id, position)`; `CHECK (position BETWEEN 0 AND 9)` | Orden de presentación (máximo 10 ejemplos). | `0` |
 | `origin` | `content_origin` | no | — | `CHECK (origin IN ('provider','demo','manual'))` | Procedencia. | `provider` |
@@ -184,7 +186,7 @@ Una sesión es válida si `revoked_at IS NULL AND now() < expires_at AND now() <
 | `type` | `exercise_type` | no | — | — | Tipo de ejercicio. | `cloze` |
 | `prompt` | `jsonb` | no | — | Validado contra `exercise-v1` según `type` | Enunciado visible (ver [formato](schema.md#exercisesprompt-y-exercisessolution-versión-exercise-v1)). | — |
 | `solution` | `jsonb` | no | — | Validado contra `exercise-v1` según `type` | Respuesta esperada. **No se envía al cliente antes de responder.** | `{"acceptedAnswers":["bark"]}` |
-| `explanation` | `varchar(500)` | no | — | `CHECK (length(trim(explanation)) > 0)` | Explicación pedagógica breve tras responder. | `En esta frase «bark» es el verbo ladrar.` |
+| `explanation` | `varchar(500)` | no | — | `CHECK exercises_explanation_not_blank` | Explicación pedagógica breve tras responder. | `En esta frase «bark» es el verbo ladrar.` |
 | `difficulty` | `smallint` | sí | — | `CHECK (difficulty BETWEEN 1 AND 5)` | Dificultad estimada. | `2` |
 | `schema_version` | `varchar(24)` | no | — | — | Versión del formato de `prompt`/`solution`. | `exercise-v1` |
 | `prompt_version` | `varchar(40)` | sí | — | — | Prompt que lo generó (`NULL` en respaldo). | `exercises/v1` |
@@ -202,7 +204,7 @@ Una sesión es válida si `revoked_at IS NULL AND now() < expires_at AND now() <
 | Columna | Tipo | N | Def. | Restricciones | Significado | Ejemplo |
 |---------|------|---|------|---------------|-------------|---------|
 | `vocabulary_item_id` | `uuid` | no | — | PK; FK compuesta `(vocabulary_item_id, user_id)` → `vocabulary_items (id, user_id)` `ON DELETE CASCADE` | Palabra programada (1:1). | — |
-| `user_id` | `uuid` | no | — | FK → `users.id` `ON DELETE CASCADE`; parte de la FK compuesta | Dueño (desnormalizado para el índice de pendientes). | — |
+| `user_id` | `uuid` | no | — | FK → `users.id` `ON DELETE CASCADE`; parte de la FK compuesta; UK `(vocabulary_item_id, user_id)` (la exige Prisma para la relación 1:1) | Dueño (desnormalizado para el índice de pendientes). | — |
 | `status` | `review_status` | no | `'new'` | — | Estado derivado del escalón. | `learning` |
 | `step` | `smallint` | no | `0` | `CHECK (step BETWEEN 0 AND 19)` | Escalón actual en la escalera de intervalos. | `2` |
 | `next_review_at` | `timestamptz` | no | — | — | Próxima revisión programada. | `2026-10-16T22:00:00Z` |

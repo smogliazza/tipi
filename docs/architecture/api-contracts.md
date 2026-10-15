@@ -75,8 +75,23 @@ Por usuario (o por IP si no hay sesión). Configurables por variables de entorno
 
 | Método | Ruta | Auth | Descripción |
 |--------|------|------|-------------|
-| GET | `/health` | no | Proceso vivo. `{ "status": "ok" }` |
-| GET | `/health/ready` | no | Base y servicio lingüístico. `{ "status": "ok"|"degraded", "checks": { "database": "ok", "languageService": "ok", "languageProviderMode": "demo"|"live" } }` |
+| GET | `/health` | no | Proceso vivo; no consulta dependencias. `200 { "status": "ok" }` |
+| GET | `/health/ready` | no | Base y servicio lingüístico. Ver abajo. |
+
+**Implementado en la Fase 1.** `GET /health/ready` responde:
+
+```json
+{ "status": "ok", "checks": { "database": "ok", "languageService": "ok", "languageProviderMode": "demo" } }
+```
+
+| Campo | Valores | Significado |
+|-------|---------|-------------|
+| `status` | `ok` · `degraded` · `error` | `ok`: todo responde. `degraded`: la base responde pero el servicio lingüístico no (la app puede seguir con ejercicios de respaldo). `error`: la base no responde. |
+| `checks.database` | `ok` · `error` | `SELECT 1` con Prisma. |
+| `checks.languageService` | `ok` · `unreachable` · `unauthorized` | `GET /health` del servicio y `GET /internal/v1/ping` con `X-Internal-Token` (timeout de 2 s cada una). `unauthorized` indica que los `INTERNAL_SERVICE_TOKEN` no coinciden. |
+| `checks.languageProviderMode` | `demo` · `live` · `unknown` | Modo que informa el servicio lingüístico; `unknown` si no responde. |
+
+HTTP `503` solo cuando `status = "error"`; en los demás casos, `200`. Los endpoints de salud no usan el formato de error común (no son errores) y, como toda respuesta, incluyen `X-Request-Id` (se propaga el del cliente si es válido: `[A-Za-z0-9_-]{1,64}`).
 
 ### Autenticación
 

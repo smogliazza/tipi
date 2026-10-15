@@ -1,0 +1,939 @@
+{
+  "schema_version": "demo-dictionary-v1",
+  "source_language": "en",
+  "target_language": "es",
+  "description": "Diccionario demo revisado a mano. Contenido visible para usuarios en modo demo: no se genera en tiempo de ejecución.",
+  "entries": [
+    {
+      "term": "bark",
+      "primary_translation": "ladrar",
+      "part_of_speech": "verb",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "corteza (de un árbol)", "part_of_speech": "noun", "register": "neutral", "note": "Sustantivo, no confundir con el verbo." },
+        { "meaning": "ladrido", "part_of_speech": "noun" }
+      ],
+      "examples": [
+        { "sentence": "Dogs bark when strangers come near the house.", "translation": "Los perros ladran cuando se acercan desconocidos a la casa." },
+        { "sentence": "The bark of this tree is very rough.", "translation": "La corteza de este árbol es muy áspera." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «bark» en esta frase?",
+            "context": "Our dog starts to bark every time the mailman arrives.",
+            "options": [
+              { "id": "a", "text": "ladrar" },
+              { "id": "b", "text": "corteza" },
+              { "id": "c", "text": "morder" },
+              { "id": "d", "text": "correr" }
+            ]
+          },
+          "solution": { "correct_option_id": "a" },
+          "explanation": "Acá «bark» es un verbo: lo que hace el perro cuando llega el cartero.",
+          "difficulty": 1
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "Every night the neighbour's dog starts to ____ at the cats.",
+            "hint": "ladrar"
+          },
+          "solution": { "accepted_answers": ["bark"], "case_sensitive": false },
+          "explanation": "Después de «starts to» va el verbo en infinitivo: «bark».",
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "term": "bank",
+      "primary_translation": "banco",
+      "part_of_speech": "noun",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "orilla (de un río)", "part_of_speech": "noun", "note": "Sobre todo en «river bank»." }
+      ],
+      "examples": [
+        { "sentence": "I need to go to the bank to open an account.", "translation": "Tengo que ir al banco para abrir una cuenta." },
+        { "sentence": "We had a picnic on the bank of the river.", "translation": "Hicimos un pícnic en la orilla del río." }
+      ],
+      "exercises": [
+        {
+          "type": "meaning_in_context",
+          "prompt": {
+            "instruction": "¿Qué sentido tiene «bank» en esta frase?",
+            "context": "The kids were fishing from the bank of the river all afternoon.",
+            "options": [
+              { "id": "a", "text": "banco (entidad financiera)" },
+              { "id": "b", "text": "orilla" },
+              { "id": "c", "text": "puente" },
+              { "id": "d", "text": "barco" }
+            ]
+          },
+          "solution": { "correct_option_id": "b" },
+          "explanation": "Con «river», «bank» es la orilla del río, no la entidad financiera.",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "She works at a ____ downtown, so she knows a lot about loans.",
+            "hint": "banco"
+          },
+          "solution": { "accepted_answers": ["bank"], "case_sensitive": false },
+          "explanation": "Trabaja en un banco: «a bank».",
+          "difficulty": 1
+        }
+      ]
+    },
+    {
+      "term": "run out of",
+      "primary_translation": "quedarse sin",
+      "part_of_speech": "phrase",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "agotarse, acabarse", "part_of_speech": "phrase", "note": "Sin «of»: «The milk ran out» (se acabó la leche)." }
+      ],
+      "examples": [
+        { "sentence": "We ran out of coffee, so I'm going to the store.", "translation": "Nos quedamos sin café, así que voy al almacén." },
+        { "sentence": "Hurry up, we're running out of time.", "translation": "Apurate, nos estamos quedando sin tiempo." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «run out of» en esta frase?",
+            "context": "My phone always runs out of battery in the afternoon.",
+            "options": [
+              { "id": "a", "text": "salir corriendo de" },
+              { "id": "b", "text": "cargar" },
+              { "id": "c", "text": "quedarse sin" },
+              { "id": "d", "text": "ahorrar" }
+            ]
+          },
+          "solution": { "correct_option_id": "c" },
+          "explanation": "«Run out of battery» es quedarse sin batería.",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la expresión que falta.",
+            "context": "Can you buy some bread? We've ____ it again.",
+            "hint": "quedarse sin (participio)"
+          },
+          "solution": { "accepted_answers": ["run out of"], "case_sensitive": false },
+          "explanation": "Con «we've» va el participio: «we've run out of it».",
+          "difficulty": 3
+        }
+      ]
+    },
+    {
+      "term": "cozy",
+      "primary_translation": "acogedor",
+      "part_of_speech": "adjective",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "cómodo y calentito", "part_of_speech": "adjective", "register": "informal" }
+      ],
+      "examples": [
+        { "sentence": "It's a small but very cozy café near the station.", "translation": "Es un café chico pero muy acogedor cerca de la estación." },
+        { "sentence": "I stayed home, cozy under a blanket, watching movies.", "translation": "Me quedé en casa, calentito bajo una manta, mirando películas." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «cozy» en esta frase?",
+            "context": "Their apartment is tiny, but it feels really cozy in winter.",
+            "options": [
+              { "id": "a", "text": "ruidoso" },
+              { "id": "b", "text": "acogedor" },
+              { "id": "c", "text": "caro" },
+              { "id": "d", "text": "oscuro" }
+            ]
+          },
+          "solution": { "correct_option_id": "b" },
+          "explanation": "«Cozy» describe un lugar cálido y agradable para estar.",
+          "difficulty": 1
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "With the fireplace on, the living room was warm and ____ .",
+            "hint": "acogedor"
+          },
+          "solution": { "accepted_answers": ["cozy", "cosy"], "case_sensitive": false },
+          "explanation": "«Cozy» (en inglés británico se escribe «cosy»).",
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "term": "deadline",
+      "primary_translation": "fecha límite",
+      "part_of_speech": "noun",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "plazo", "part_of_speech": "noun" }
+      ],
+      "examples": [
+        { "sentence": "The deadline for the report is next Friday.", "translation": "La fecha límite para el informe es el viernes que viene." },
+        { "sentence": "We worked all weekend to meet the deadline.", "translation": "Trabajamos todo el fin de semana para cumplir con el plazo." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «deadline» en esta frase?",
+            "context": "If we miss the deadline, the client won't accept the project.",
+            "options": [
+              { "id": "a", "text": "fecha límite" },
+              { "id": "b", "text": "reunión" },
+              { "id": "c", "text": "presupuesto" },
+              { "id": "d", "text": "contrato" }
+            ]
+          },
+          "solution": { "correct_option_id": "a" },
+          "explanation": "«Miss the deadline» es no llegar a la fecha límite.",
+          "difficulty": 1
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "The ____ to apply for the scholarship is March 31.",
+            "hint": "fecha límite"
+          },
+          "solution": { "accepted_answers": ["deadline"], "case_sensitive": false },
+          "explanation": "La fecha límite para postularse: «the deadline to apply».",
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "term": "borrow",
+      "primary_translation": "pedir prestado",
+      "part_of_speech": "verb",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "tomar prestado", "part_of_speech": "verb", "note": "Lo opuesto es «lend» (prestar)." }
+      ],
+      "examples": [
+        { "sentence": "Can I borrow your charger for a minute?", "translation": "¿Me prestás el cargador un minuto?" },
+        { "sentence": "She borrowed three books from the library.", "translation": "Se llevó prestados tres libros de la biblioteca." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «borrow» en esta frase?",
+            "context": "I forgot my umbrella, so I had to borrow one from a coworker.",
+            "options": [
+              { "id": "a", "text": "prestar" },
+              { "id": "b", "text": "comprar" },
+              { "id": "c", "text": "pedir prestado" },
+              { "id": "d", "text": "devolver" }
+            ]
+          },
+          "solution": { "correct_option_id": "c" },
+          "explanation": "Quien recibe la cosa la «borrows» (la pide prestada); quien la da, la «lends».",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "Do you mind if I ____ your car this weekend?",
+            "hint": "pedir prestado"
+          },
+          "solution": { "accepted_answers": ["borrow"], "case_sensitive": false },
+          "explanation": "Pedís usar algo que es de otra persona: «borrow».",
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "term": "lend",
+      "primary_translation": "prestar",
+      "part_of_speech": "verb",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "dar (ayuda, apoyo)", "part_of_speech": "verb", "note": "En expresiones como «lend a hand» (dar una mano)." }
+      ],
+      "examples": [
+        { "sentence": "Could you lend me twenty dollars until Monday?", "translation": "¿Me podés prestar veinte dólares hasta el lunes?" },
+        { "sentence": "My neighbour lent us a ladder to fix the roof.", "translation": "Mi vecino nos prestó una escalera para arreglar el techo." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «lend» en esta frase?",
+            "context": "My sister never wants to lend me her clothes.",
+            "options": [
+              { "id": "a", "text": "prestar" },
+              { "id": "b", "text": "pedir prestado" },
+              { "id": "c", "text": "vender" },
+              { "id": "d", "text": "lavar" }
+            ]
+          },
+          "solution": { "correct_option_id": "a" },
+          "explanation": "La hermana es la dueña de la ropa: ella «lends» (presta).",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "Can you ____ me a pen? I left mine at home.",
+            "hint": "prestar"
+          },
+          "solution": { "accepted_answers": ["lend"], "case_sensitive": false },
+          "explanation": "Le pedís a otra persona que te dé algo suyo por un rato: «lend me».",
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "term": "actually",
+      "primary_translation": "en realidad",
+      "part_of_speech": "adverb",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "de hecho", "part_of_speech": "adverb", "note": "Falso amigo: no significa «actualmente» (eso es «currently»)." }
+      ],
+      "examples": [
+        { "sentence": "I thought it was expensive, but it's actually quite cheap.", "translation": "Pensé que era caro, pero en realidad es bastante barato." },
+        { "sentence": "Actually, I've never been to London.", "translation": "De hecho, nunca estuve en Londres." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «actually» en esta frase?",
+            "context": "He looks serious, but he's actually very funny.",
+            "options": [
+              { "id": "a", "text": "actualmente" },
+              { "id": "b", "text": "en realidad" },
+              { "id": "c", "text": "a veces" },
+              { "id": "d", "text": "nunca" }
+            ]
+          },
+          "solution": { "correct_option_id": "b" },
+          "explanation": "«Actually» contrasta con lo que parece: «en realidad». Para «actualmente» se usa «currently».",
+          "difficulty": 3
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "Everyone thinks she's from Spain, but she's ____ from Chile.",
+            "hint": "en realidad"
+          },
+          "solution": { "accepted_answers": ["actually"], "case_sensitive": false },
+          "explanation": "Corregís una idea equivocada: «she's actually from Chile».",
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "term": "meanwhile",
+      "primary_translation": "mientras tanto",
+      "part_of_speech": "adverb",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "en cambio, por otro lado", "part_of_speech": "adverb", "note": "Para contrastar dos situaciones." }
+      ],
+      "examples": [
+        { "sentence": "Dinner will be ready at eight. Meanwhile, let's set the table.", "translation": "La cena va a estar a las ocho. Mientras tanto, pongamos la mesa." },
+        { "sentence": "Prices keep rising; meanwhile, salaries stay the same.", "translation": "Los precios siguen subiendo; en cambio, los sueldos siguen iguales." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «meanwhile» en esta frase?",
+            "context": "The plumber is coming at noon. Meanwhile, don't use the sink.",
+            "options": [
+              { "id": "a", "text": "después" },
+              { "id": "b", "text": "por suerte" },
+              { "id": "c", "text": "mientras tanto" },
+              { "id": "d", "text": "otra vez" }
+            ]
+          },
+          "solution": { "correct_option_id": "c" },
+          "explanation": "Hasta que llegue el plomero, o sea, «mientras tanto».",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "I'll finish the slides. ____ , you can check the numbers.",
+            "hint": "mientras tanto"
+          },
+          "solution": { "accepted_answers": ["meanwhile"], "case_sensitive": false },
+          "explanation": "Dos tareas al mismo tiempo: «Meanwhile, you can…».",
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "term": "overwhelmed",
+      "primary_translation": "abrumado",
+      "part_of_speech": "adjective",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "desbordado", "part_of_speech": "adjective", "note": "Por exceso de trabajo, emociones o información." }
+      ],
+      "examples": [
+        { "sentence": "I felt overwhelmed during my first week at the new job.", "translation": "Me sentí abrumada durante mi primera semana en el trabajo nuevo." },
+        { "sentence": "The hospital was overwhelmed with patients.", "translation": "El hospital estaba desbordado de pacientes." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «overwhelmed» en esta frase?",
+            "context": "With three exams in one week, he was completely overwhelmed.",
+            "options": [
+              { "id": "a", "text": "aburrido" },
+              { "id": "b", "text": "abrumado" },
+              { "id": "c", "text": "orgulloso" },
+              { "id": "d", "text": "descansado" }
+            ]
+          },
+          "solution": { "correct_option_id": "b" },
+          "explanation": "Demasiadas cosas a la vez: se sentía abrumado.",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "So many emails arrived after the holidays that I felt ____ .",
+            "hint": "abrumado"
+          },
+          "solution": { "accepted_answers": ["overwhelmed"], "case_sensitive": false },
+          "explanation": "Sentirse abrumado: «feel overwhelmed».",
+          "difficulty": 3
+        }
+      ]
+    },
+    {
+      "term": "get along",
+      "primary_translation": "llevarse bien",
+      "part_of_speech": "phrase",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "arreglárselas", "part_of_speech": "phrase", "register": "informal" }
+      ],
+      "examples": [
+        { "sentence": "I get along really well with my roommates.", "translation": "Me llevo muy bien con mis compañeros de departamento." },
+        { "sentence": "The two cats don't get along.", "translation": "Los dos gatos no se llevan bien." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «get along» en esta frase?",
+            "context": "Do you get along with your boss?",
+            "options": [
+              { "id": "a", "text": "llevarse bien" },
+              { "id": "b", "text": "llegar a tiempo" },
+              { "id": "c", "text": "irse temprano" },
+              { "id": "d", "text": "discutir" }
+            ]
+          },
+          "solution": { "correct_option_id": "a" },
+          "explanation": "«Get along with someone» es llevarse bien con esa persona.",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la expresión que falta.",
+            "context": "My brother and I fought a lot as kids, but now we ____ fine.",
+            "hint": "llevarse bien"
+          },
+          "solution": { "accepted_answers": ["get along"], "case_sensitive": false },
+          "explanation": "Ahora se llevan bien: «we get along fine».",
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "term": "look forward to",
+      "primary_translation": "esperar con ganas",
+      "part_of_speech": "phrase",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "tener ganas de", "part_of_speech": "phrase", "note": "Va seguido de sustantivo o verbo con -ing: «look forward to seeing you»." }
+      ],
+      "examples": [
+        { "sentence": "I'm really looking forward to the holidays.", "translation": "Tengo muchas ganas de que lleguen las vacaciones." },
+        { "sentence": "We look forward to hearing from you.", "translation": "Esperamos tener noticias suyas." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «look forward to» en esta frase?",
+            "context": "The kids are looking forward to the trip to the beach.",
+            "options": [
+              { "id": "a", "text": "mirar hacia adelante" },
+              { "id": "b", "text": "preocuparse por" },
+              { "id": "c", "text": "esperar con ganas" },
+              { "id": "d", "text": "acordarse de" }
+            ]
+          },
+          "solution": { "correct_option_id": "c" },
+          "explanation": "No es «mirar hacia adelante» literal: es tener ganas de que llegue algo.",
+          "difficulty": 3
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la expresión que falta.",
+            "context": "I ____ meeting your family next month.",
+            "hint": "esperar con ganas"
+          },
+          "solution": { "accepted_answers": ["look forward to"], "case_sensitive": false },
+          "explanation": "Después de «look forward to» el verbo va con -ing: «meeting».",
+          "difficulty": 3
+        }
+      ]
+    },
+    {
+      "term": "eventually",
+      "primary_translation": "finalmente",
+      "part_of_speech": "adverb",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "con el tiempo, tarde o temprano", "part_of_speech": "adverb", "note": "Falso amigo: no significa «eventualmente» (ocasionalmente)." }
+      ],
+      "examples": [
+        { "sentence": "After two hours of waiting, the bus eventually arrived.", "translation": "Después de dos horas de espera, el colectivo finalmente llegó." },
+        { "sentence": "Don't worry, you'll eventually get used to the cold.", "translation": "No te preocupes, con el tiempo te vas a acostumbrar al frío." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «eventually» en esta frase?",
+            "context": "It took her years, but she eventually finished her degree.",
+            "options": [
+              { "id": "a", "text": "a veces" },
+              { "id": "b", "text": "finalmente" },
+              { "id": "c", "text": "rápidamente" },
+              { "id": "d", "text": "casi" }
+            ]
+          },
+          "solution": { "correct_option_id": "b" },
+          "explanation": "Después de mucho tiempo, al final lo logró: «finalmente».",
+          "difficulty": 3
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "We got lost several times, but we ____ found the hotel.",
+            "hint": "finalmente"
+          },
+          "solution": { "accepted_answers": ["eventually"], "case_sensitive": false },
+          "explanation": "Después de perderse varias veces, al final lo encontraron: «eventually».",
+          "difficulty": 3
+        }
+      ]
+    },
+    {
+      "term": "bill",
+      "primary_translation": "cuenta",
+      "part_of_speech": "noun",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "factura", "part_of_speech": "noun", "note": "De luz, gas, teléfono." },
+        { "meaning": "billete", "part_of_speech": "noun", "note": "Uso de Estados Unidos." },
+        { "meaning": "proyecto de ley", "part_of_speech": "noun", "register": "formal" }
+      ],
+      "examples": [
+        { "sentence": "Can we have the bill, please?", "translation": "¿Nos trae la cuenta, por favor?" },
+        { "sentence": "The electricity bill was higher this month.", "translation": "La factura de la luz vino más alta este mes." }
+      ],
+      "exercises": [
+        {
+          "type": "meaning_in_context",
+          "prompt": {
+            "instruction": "¿Qué sentido tiene «bill» en esta frase?",
+            "context": "I have to pay the gas bill before Friday.",
+            "options": [
+              { "id": "a", "text": "factura" },
+              { "id": "b", "text": "billete" },
+              { "id": "c", "text": "proyecto de ley" },
+              { "id": "d", "text": "pico (de un ave)" }
+            ]
+          },
+          "solution": { "correct_option_id": "a" },
+          "explanation": "Lo que se paga por el servicio de gas es la factura.",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "After dinner, the waiter brought us the ____ .",
+            "hint": "cuenta"
+          },
+          "solution": { "accepted_answers": ["bill"], "case_sensitive": false },
+          "explanation": "En un restaurante, la cuenta es «the bill» (en Estados Unidos también «the check»).",
+          "difficulty": 1
+        }
+      ]
+    },
+    {
+      "term": "awkward",
+      "primary_translation": "incómodo",
+      "part_of_speech": "adjective",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "torpe", "part_of_speech": "adjective" },
+        { "meaning": "complicado (de manejar)", "part_of_speech": "adjective" }
+      ],
+      "examples": [
+        { "sentence": "There was an awkward silence after his joke.", "translation": "Hubo un silencio incómodo después de su chiste." },
+        { "sentence": "This box is an awkward shape to carry.", "translation": "Esta caja tiene una forma complicada para llevar." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «awkward» en esta frase?",
+            "context": "It was awkward to meet my ex at the party.",
+            "options": [
+              { "id": "a", "text": "divertido" },
+              { "id": "b", "text": "peligroso" },
+              { "id": "c", "text": "incómodo" },
+              { "id": "d", "text": "fácil" }
+            ]
+          },
+          "solution": { "correct_option_id": "c" },
+          "explanation": "Encontrarse con un ex genera una situación incómoda.",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "Nobody knew what to say; it was a really ____ moment.",
+            "hint": "incómodo"
+          },
+          "solution": { "accepted_answers": ["awkward"], "case_sensitive": false },
+          "explanation": "Un momento incómodo: «an awkward moment».",
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "term": "figure out",
+      "primary_translation": "darse cuenta",
+      "part_of_speech": "phrase",
+      "register": "informal",
+      "senses": [
+        { "meaning": "resolver, descifrar", "part_of_speech": "phrase", "register": "informal" },
+        { "meaning": "entender (a alguien)", "part_of_speech": "phrase", "register": "informal" }
+      ],
+      "examples": [
+        { "sentence": "I can't figure out how this coffee machine works.", "translation": "No logro descifrar cómo funciona esta cafetera." },
+        { "sentence": "She finally figured out why the plants were dying.", "translation": "Al final se dio cuenta de por qué se morían las plantas." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «figure out» en esta frase?",
+            "context": "We need to figure out a way to get to the airport by six.",
+            "options": [
+              { "id": "a", "text": "dibujar" },
+              { "id": "b", "text": "resolver" },
+              { "id": "c", "text": "olvidar" },
+              { "id": "d", "text": "contar" }
+            ]
+          },
+          "solution": { "correct_option_id": "b" },
+          "explanation": "«Figure out a way» es encontrar o resolver cómo hacer algo.",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la expresión que falta.",
+            "context": "Give me a minute, I'm sure I can ____ the password.",
+            "hint": "descifrar"
+          },
+          "solution": { "accepted_answers": ["figure out"], "case_sensitive": false },
+          "explanation": "Descifrar la contraseña: «figure out the password».",
+          "difficulty": 3
+        }
+      ]
+    },
+    {
+      "term": "remind",
+      "primary_translation": "recordar (a alguien)",
+      "part_of_speech": "verb",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "hacer acordar", "part_of_speech": "verb", "note": "«Remind me of…»: me hace acordar a…; «remember» es acordarse uno mismo." }
+      ],
+      "examples": [
+        { "sentence": "Please remind me to call the dentist tomorrow.", "translation": "Por favor, recordame que llame al dentista mañana." },
+        { "sentence": "This song reminds me of my grandmother.", "translation": "Esta canción me hace acordar a mi abuela." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «remind» en esta frase?",
+            "context": "Can you remind him that the meeting starts at nine?",
+            "options": [
+              { "id": "a", "text": "recordarle" },
+              { "id": "b", "text": "preguntarle" },
+              { "id": "c", "text": "prohibirle" },
+              { "id": "d", "text": "esperarlo" }
+            ]
+          },
+          "solution": { "correct_option_id": "a" },
+          "explanation": "«Remind someone» es recordarle algo a otra persona.",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "That smell always ____ me of my childhood.",
+            "hint": "hacer acordar (tercera persona)"
+          },
+          "solution": { "accepted_answers": ["reminds"], "case_sensitive": false },
+          "explanation": "Con «that smell» (tercera persona) va «reminds».",
+          "difficulty": 3
+        }
+      ]
+    },
+    {
+      "term": "rent",
+      "primary_translation": "alquiler",
+      "part_of_speech": "noun",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "alquilar", "part_of_speech": "verb" }
+      ],
+      "examples": [
+        { "sentence": "The rent is due on the first of every month.", "translation": "El alquiler vence el primero de cada mes." },
+        { "sentence": "We rented a car to travel around the coast.", "translation": "Alquilamos un auto para recorrer la costa." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «rent» en esta frase?",
+            "context": "The rent in this neighbourhood has gone up a lot.",
+            "options": [
+              { "id": "a", "text": "ruido" },
+              { "id": "b", "text": "alquiler" },
+              { "id": "c", "text": "tránsito" },
+              { "id": "d", "text": "impuesto" }
+            ]
+          },
+          "solution": { "correct_option_id": "b" },
+          "explanation": "Lo que se paga por vivir en un lugar que no es tuyo: el alquiler.",
+          "difficulty": 1
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "I can't afford to buy a house, so I ____ a small flat.",
+            "hint": "alquilar"
+          },
+          "solution": { "accepted_answers": ["rent"], "case_sensitive": false },
+          "explanation": "Acá «rent» es verbo: alquilar.",
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "term": "sore",
+      "primary_translation": "dolorido",
+      "part_of_speech": "adjective",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "irritado (garganta, ojos)", "part_of_speech": "adjective", "note": "«A sore throat»: dolor de garganta." }
+      ],
+      "examples": [
+        { "sentence": "My legs are sore after yesterday's run.", "translation": "Tengo las piernas doloridas después de correr ayer." },
+        { "sentence": "I have a sore throat, so I'll stay home.", "translation": "Me duele la garganta, así que me voy a quedar en casa." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «sore» en esta frase?",
+            "context": "My back is sore from carrying all those boxes.",
+            "options": [
+              { "id": "a", "text": "dolorido" },
+              { "id": "b", "text": "fuerte" },
+              { "id": "c", "text": "mojado" },
+              { "id": "d", "text": "cansado de esperar" }
+            ]
+          },
+          "solution": { "correct_option_id": "a" },
+          "explanation": "Después de cargar cajas, la espalda queda dolorida.",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "I talked so much at the conference that I have a ____ throat.",
+            "hint": "irritado, dolorido"
+          },
+          "solution": { "accepted_answers": ["sore"], "case_sensitive": false },
+          "explanation": "Dolor de garganta: «a sore throat».",
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "term": "pick up",
+      "primary_translation": "pasar a buscar",
+      "part_of_speech": "phrase",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "levantar (del piso)", "part_of_speech": "phrase" },
+        { "meaning": "aprender (sin estudiar formalmente)", "part_of_speech": "phrase", "register": "informal" },
+        { "meaning": "atender (el teléfono)", "part_of_speech": "phrase" }
+      ],
+      "examples": [
+        { "sentence": "I'll pick you up at the station at seven.", "translation": "Te paso a buscar por la estación a las siete." },
+        { "sentence": "She picked up some Italian while living in Rome.", "translation": "Aprendió algo de italiano mientras vivía en Roma." }
+      ],
+      "exercises": [
+        {
+          "type": "meaning_in_context",
+          "prompt": {
+            "instruction": "¿Qué sentido tiene «pick up» en esta frase?",
+            "context": "Can you pick up the kids from school today?",
+            "options": [
+              { "id": "a", "text": "levantar del piso" },
+              { "id": "b", "text": "pasar a buscar" },
+              { "id": "c", "text": "aprender" },
+              { "id": "d", "text": "atender el teléfono" }
+            ]
+          },
+          "solution": { "correct_option_id": "b" },
+          "explanation": "Ir a la escuela a buscar a los chicos: «pick up the kids».",
+          "difficulty": 2
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la expresión que falta.",
+            "context": "I called you three times, but you didn't ____ .",
+            "hint": "atender (el teléfono)"
+          },
+          "solution": { "accepted_answers": ["pick up"], "case_sensitive": false },
+          "explanation": "Atender el teléfono también es «pick up».",
+          "difficulty": 3
+        }
+      ]
+    },
+    {
+      "term": "nap",
+      "primary_translation": "siesta",
+      "part_of_speech": "noun",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "dormir la siesta", "part_of_speech": "verb" }
+      ],
+      "examples": [
+        { "sentence": "I usually take a short nap after lunch.", "translation": "Suelo dormir una siesta corta después de almorzar." },
+        { "sentence": "The baby naps for an hour every afternoon.", "translation": "El bebé duerme la siesta una hora todas las tardes." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «nap» en esta frase?",
+            "context": "I'm exhausted. I need a nap before the party.",
+            "options": [
+              { "id": "a", "text": "ducha" },
+              { "id": "b", "text": "café" },
+              { "id": "c", "text": "siesta" },
+              { "id": "d", "text": "paseo" }
+            ]
+          },
+          "solution": { "correct_option_id": "c" },
+          "explanation": "Para recuperarse del cansancio: una siesta.",
+          "difficulty": 1
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "On Sundays my grandfather always takes a ____ on the sofa.",
+            "hint": "siesta"
+          },
+          "solution": { "accepted_answers": ["nap"], "case_sensitive": false },
+          "explanation": "Dormir la siesta: «take a nap».",
+          "difficulty": 1
+        }
+      ]
+    },
+    {
+      "term": "groceries",
+      "primary_translation": "compras del súper",
+      "part_of_speech": "noun",
+      "register": "neutral",
+      "senses": [
+        { "meaning": "mercadería, provisiones", "part_of_speech": "noun", "note": "Se usa en plural." }
+      ],
+      "examples": [
+        { "sentence": "Can you help me carry the groceries upstairs?", "translation": "¿Me ayudás a subir las compras del súper?" },
+        { "sentence": "We spend too much money on groceries.", "translation": "Gastamos demasiada plata en el súper." }
+      ],
+      "exercises": [
+        {
+          "type": "multiple_choice",
+          "prompt": {
+            "instruction": "¿Qué significa «groceries» en esta frase?",
+            "context": "I forgot the groceries in the car, and the ice cream melted.",
+            "options": [
+              { "id": "a", "text": "llaves" },
+              { "id": "b", "text": "compras del súper" },
+              { "id": "c", "text": "documentos" },
+              { "id": "d", "text": "regalos" }
+            ]
+          },
+          "solution": { "correct_option_id": "b" },
+          "explanation": "El helado estaba entre las compras del súper.",
+          "difficulty": 1
+        },
+        {
+          "type": "cloze",
+          "prompt": {
+            "instruction": "Completá con la palabra que falta.",
+            "context": "I'll stop at the supermarket on my way home to buy ____ .",
+            "hint": "compras del súper"
+          },
+          "solution": { "accepted_answers": ["groceries"], "case_sensitive": false },
+          "explanation": "Lo que se compra en el súper: «groceries».",
+          "difficulty": 2
+        }
+      ]
+    }
+  ]
+}

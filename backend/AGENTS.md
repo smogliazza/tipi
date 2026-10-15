@@ -26,18 +26,21 @@ prisma/
 test/            integración (Supertest + PostgreSQL), factorías, contratos
 ```
 
-## Comandos (a partir de la Fase 1)
+## Comandos
 
 ```bash
-pnpm install
+pnpm install && pnpm db:generate
 pnpm start:dev            # desarrollo
 pnpm lint && pnpm typecheck
 pnpm test                 # unitarios
 pnpm test:e2e             # integración (requiere DATABASE_URL_TEST)
-pnpm prisma migrate dev   # ver docs/database/migrations.md
-pnpm prisma db seed
-pnpm openapi:export       # escribe docs/architecture/openapi.json
+pnpm db:migrate           # prisma migrate dev; ver docs/database/migrations.md
+pnpm db:seed              # prisma db seed (idempotente)
+pnpm db:reset             # solo base LOCAL; pide confirmación
+pnpm openapi:export       # (Fase 2) escribe docs/architecture/openapi.json
 ```
+
+Prisma 7: la URL de la base está en `prisma.config.ts` (que carga el `.env` de la raíz), el cliente se importa desde `src/generated/prisma/client` y usa `@prisma/adapter-pg`. `prisma migrate reset` no corre el seeder. Si sos un agente, `prisma migrate reset` exige el consentimiento explícito de la persona usuaria: pedilo, no lo esquives.
 
 ## Reglas
 

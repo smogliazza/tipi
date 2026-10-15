@@ -1,6 +1,6 @@
 # Modelo de datos
 
-> Estado: diseño aprobado (Fase 0), pendiente de implementación en `backend/prisma/schema.prisma` (Fase 1).
+> Estado: implementado en la Fase 1 en [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) (fuente de verdad) y la migración `20261015202956_init`.
 > Detalle columna por columna en [data-dictionary.md](data-dictionary.md); índices y restricciones en [indexes-and-constraints.md](indexes-and-constraints.md).
 
 ## Propósito
@@ -95,7 +95,7 @@ Tipos del MVP (`exercise_type`):
 ### Repaso y práctica
 
 #### `review_states`
-Estado del planificador de cada palabra, 1:1 con `vocabulary_items` (la clave primaria es `vocabulary_item_id`). Incluye `user_id` desnormalizado para que la consulta "¿qué tengo pendiente?" use un solo índice `(user_id, next_review_at)`; la clave foránea compuesta garantiza que coincide con el dueño de la palabra. `is_suspended` refleja si la palabra está archivada, para excluirla del índice parcial de pendientes. Lógica en [spaced-repetition.md](../domain/spaced-repetition.md).
+Estado del planificador de cada palabra, 1:1 con `vocabulary_items` (la clave primaria es `vocabulary_item_id`). Incluye `user_id` desnormalizado para que la consulta "¿qué tengo pendiente?" use un solo índice `(user_id, next_review_at)`; la clave foránea compuesta garantiza que coincide con el dueño de la palabra. Prisma exige además una restricción única sobre los campos de la relación 1:1 (`review_states_item_user_key`), redundante con la clave primaria. `is_suspended` refleja si la palabra está archivada, para excluirla del índice parcial de pendientes. Lógica en [spaced-repetition.md](../domain/spaced-repetition.md).
 
 #### `practice_sessions`
 Una sesión de práctica. Guarda cuántos ejercicios se planificaron, cuántos se respondieron y cuántos fueron correctos, para mostrar el resumen sin recalcular. Un usuario solo puede tener **una sesión en curso** (índice único parcial); al iniciar otra, la anterior pasa a `abandoned`.

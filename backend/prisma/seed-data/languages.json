@@ -1,0 +1,9 @@
+{
+  "languages": [
+    { "code": "es", "nameEs": "español", "nativeName": "español", "isEnabled": true, "sortOrder": 10 },
+    { "code": "en", "nameEs": "inglés", "nativeName": "English", "isEnabled": true, "sortOrder": 20 },
+    { "code": "pt", "nameEs": "portugués", "nativeName": "português", "isEnabled": true, "sortOrder": 30 },
+    { "code": "fr", "nameEs": "francés", "nativeName": "français", "isEnabled": true, "sortOrder": 40 },
+    { "code": "it", "nameEs": "italiano", "nativeName": "italiano", "isEnabled": true, "sortOrder": 50 }
+  ]
+}

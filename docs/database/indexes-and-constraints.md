@@ -1,6 +1,6 @@
 # Índices y restricciones
 
-> Estado: diseño aprobado (Fase 0).
+> Estado: implementado en la Fase 1 (migración `20261015202956_init`). `test/db/constraints.e2e-spec.ts` verifica contra PostgreSQL real que existen **exactamente** las restricciones `CHECK` de esta página, que cada una rechaza datos inválidos, el predicado de cada índice parcial y las claves foráneas compuestas.
 > Columna **Dónde se declara**: `Prisma` = se expresa en `schema.prisma`; `SQL` = Prisma no lo soporta y se agrega a mano en el SQL de la migración (ver [migrations.md](migrations.md#restricciones-que-se-escriben-a-mano)).
 
 ## Claves primarias
@@ -64,18 +64,21 @@ Todas las tablas usan `id uuid` (UUIDv7 generado por la aplicación) salvo:
 | `practice_session_items_session_item_key` | `practice_session_items` | `session_id, vocabulary_item_id` | Una palabra una vez por sesión. | Prisma |
 | `review_attempts_session_item_key` | `review_attempts` | `session_item_id` | Un intento por ítem de sesión (los `NULL` no colisionan). | Prisma |
 | `review_attempts_idempotency_key` | `review_attempts` | `user_id, idempotency_key` | Reintentos sin duplicados. | Prisma |
+| `review_states_item_user_key` | `review_states` | `vocabulary_item_id, user_id` | Redundante con la PK; Prisma la exige para declarar la relación 1:1 con FK compuesta. | Prisma |
 | `practice_sessions_one_in_progress` | `practice_sessions` | `user_id` **WHERE** `status = 'in_progress'` | Una sola sesión en curso por usuario. | **SQL** (índice único parcial) |
 
 ## Restricciones `CHECK`
 
 Todas se escriben en **SQL** dentro de la migración, porque Prisma no las declara.
 
+"No en blanco" se expresa como `col ~ '[^[:space:]]'` (al menos un carácter que no sea espacio en blanco). En el diseño de la Fase 0 figuraba `length(trim(col)) > 0`, pero `trim()` de PostgreSQL solo quita espacios: el test de restricciones mostró que aceptaba un significado formado solo por una tabulación. Se corrigió antes de aplicar la migración en cualquier entorno compartido.
+
 | Nombre | Tabla | Expresión | Motivo |
 |--------|-------|-----------|--------|
 | `languages_code_format` | `languages` | `code ~ '^[a-z]{2,3}(-[A-Z]{2})?$'` | Códigos coherentes. |
 | `users_email_required` | `users` | `is_demo OR email IS NOT NULL` | Las cuentas reales tienen email. |
 | `users_demo_expiry` | `users` | `is_demo = (demo_expires_at IS NOT NULL)` | Solo las demo vencen, y todas vencen. |
-| `users_display_name_not_blank` | `users` | `length(trim(display_name)) > 0` | — |
+| `users_display_name_not_blank` | `users` | `display_name ~ '[^[:space:]]'` | — |
 | `auth_sessions_expiry_order` | `auth_sessions` | `expires_at > created_at` | — |
 | `user_preferences_distinct_languages` | `user_preferences` | `native_language_code <> learning_language_code` | No se aprende el propio idioma. |
 | `user_preferences_session_size` | `user_preferences` | `session_size BETWEEN 3 AND 20` | Sesiones breves. |
@@ -84,14 +87,16 @@ Todas se escriben en **SQL** dentro de la migración, porque Prisma no las decla
 | `translation_cache_hit_count` | `translation_cache` | `hit_count >= 0` | — |
 | `translation_cache_examples_language` | `translation_cache` | `examples_language_code IN (source_language_code, target_language_code)` | Los ejemplos están en uno de los dos idiomas de la consulta. |
 | `vocabulary_items_distinct_languages` | `vocabulary_items` | `learning_language_code <> native_language_code` | — |
-| `vocabulary_items_term_not_blank` | `vocabulary_items` | `length(trim(term)) > 0` | — |
-| `vocabulary_items_meaning_not_blank` | `vocabulary_items` | `length(trim(meaning)) > 0` | — |
+| `vocabulary_items_term_not_blank` | `vocabulary_items` | `term ~ '[^[:space:]]'` | — |
+| `vocabulary_items_meaning_not_blank` | `vocabulary_items` | `meaning ~ '[^[:space:]]'` | — |
 | `vocabulary_items_senses_array` | `vocabulary_items` | `jsonb_typeof(senses) = 'array'` | Forma mínima; el detalle lo valida la app. |
 | `vocabulary_items_notes_length` | `vocabulary_items` | `notes IS NULL OR char_length(notes) <= 1000` | — |
 | `vocabulary_items_origin` | `vocabulary_items` | `origin IN ('provider','demo','manual')` | `fallback` no aplica al vocabulario. |
+| `vocabulary_examples_sentence_not_blank` | `vocabulary_examples` | `sentence ~ '[^[:space:]]'` | Estaba en el diccionario de datos pero faltaba en esta tabla (corregido en la Fase 1). |
 | `vocabulary_examples_position` | `vocabulary_examples` | `position BETWEEN 0 AND 9` | Máximo 10 ejemplos. |
 | `vocabulary_examples_origin` | `vocabulary_examples` | `origin IN ('provider','demo','manual')` | — |
 | `scenarios_origin` | `scenarios` | `origin IN ('provider','demo')` | — |
+| `exercises_explanation_not_blank` | `exercises` | `explanation ~ '[^[:space:]]'` | Ídem: estaba en el diccionario de datos pero faltaba acá. |
 | `exercises_difficulty` | `exercises` | `difficulty IS NULL OR difficulty BETWEEN 1 AND 5` | — |
 | `exercises_origin` | `exercises` | `origin IN ('provider','demo','fallback')` | — |
 | `exercises_times_served` | `exercises` | `times_served >= 0` | — |
