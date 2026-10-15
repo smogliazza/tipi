@@ -39,7 +39,7 @@ Cada fase cierra con un informe: qué se hizo, comandos ejecutados con resultado
 3. **Toda llamada a proveedores (incluida la traducción) en Python** ([ADR-0003](../architecture/decisions/ADR-0003-servicio-linguistico-python.md)).
 4. **Sesiones opacas en la base** en lugar de JWT ([ADR-0005](../architecture/decisions/ADR-0005-autenticacion-y-sesiones.md)).
 5. **Cuentas demo efímeras por visitante** en lugar de una cuenta demo compartida ([ADR-0009](../architecture/decisions/ADR-0009-modo-demo-y-respaldo.md)).
-6. Idiomas iniciales habilitados: es, en, pt, fr, it, de (a confirmar tras evaluar calidad en la Fase 4).
+6. ~~Idiomas iniciales: es, en, pt, fr, it, de~~ → **Confirmado por el fundador (2026-10-15): es, en, pt, fr, it.** El alemán queda fuera de la primera etapa para acotar la complejidad (además del inglés, todos los idiomas iniciales son romances); se puede agregar después con una entrada en el seeder y una evaluación de calidad propia.
 
 ### Limitaciones
 
