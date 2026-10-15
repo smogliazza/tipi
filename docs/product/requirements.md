@@ -72,7 +72,7 @@
 ## Decisiones abiertas (deben seguir configurables)
 
 - Proveedor de traducción y proveedor/modelo LLM → se evalúan en la Fase 4 ([proveedores de IA](../architecture/ai-providers.md)).
-- Idiomas iniciales y niveles pedagógicos → tabla `languages` configurable por seeder.
+- Idiomas iniciales: **definidos para la primera etapa — español, inglés, portugués, francés e italiano** (alemán y otros, más adelante). Niveles pedagógicos: pendiente. Ambos se configuran en la tabla `languages` por seeder.
 - Algoritmo e intervalos finales de repetición → configurables ([estrategia](../domain/spaced-repetition.md)).
 - Política de notificaciones y Web Push → Fase 7.
 - Alojamiento, despliegue y costes → Fase 7.

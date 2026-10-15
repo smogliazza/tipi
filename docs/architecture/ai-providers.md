@@ -68,7 +68,7 @@ classDiagram
 
 | Opción | Tipo | Puntos a verificar |
 |--------|------|--------------------|
-| OpenAI (modelos pequeños/medianos actuales) | API de LLM | Calidad en es/en/pt/fr/it/de, soporte de salida estructurada, precio por token, latencia, política de datos (retención/entrenamiento). |
+| OpenAI (modelos pequeños/medianos actuales) | API de LLM | Calidad en es/en/pt/fr/it, soporte de salida estructurada, precio por token, latencia, política de datos (retención/entrenamiento). |
 | DeepSeek | API de LLM compatible con OpenAI | Ídem; además, ubicación del procesamiento de datos y condiciones de uso. |
 | DeepL | Traducción dedicada | Calidad de la traducción principal y sentidos; no genera ejercicios; plan gratuito con límites y condiciones. |
 | Google Cloud Translation | Traducción dedicada | Ídem. |

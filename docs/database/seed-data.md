@@ -28,7 +28,6 @@
 | `pt` | portugués | português | true | 30 |
 | `fr` | francés | français | true | 40 |
 | `it` | italiano | italiano | true | 50 |
-| `de` | alemán | Deutsch | true | 60 |
 
 Habilitar o deshabilitar un idioma es cambiar `is_enabled` en el seeder y volver a ejecutarlo. La calidad real de cada par se evaluará en la Fase 4; si un par no da resultados aceptables con el proveedor elegido, se deshabilita.
 
