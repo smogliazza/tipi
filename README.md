@@ -8,7 +8,7 @@ TIPI es una aplicación web de aprendizaje de vocabulario que conecta la traducc
 traducir → comprender → guardar → practicar → recordar
 ```
 
-> **Estado actual: Fase 1 completa — infraestructura y base de datos.** Los tres servicios arrancan con sus healthchecks, la base se crea desde cero con migraciones y seeders, y lint, tipos y tests pasan. Todavía no hay funciones de producto (login, traducción, práctica): llegan en las fases 2 a 5. Ver el [plan de implementación](docs/development/implementation-plan.md).
+> **Estado actual: Fase 2 completa — backend de producto y autenticación.** Login con Google (OAuth + PKCE), sesiones revocables con CSRF, cuentas demo efímeras, usuario y preferencias, errores uniformes y OpenAPI. La interfaz de esas funciones llega en la Fase 3; traducción y práctica, en las Fases 4 y 5. Ver el [plan de implementación](docs/development/implementation-plan.md).
 
 ## Arquitectura en 30 segundos
 

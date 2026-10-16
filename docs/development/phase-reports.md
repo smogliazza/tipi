@@ -129,3 +129,69 @@ Detalle en [troubleshooting.md](troubleshooting.md): pnpm 12 con Corepack; lími
 ### Próximos pasos (Fase 2, a confirmar)
 
 Módulos `auth` (Google OAuth, sesiones opacas, CSRF, demo efímera), `users`, `preferences`, `languages`; filtro global de errores, `ValidationPipe`, `helmet`, rate limiting, logger estructurado con `requestId`; OpenAPI exportado y `make contracts` completo; factorías de test y tests de acceso cruzado.
+
+---
+
+## Fase 2 — Backend de producto y autenticación (2026-10-16)
+
+### Entregables
+
+- **Autenticación** ([ADR-0005](../architecture/decisions/ADR-0005-autenticacion-y-sesiones.md)):
+  - Google OAuth web con Authorization Code + PKCE S256, `state` en cookie firmada de 10 minutos, `nonce` y `email_verified`. El `id_token` lo verifica `google-auth-library` detrás del puerto `GoogleIdentityProvider`.
+  - Sesiones opacas (solo el SHA-256 en `auth_sessions`): cookie `tipi_session` + CSRF double submit, vencimiento deslizante de 30 días (escritura como máximo una vez por hora) y absoluto de 90.
+  - `logout`, `logout-all`, sesiones por dispositivo, login móvil con Bearer y rotación de token.
+  - Cuentas demo efímeras de 24 h. Una tarea programada cada hora borra las demo vencidas y las sesiones de más de 30 días.
+  - `returnTo` saneado (sin redirecciones abiertas).
+- **Usuario y preferencias:** `GET/PATCH/DELETE /me` (la eliminación borra en cascada), `GET/PUT /preferences` (idiomas habilitados y distintos, horarios `HH:MM`), `GET /languages` (público y cacheable).
+- **Infraestructura transversal** ([ADR-0012](../architecture/decisions/ADR-0012-infraestructura-transversal-backend.md)):
+  - Formato común de errores en toda respuesta (incluidas 404 de rutas, JSON mal formado, 413 y 429).
+  - `ValidationPipe` estricto, `helmet`, rate limiting (login por IP y general por usuario, configurables).
+  - Logs JSON con `requestId` y sin datos sensibles; CORS solo con `CORS_ALLOWED_ORIGINS`; servicio `Clock` inyectable.
+  - Regla de lint contra `$queryRawUnsafe`.
+- **Contratos:** OpenAPI en `/api/docs` y exportado a [`docs/architecture/openapi.json`](../architecture/openapi.json). Tipos generados en `frontend/src/lib/api/schema.d.ts` (`openapi-typescript`), que ya usa la página de estado. `make contracts` regenera todo y un test falla si el contrato queda desactualizado.
+- **Documentación:** `api-contracts.md`, `environment-variables.md` (2 variables nuevas), revisión de la Fase 2 en el modelo de amenazas, `testing.md`, `local-setup.md` (cómo probar la autenticación sin Google), `troubleshooting.md`, `seed-data.md`, AGENTS.md y READMEs.
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado |
+|---------|-----------|
+| `make lint` | ✅ sin problemas en los tres componentes |
+| `make typecheck` | ✅ |
+| `make test-backend` | ✅ 8 suites, **78 tests** |
+| `make test-backend-e2e` | ✅ 8 suites, **174 tests** contra PostgreSQL 16 |
+| `make test-language` / `make test-frontend` | ✅ 62 / 4 tests (sin cambios funcionales) |
+| `make contracts` dos veces seguidas | ✅ la segunda no produce cambios |
+| `pnpm audit --prod` (backend y frontend) | ✅ sin vulnerabilidades conocidas, después de forzar `js-yaml ≥ 5.4.1` |
+| `docker compose build` + `up` | ✅ los cuatro servicios `healthy` con las imágenes nuevas |
+| Secuencia de `curl` de `local-setup.md` a través del proxy de Vite | ✅ providers → demo (201) → `/me` → PATCH sin CSRF (403) y con CSRF (200) → logout (204) → `/me` (401) |
+| `POST /auth/demo` como formulario | `415` (protección contra *login CSRF*) |
+| Swagger UI en Chromium (Playwright) | ✅ 18 operaciones visibles, sin errores de consola con la CSP de `helmet` |
+| Logs del contenedor | JSON con `requestId`, método, ruta sin query y estado; sin cuerpos ni cookies |
+
+Acceso cruzado probado: revocar la sesión de otro usuario (404 y la sesión sigue activa), preferencias de A sin efecto en B, `logout-all` y eliminación de cuenta sin efecto en otros usuarios.
+
+### Decisiones y cambios respecto del diseño
+
+1. **`POST /auth/demo` exige `Content-Type: application/json`** (si no, 415): mitiga el *login CSRF*, ya que es una ruta pública sin token CSRF.
+2. **Nuevos códigos de error:** `bearer_token_required` (400), `email_not_verified` (403, login móvil), `payload_too_large` (413, límite de 64 KB), `unsupported_media_type` (415).
+3. **Rutas no disponibles responden 404** (`/auth/google/start` sin credenciales, `/auth/demo` sin `DEMO_MODE`, `/auth/mobile/google` sin client IDs). `/auth/providers` informa qué hay, incluido `mobileGoogle`.
+4. **Vinculación por email verificado** solo si la cuenta existente no tiene otra identidad de Google (ADR-0012).
+5. **Variables nuevas:** `RATE_LIMIT_LOGIN_PER_MINUTE` (10) y `RATE_LIMIT_DEFAULT_PER_MINUTE` (300).
+6. **La lógica de cuentas demo pasó a `src/modules/demo/demo-content.ts`** (la usan el endpoint y el seeder).
+
+### Problemas encontrados
+
+- El throttler nombra la cabecera según el límite (`Retry-After-login`); el filtro de errores la normaliza a `Retry-After`, que es lo que promete el contrato.
+- `tsx` no emite metadatos de decoradores y rompía la inyección de dependencias en el script de OpenAPI: se usa `ts-node` ([troubleshooting](troubleshooting.md)).
+- `@nestjs/swagger` fija `js-yaml` 5.3.0 (aviso moderado): se forzó 5.4.1 con un override de pnpm.
+- En el entorno del agente, el daemon de Docker se reinicia junto con la sesión y hubo que volver a levantarlo; no afecta al proyecto.
+
+### Limitaciones
+
+- **El login real con Google no se probó** porque no hay credenciales OAuth en el entorno. Lo cubren tests con Google simulado (estado, PKCE, nonce, errores) y un test de la URL real; la verificación criptográfica del `id_token` queda a cargo de `google-auth-library`. Conviene probarlo al configurar un OAuth client (pasos en `local-setup.md`).
+- El rate limiting y las tareas programadas viven en el proceso; están pensados para una sola instancia (ADR-0012).
+- No hay interfaz para el login todavía (Fase 3). El frontend solo ganó los tipos generados.
+
+### Próximos pasos (Fase 3, a confirmar)
+
+Landing, login (botones según `/auth/providers`), onboarding, panel, preferencias y biblioteca conectados a la API real, con Tailwind sobre los tokens y estados completos. Al inicio se adelantan los endpoints `/vocabulary` que necesita la biblioteca, como indica el plan.
