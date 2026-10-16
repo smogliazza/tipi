@@ -1,16 +1,16 @@
 import 'reflect-metadata';
-import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { configureApp } from './app.factory';
 import { AppConfig } from './config/app-config';
 import { InvalidEnvironmentError } from './config/env.schema';
 
 async function bootstrap(): Promise<void> {
-  const app = configureApp(await NestFactory.create(AppModule, { bufferLogs: false }));
+  const app = configureApp(await NestFactory.create(AppModule, { bufferLogs: true }));
   const config = app.get(AppConfig);
   await app.listen(config.env.PORT, '0.0.0.0');
-  Logger.log(`API escuchando en el puerto ${config.env.PORT} (/api/v1)`, 'Bootstrap');
+  app.get(Logger).log(`API escuchando en el puerto ${config.env.PORT} (/api/v1)`, 'Bootstrap');
 }
 
 bootstrap().catch((error: unknown) => {

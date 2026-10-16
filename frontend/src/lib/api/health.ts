@@ -1,17 +1,9 @@
 import { apiGet } from './client';
+import type { components } from './schema';
 
-export interface Liveness {
-  status: 'ok';
-}
-
-export interface Readiness {
-  status: 'ok' | 'degraded' | 'error';
-  checks: {
-    database: 'ok' | 'error';
-    languageService: 'ok' | 'unreachable' | 'unauthorized';
-    languageProviderMode: 'demo' | 'live' | 'unknown';
-  };
-}
+// Tipos generados desde docs/architecture/openapi.json (`pnpm api:types`).
+export type Liveness = components['schemas']['LivenessDto'];
+export type Readiness = components['schemas']['ReadinessReport'];
 
 export const getLiveness = (): Promise<Liveness> => apiGet<Liveness>('/health');
 

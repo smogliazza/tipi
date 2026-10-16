@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadDemoData, toExerciseV1 } from './demo';
+import { loadDemoData, toExerciseV1 } from './demo-content';
 
-const SOURCE = join(__dirname, '../../../services/language-ai/app/providers/demo_data/dictionary.en-es.json');
-const COPY = join(__dirname, '../seed-data/demo-dictionary.json');
+const SOURCE = join(__dirname, '../../../../services/language-ai/app/providers/demo_data/dictionary.en-es.json');
+const COPY = join(__dirname, '../../../prisma/seed-data/demo-dictionary.json');
 
 describe('datos demo', () => {
   it('la copia del diccionario coincide con la fuente única del servicio lingüístico', () => {

@@ -2,7 +2,7 @@
 
 Backend de producto en **NestJS + TypeScript + Prisma** sobre PostgreSQL 16. Expone la API pública `/api/v1` y es el único componente que escribe en la base de datos.
 
-> Estado: **esqueleto de la Fase 1**. NestJS 11 con `GET /api/v1/health` y `GET /api/v1/health/ready`, validación de variables de entorno al arrancar, esquema Prisma completo (15 tablas), migración inicial con restricciones manuales y seeders idempotentes. Autenticación y dominio llegan en la Fase 2.
+> Estado: **Fase 2**. Salud, autenticación (Google OAuth con PKCE, sesiones opacas con cookie + CSRF, Bearer móvil, cuentas demo efímeras), `/me`, `/preferences` y `/languages`; formato común de errores, validación, `helmet`, rate limiting, logs estructurados y OpenAPI en `/api/docs`. Vocabulario, traducción y práctica llegan en las Fases 3–5.
 
 ```bash
 pnpm install && pnpm db:generate
@@ -14,6 +14,7 @@ pnpm db:migrate         # migraciones (desarrollo)
 pnpm db:seed            # idiomas + validación de datos demo
 pnpm seed --demo-user   # cuenta demo local
 pnpm db:reset           # reinicia la base LOCAL
+pnpm openapi:export     # docs/architecture/openapi.json
 ```
 
 Guía completa: [docs/development/local-setup.md](../docs/development/local-setup.md).

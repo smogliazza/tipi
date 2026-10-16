@@ -133,7 +133,9 @@ db-reset: ## Reinicia la base LOCAL (borra todo, migra y siembra). YES=1 para no
 # --- Contratos ---------------------------------------------------------------
 
 .PHONY: contracts
-contracts: ## Regenera artefactos derivados (hoy: copia del diccionario demo)
+contracts: ## Regenera OpenAPI, tipos del frontend y la copia del diccionario demo
+	cd backend && pnpm openapi:export
+	cd frontend && pnpm api:types
 	cp $(LANGUAGE_DIR)/app/providers/demo_data/dictionary.en-es.json backend/prisma/seed-data/demo-dictionary.json
-	@echo "Diccionario demo copiado a backend/prisma/seed-data/demo-dictionary.json"
-	@echo "OpenAPI y tipos del frontend se agregan en la Fase 2; JSON Schema del contrato interno en la Fase 4."
+	@echo "Listo: docs/architecture/openapi.json, frontend/src/lib/api/schema.d.ts y backend/prisma/seed-data/demo-dictionary.json"
+	@echo "(El JSON Schema del contrato interno se agrega en la Fase 4.)"

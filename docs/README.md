@@ -34,7 +34,7 @@
 | [api-contracts.md](architecture/api-contracts.md) | API pública `/api/v1`: convenciones, errores, endpoints, límites |
 | [language-service-contract.md](architecture/language-service-contract.md) | Contrato interno NestJS ↔ Python |
 | [ai-providers.md](architecture/ai-providers.md) | Adaptadores de proveedores y criterios de evaluación (preliminar) |
-| [decisions/](architecture/decisions/README.md) | ADRs 0001–0011 |
+| [decisions/](architecture/decisions/README.md) | ADRs 0001–0012 |
 
 ## Base de datos
 

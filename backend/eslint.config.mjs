@@ -19,6 +19,13 @@ export default tseslint.config(
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/explicit-module-boundary-types': 'error',
       'no-console': 'off',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'MemberExpression[property.name=/^\\$(queryRawUnsafe|executeRawUnsafe)$/]',
+          message: 'Prohibido: usar $queryRaw con Prisma.sql (backend/AGENTS.md).',
+        },
+      ],
     },
   },
   {

@@ -128,6 +128,18 @@ Revisá `.env` contra `.env.example` y [environment-variables.md](../operations/
 
 **Solución:** ya corregido (`"incremental": false` en `backend/tsconfig.build.json`). Si te pasa con otra configuración, borrá `backend/*.tsbuildinfo`. En Docker se veía al **reiniciar** el contenedor `backend` (el primer arranque funcionaba): si tenés una imagen construida antes de la corrección, reconstruila con `docker compose build backend`.
 
+### Un script con NestJS falla con `Cannot read properties of undefined (reading 'env')`
+
+**Causa:** `tsx` compila con esbuild, que no emite los metadatos de decoradores (`emitDecoratorMetadata`); sin ellos, la inyección de dependencias de Nest recibe `undefined`. Además, con `logger: false`, `NestFactory.create` termina el proceso sin mostrar el error (`abortOnError`).
+
+**Solución:** los scripts que construyen la aplicación Nest usan `ts-node --transpile-only` (por ejemplo, `pnpm openapi:export`). `tsx` sirve para scripts que no usan inyección de dependencias (seeders, `db-reset`). Para ver el error real, crear la app con `abortOnError: false`.
+
+### `docs/architecture/openapi.json está al día` falla en los tests
+
+**Causa:** cambió un controlador o un DTO y no se regeneró el contrato.
+
+**Solución:** `make contracts` (regenera `openapi.json` y `frontend/src/lib/api/schema.d.ts`) y commitear ambos.
+
 ### `make dev` deja procesos vivos
 
 Ctrl+C detiene los tres servicios (el `Makefile` captura la señal y termina el grupo de procesos). Si cerraste la terminal de otra forma y quedó algo escuchando en 3000, 5173 u 8000, buscá el proceso (`lsof -i :3000`) y terminalo.

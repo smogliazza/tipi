@@ -1,18 +1,34 @@
 import { Injectable } from '@nestjs/common';
+import { ApiProperty } from '@nestjs/swagger';
 import { LanguageServiceClient } from '../../integrations/language-service/language-service.client';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export type CheckResult = 'ok' | 'error';
 export type LanguageServiceCheck = 'ok' | 'unreachable' | 'unauthorized';
 
-export interface ReadinessReport {
+export class ReadinessChecksDto {
+  @ApiProperty({ enum: ['ok', 'error'] })
+  database!: CheckResult;
+
+  @ApiProperty({ enum: ['ok', 'unreachable', 'unauthorized'] })
+  languageService!: LanguageServiceCheck;
+
+  @ApiProperty({ enum: ['demo', 'live', 'unknown'] })
+  languageProviderMode!: 'demo' | 'live' | 'unknown';
+}
+
+export class ReadinessReport {
   /** `ok`: todo responde. `degraded`: la base responde pero el servicio lingüístico no. `error`: la base no responde. */
-  status: 'ok' | 'degraded' | 'error';
-  checks: {
-    database: CheckResult;
-    languageService: LanguageServiceCheck;
-    languageProviderMode: 'demo' | 'live' | 'unknown';
-  };
+  @ApiProperty({ enum: ['ok', 'degraded', 'error'] })
+  status!: 'ok' | 'degraded' | 'error';
+
+  @ApiProperty({ type: ReadinessChecksDto })
+  checks!: ReadinessChecksDto;
+}
+
+export class LivenessDto {
+  @ApiProperty({ enum: ['ok'] })
+  status!: 'ok';
 }
 
 @Injectable()

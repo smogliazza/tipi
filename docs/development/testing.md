@@ -40,6 +40,22 @@ Una función no está terminada porque compile o se vea bien: está terminada cu
 | Python | `tests/unit/`, `tests/contract/` | Configuración, `/health`, autenticación de `/internal/v1`, forma del diccionario demo |
 | Frontend | `src/features/status/SystemStatus.test.tsx` | Página de estado: éxito, degradado, base caída, API sin respuesta |
 
+## Qué se agregó en la Fase 2
+
+| Suite | Archivo | Cubre |
+|-------|---------|-------|
+| Backend unitario | `src/modules/auth/oauth-flow.spec.ts` | `returnTo`, PKCE (vector RFC 7636), estado OAuth, avatares https |
+| Backend unitario | `src/modules/auth/session-policy.spec.ts` | Vencimientos deslizante y absoluto, tokens, comparación en tiempo constante |
+| Backend unitario | `src/modules/auth/google/google-oauth.client.spec.ts` | URL de autorización real (sin red) |
+| Backend unitario | `src/common/errors/validation.spec.ts` | `details` de validación |
+| Backend integración | `test/auth/google-oauth.e2e-spec.ts` | Flujo OAuth web completo con Google simulado y todos sus errores |
+| Backend integración | `test/auth/sessions.e2e-spec.ts` | CSRF, expiración, logout, sesiones por dispositivo (acceso cruzado), Bearer móvil, rotación, purga |
+| Backend integración | `test/auth/demo-and-platform.e2e-spec.ts` | Cuentas demo, rate limiting, formato de errores, cabeceras de seguridad |
+| Backend integración | `test/users/me-and-preferences.e2e-spec.ts` | `/me`, eliminación de cuenta en cascada, `/preferences` (acceso cruzado), `/languages` |
+| Backend integración | `test/openapi.e2e-spec.ts` | `openapi.json` al día; `/api/docs` según `OPENAPI_ENABLED` |
+
+Soportes: `test/support/test-app.ts` (app completa con reloj y Google simulados), `test/support/fake-google.ts` (verifica PKCE y devuelve el `nonce` de la URL de autorización), `test/factories/users.ts` (usuarios y sesiones web o móviles listas para Supertest).
+
 ## Comandos
 
 | Acción | Raíz | Componente |

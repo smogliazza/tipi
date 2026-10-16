@@ -7,6 +7,7 @@ const VALID_REQUEST_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export function requestIdMiddleware(request: Request, response: Response, next: NextFunction): void {
   const incoming = request.header('x-request-id');
   const requestId = incoming && VALID_REQUEST_ID.test(incoming) ? incoming : `req_${randomUUID()}`;
+  request.requestId = requestId;
   response.setHeader('X-Request-Id', requestId);
   next();
 }

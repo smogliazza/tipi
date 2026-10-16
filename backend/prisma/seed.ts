@@ -66,7 +66,6 @@ async function main(): Promise<void> {
       console.log(
         `Cuenta demo local lista (id ${result.userId}, ${result.vocabularyItems} palabras, vence ${result.expiresAt.toISOString()}).`,
       );
-      console.log('El ingreso como demo llega con POST /api/v1/auth/demo (Fase 2).');
     }
   } finally {
     await prisma.$disconnect();

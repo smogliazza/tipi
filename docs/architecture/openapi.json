@@ -1,0 +1,1234 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_liveness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Proceso vivo (no consulta dependencias)",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "operationId": "HealthController_readiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "ok o degraded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessReport"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base no responde",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessReport"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Base de datos y servicio lingüístico",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/auth/providers": {
+      "get": {
+        "operationId": "AuthController_providers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProvidersDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Métodos de login configurados (el frontend no muestra botones que no funcionan)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google/start": {
+      "get": {
+        "description": "404 si Google no está configurado.",
+        "operationId": "AuthController_start",
+        "parameters": [
+          {
+            "name": "returnTo",
+            "required": false,
+            "in": "query",
+            "description": "Ruta relativa del frontend; por defecto /app.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirección a accounts.google.com"
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Redirige a Google (Authorization Code + PKCE)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google/callback": {
+      "get": {
+        "description": "Redirige a FRONTEND_URL + returnTo con la sesión creada, o a /?authError=<code> (cancelled, state_mismatch, email_not_verified, account_disabled, provider_error).",
+        "operationId": "AuthController_callback",
+        "parameters": [
+          {
+            "name": "error",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "code",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirección al frontend"
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Callback de Google (no lo llama el frontend)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/demo": {
+      "post": {
+        "description": "Solo si DEMO_MODE=true (en producción, además DEMO_MODE_ALLOW_IN_PRODUCTION=true). Si no, 404. Exige Content-Type: application/json (cuerpo `{}`), si no 415.",
+        "operationId": "AuthController_demo",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Crea una cuenta demo efímera (24 h) con vocabulario de ejemplo e inicia su sesión",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoca la sesión actual",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout-all": {
+      "post": {
+        "operationId": "AuthController_logoutAll",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoca todas las sesiones del usuario (todos los dispositivos)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "operationId": "AuthController_listSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionListDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sesiones activas del usuario",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/sessions/{id}": {
+      "delete": {
+        "description": "Sesiones ajenas o inexistentes: 404.",
+        "operationId": "AuthController_revokeSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoca una sesión propia",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mobile/google": {
+      "post": {
+        "description": "Devuelve un token opaco para `Authorization: Bearer`. 404 si GOOGLE_MOBILE_CLIENT_IDS está vacío.",
+        "operationId": "AuthController_mobileGoogle",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MobileGoogleLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileLoginResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Login de apps móviles con un id_token de Google",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/token/rotate": {
+      "post": {
+        "operationId": "AuthController_rotate",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Solo Bearer: emite un token nuevo y revoca el actual",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/preferences": {
+      "get": {
+        "operationId": "PreferencesController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Preferencias del usuario actual",
+        "tags": [
+          "preferences"
+        ]
+      },
+      "put": {
+        "description": "Idiomas habilitados y distintos; sessionSize 3–20; horario silencioso completo o vacío.",
+        "operationId": "PreferencesController_replace",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reemplaza las preferencias",
+        "tags": [
+          "preferences"
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "UsersController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Usuario actual, preferencias y banderas (isDemo, onboardingCompleted)",
+        "tags": [
+          "users"
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Actualiza displayName, timezone u onboardingCompleted",
+        "tags": [
+          "users"
+        ]
+      },
+      "delete": {
+        "description": "Requiere { \"confirmation\": \"ELIMINAR\" }.",
+        "operationId": "UsersController_delete",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteMeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Elimina la cuenta y todos sus datos",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/languages": {
+      "get": {
+        "operationId": "LanguagesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguageListDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Idiomas habilitados (público, cacheable)",
+        "tags": [
+          "languages"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "TIPI API",
+    "description": "API pública /api/v1 de TIPI. Errores con el formato común { error: { code, message, details?, requestId } }. Las escrituras autenticadas por cookie exigen X-CSRF-Token igual a la cookie tipi_csrf.",
+    "version": "1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "tipi_session"
+      },
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "Token opaco de apps móviles"
+      }
+    },
+    "schemas": {
+      "LivenessDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ReadinessChecksDto": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ]
+          },
+          "languageService": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unreachable",
+              "unauthorized"
+            ]
+          },
+          "languageProviderMode": {
+            "type": "string",
+            "enum": [
+              "demo",
+              "live",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "database",
+          "languageService",
+          "languageProviderMode"
+        ]
+      },
+      "ReadinessReport": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "error"
+            ]
+          },
+          "checks": {
+            "$ref": "#/components/schemas/ReadinessChecksDto"
+          }
+        },
+        "required": [
+          "status",
+          "checks"
+        ]
+      },
+      "ErrorDetailDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "example": "sessionSize"
+          },
+          "issue": {
+            "type": "string",
+            "example": "max"
+          }
+        },
+        "required": [
+          "field",
+          "issue"
+        ]
+      },
+      "ErrorBodyDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "validation_failed",
+            "description": "Código estable en snake_case."
+          },
+          "message": {
+            "type": "string",
+            "example": "Revisá los datos enviados.",
+            "description": "Texto en español apto para mostrar."
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetailDto"
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "example": "req_7d1c…",
+            "description": "Igual a la cabecera X-Request-Id."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "requestId"
+        ]
+      },
+      "ErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBodyDto"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "AuthProvidersDto": {
+        "type": "object",
+        "properties": {
+          "google": {
+            "type": "boolean",
+            "description": "Login con Google configurado (GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET)."
+          },
+          "demo": {
+            "type": "boolean",
+            "description": "Cuentas demo efímeras habilitadas (DEMO_MODE)."
+          },
+          "mobileGoogle": {
+            "type": "boolean",
+            "description": "Login móvil configurado (GOOGLE_MOBILE_CLIENT_IDS)."
+          }
+        },
+        "required": [
+          "google",
+          "demo",
+          "mobileGoogle"
+        ]
+      },
+      "PreferencesDto": {
+        "type": "object",
+        "properties": {
+          "nativeLanguage": {
+            "type": "string",
+            "example": "es",
+            "description": "Idioma nativo (código de /languages)."
+          },
+          "learningLanguage": {
+            "type": "string",
+            "example": "en",
+            "description": "Idioma que aprende; distinto del nativo."
+          },
+          "proficiencyLevel": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
+            ],
+            "nullable": true,
+            "example": "B1",
+            "description": "Nivel orientativo; null = sin indicar."
+          },
+          "sessionSize": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 20,
+            "example": 10,
+            "description": "Máximo de ejercicios por sesión."
+          },
+          "streaksEnabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "notificationsEnabled": {
+            "type": "boolean",
+            "example": false,
+            "description": "Recordatorios (se usan en la Fase 7)."
+          },
+          "reminderLocalTime": {
+            "type": "object",
+            "nullable": true,
+            "example": "19:30",
+            "description": "Hora local del resumen diario (HH:MM)."
+          },
+          "quietHoursStart": {
+            "type": "object",
+            "nullable": true,
+            "example": "22:00",
+            "description": "Inicio del horario silencioso (HH:MM)."
+          },
+          "quietHoursEnd": {
+            "type": "object",
+            "nullable": true,
+            "example": "08:00",
+            "description": "Fin del horario silencioso (HH:MM)."
+          }
+        },
+        "required": [
+          "nativeLanguage",
+          "learningLanguage",
+          "proficiencyLevel",
+          "sessionSize",
+          "streaksEnabled",
+          "notificationsEnabled",
+          "reminderLocalTime",
+          "quietHoursStart",
+          "quietHoursEnd"
+        ]
+      },
+      "MeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Ana"
+          },
+          "email": {
+            "type": "object",
+            "nullable": true,
+            "example": "ana@example.com",
+            "description": "null en cuentas demo."
+          },
+          "avatarUrl": {
+            "type": "object",
+            "nullable": true,
+            "example": null
+          },
+          "timezone": {
+            "type": "string",
+            "example": "America/Montevideo",
+            "description": "Zona IANA para mostrar fechas."
+          },
+          "isDemo": {
+            "type": "boolean",
+            "description": "Cuenta demo efímera: la interfaz muestra \"Modo demo\"."
+          },
+          "demoExpiresAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Vencimiento de la cuenta demo."
+          },
+          "onboardingCompleted": {
+            "type": "boolean"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/PreferencesDto"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "email",
+          "avatarUrl",
+          "timezone",
+          "isDemo",
+          "demoExpiresAt",
+          "onboardingCompleted",
+          "preferences"
+        ]
+      },
+      "SessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientType": {
+            "type": "string",
+            "enum": [
+              "web",
+              "mobile"
+            ]
+          },
+          "userAgent": {
+            "type": "object",
+            "nullable": true,
+            "description": "Para reconocer el dispositivo. No se guarda la IP."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Se actualiza como máximo una vez por hora."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "Es la sesión de esta petición."
+          }
+        },
+        "required": [
+          "id",
+          "clientType",
+          "userAgent",
+          "createdAt",
+          "lastUsedAt",
+          "expiresAt",
+          "current"
+        ]
+      },
+      "SessionListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionDto"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "MobileGoogleLoginDto": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "description": "id_token obtenido con el SDK nativo de Google."
+          }
+        },
+        "required": [
+          "idToken"
+        ]
+      },
+      "MobileLoginResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "Token opaco para `Authorization: Bearer`. Solo se muestra esta vez."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Vencimiento deslizante actual."
+          },
+          "user": {
+            "$ref": "#/components/schemas/MeDto"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresAt",
+          "user"
+        ]
+      },
+      "AccessTokenDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "Token opaco para `Authorization: Bearer`. Solo se muestra esta vez."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Vencimiento deslizante actual."
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresAt"
+        ]
+      },
+      "UpdatePreferencesDto": {
+        "type": "object",
+        "properties": {
+          "nativeLanguage": {
+            "type": "string",
+            "example": "es"
+          },
+          "learningLanguage": {
+            "type": "string",
+            "example": "en"
+          },
+          "proficiencyLevel": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
+            ],
+            "nullable": true
+          },
+          "sessionSize": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 20
+          },
+          "streaksEnabled": {
+            "type": "boolean"
+          },
+          "notificationsEnabled": {
+            "type": "boolean"
+          },
+          "reminderLocalTime": {
+            "type": "object",
+            "nullable": true,
+            "example": "19:30"
+          },
+          "quietHoursStart": {
+            "type": "object",
+            "nullable": true,
+            "example": "22:00"
+          },
+          "quietHoursEnd": {
+            "type": "object",
+            "nullable": true,
+            "example": "08:00"
+          }
+        },
+        "required": [
+          "nativeLanguage",
+          "learningLanguage",
+          "proficiencyLevel",
+          "sessionSize",
+          "streaksEnabled",
+          "notificationsEnabled"
+        ]
+      },
+      "UpdateMeDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "Ana"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "America/Montevideo"
+          },
+          "onboardingCompleted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Solo se puede marcar como completado."
+          }
+        }
+      },
+      "DeleteMeDto": {
+        "type": "object",
+        "properties": {
+          "confirmation": {
+            "type": "string",
+            "enum": [
+              "ELIMINAR"
+            ],
+            "description": "Confirmación explícita."
+          }
+        },
+        "required": [
+          "confirmation"
+        ]
+      },
+      "LanguageDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "en"
+          },
+          "name": {
+            "type": "string",
+            "example": "inglés",
+            "description": "Nombre en español (idioma de la interfaz)."
+          },
+          "nativeName": {
+            "type": "string",
+            "example": "English"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "nativeName"
+        ]
+      },
+      "LanguageListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LanguageDto"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      }
+    }
+  }
+}
