@@ -1243,19 +1243,19 @@
             "description": "Recordatorios (se usan en la Fase 7)."
           },
           "reminderLocalTime": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": "19:30",
             "description": "Hora local del resumen diario (HH:MM)."
           },
           "quietHoursStart": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": "22:00",
             "description": "Inicio del horario silencioso (HH:MM)."
           },
           "quietHoursEnd": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": "08:00",
             "description": "Fin del horario silencioso (HH:MM)."
@@ -1285,13 +1285,13 @@
             "example": "Ana"
           },
           "email": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": "ana@example.com",
             "description": "null en cuentas demo."
           },
           "avatarUrl": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": null
           },
@@ -1344,7 +1344,7 @@
             ]
           },
           "userAgent": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Para reconocer el dispositivo. No se guarda la IP."
           },
@@ -1477,17 +1477,17 @@
             "type": "boolean"
           },
           "reminderLocalTime": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": "19:30"
           },
           "quietHoursStart": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": "22:00"
           },
           "quietHoursEnd": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": "08:00"
           }
@@ -1628,7 +1628,7 @@
             "example": "Dogs bark at night."
           },
           "translation": {
-            "type": "object",
+            "type": "string",
             "maxLength": 400,
             "nullable": true,
             "example": "Los perros ladran de noche."
@@ -1714,7 +1714,7 @@
             }
           },
           "notes": {
-            "type": "object",
+            "type": "string",
             "maxLength": 1000,
             "nullable": true,
             "example": "Lo escuché en un podcast"
@@ -2185,7 +2185,7 @@
             "maxLength": 300
           },
           "notes": {
-            "type": "object",
+            "type": "string",
             "maxLength": 1000,
             "nullable": true
           },

@@ -20,7 +20,7 @@ export class SessionDto {
   @ApiProperty({ enum: ['web', 'mobile'] })
   clientType!: 'web' | 'mobile';
 
-  @ApiProperty({ nullable: true, description: 'Para reconocer el dispositivo. No se guarda la IP.' })
+  @ApiProperty({ type: String, nullable: true, description: 'Para reconocer el dispositivo. No se guarda la IP.' })
   userAgent!: string | null;
 
   @ApiProperty({ format: 'date-time' })

@@ -31,6 +31,7 @@ describe('POST /auth/demo', () => {
       email: null,
       displayName: 'Visitante demo',
       demoExpiresAt: '2026-10-16T12:00:00.000Z',
+      onboardingCompleted: true,
       preferences: { nativeLanguage: 'es', learningLanguage: 'en' },
     });
     expect(String(response.headers['set-cookie'])).toContain('tipi_session=');

@@ -29,13 +29,23 @@ export class PreferencesDto {
   @ApiProperty({ example: false, description: 'Recordatorios (se usan en la Fase 7).' })
   notificationsEnabled!: boolean;
 
-  @ApiProperty({ nullable: true, example: '19:30', description: 'Hora local del resumen diario (HH:MM).' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '19:30',
+    description: 'Hora local del resumen diario (HH:MM).',
+  })
   reminderLocalTime!: string | null;
 
-  @ApiProperty({ nullable: true, example: '22:00', description: 'Inicio del horario silencioso (HH:MM).' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '22:00',
+    description: 'Inicio del horario silencioso (HH:MM).',
+  })
   quietHoursStart!: string | null;
 
-  @ApiProperty({ nullable: true, example: '08:00', description: 'Fin del horario silencioso (HH:MM).' })
+  @ApiProperty({ type: String, nullable: true, example: '08:00', description: 'Fin del horario silencioso (HH:MM).' })
   quietHoursEnd!: string | null;
 }
 
@@ -70,19 +80,19 @@ export class UpdatePreferencesDto {
   @IsBoolean()
   notificationsEnabled!: boolean;
 
-  @ApiProperty({ nullable: true, required: false, example: '19:30' })
+  @ApiProperty({ type: String, nullable: true, required: false, example: '19:30' })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @Matches(TIME_OF_DAY)
   reminderLocalTime?: string | null;
 
-  @ApiProperty({ nullable: true, required: false, example: '22:00' })
+  @ApiProperty({ type: String, nullable: true, required: false, example: '22:00' })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @Matches(TIME_OF_DAY)
   quietHoursStart?: string | null;
 
-  @ApiProperty({ nullable: true, required: false, example: '08:00' })
+  @ApiProperty({ type: String, nullable: true, required: false, example: '08:00' })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @Matches(TIME_OF_DAY)

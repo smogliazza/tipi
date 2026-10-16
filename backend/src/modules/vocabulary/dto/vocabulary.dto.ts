@@ -60,7 +60,13 @@ export class ExampleInputDto {
   @Matches(NOT_BLANK)
   sentence!: string;
 
-  @ApiProperty({ maxLength: 400, required: false, nullable: true, example: 'Los perros ladran de noche.' })
+  @ApiProperty({
+    type: String,
+    maxLength: 400,
+    required: false,
+    nullable: true,
+    example: 'Los perros ladran de noche.',
+  })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsString()
@@ -123,7 +129,7 @@ export class CreateVocabularyDto {
   @Type(() => ExampleInputDto)
   examples?: ExampleInputDto[];
 
-  @ApiProperty({ maxLength: 1000, required: false, nullable: true, example: 'Lo escuché en un podcast' })
+  @ApiProperty({ type: String, maxLength: 1000, required: false, nullable: true, example: 'Lo escuché en un podcast' })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsString()
@@ -148,7 +154,7 @@ export class UpdateVocabularyDto {
   @Matches(NOT_BLANK)
   meaning?: string;
 
-  @ApiProperty({ maxLength: 1000, required: false, nullable: true })
+  @ApiProperty({ type: String, maxLength: 1000, required: false, nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsString()

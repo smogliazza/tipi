@@ -18,6 +18,20 @@ describe('OpenAPI', () => {
     }
   });
 
+  it('ninguna propiedad queda como objeto sin forma (falta `type` en un @ApiProperty anulable)', () => {
+    const document = JSON.parse(readFileSync(OPENAPI_PATH, 'utf8')) as {
+      components: { schemas: Record<string, { properties?: Record<string, Record<string, unknown>> }> };
+    };
+    const shapeless = Object.entries(document.components.schemas).flatMap(([schema, definition]) =>
+      Object.entries(definition.properties ?? {})
+        .filter(
+          ([, property]) => property.type === 'object' && !property.properties && !property.$ref && !property.allOf,
+        )
+        .map(([name]) => `${schema}.${name}`),
+    );
+    expect(shapeless).toEqual([]);
+  });
+
   it('/api/docs existe con OPENAPI_ENABLED=true', async () => {
     const t = await createTestApp({ OPENAPI_ENABLED: 'true' });
     try {
