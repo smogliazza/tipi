@@ -56,6 +56,18 @@ Una función no está terminada porque compile o se vea bien: está terminada cu
 
 Soportes: `test/support/test-app.ts` (app completa con reloj y Google simulados), `test/support/fake-google.ts` (verifica PKCE y devuelve el `nonce` de la URL de autorización), `test/factories/users.ts` (usuarios y sesiones web o móviles listas para Supertest).
 
+## Qué se agregó en la Fase 3
+
+| Suite | Archivo | Cubre |
+|-------|---------|-------|
+| Backend integración | `test/vocabulary/vocabulary.e2e-spec.ts` | `/vocabulary`: alta con estado inicial, duplicados, validación, filtros (estado, próxima práctica en la zona del usuario), búsqueda con comodines literales, orden, edición, archivado, borrado en cascada, acceso cruzado |
+| Backend unitario | `src/common/time/time-zone.spec.ts` | Fin del día local en varias zonas |
+| Frontend | `src/lib/api/client.test.ts` | CSRF solo en escrituras, errores comunes, falla de red |
+| Frontend | `src/features/**/*.test.tsx` | Landing (botones según proveedores, errores de login, demo), rutas privadas, onboarding, panel, biblioteca, detalle, configuración; cada pantalla con auditoría axe |
+| Frontend | `src/components/OfflineBanner.test.tsx` | Estado sin conexión |
+
+Además, en cada cierre de fase se recorre la aplicación en Chromium con Playwright (teclado, axe con contraste, tema claro y oscuro, 390 px). El script de la Fase 3 no se versiona: el E2E formal llega en la Fase 6.
+
 ## Comandos
 
 | Acción | Raíz | Componente |

@@ -107,7 +107,7 @@ curl http://localhost:8000/health                 # {"status":"ok","mode":"demo"
 curl -i http://localhost:8000/internal/v1/ping    # 401 sin X-Internal-Token
 ```
 
-En el navegador, http://localhost:5173 muestra "Estado del sistema" con la API, la base, el servicio lingüístico y la etiqueta **Modo demo**.
+En el navegador, http://localhost:5173 muestra la landing; con `DEMO_MODE=true`, "Probar la demo" entra al panel con una cuenta de ejemplo. El diagnóstico de servicios está en http://localhost:5173/estado.
 
 ## Probar la autenticación (sin Google)
 

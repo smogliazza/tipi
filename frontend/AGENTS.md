@@ -12,18 +12,26 @@ Interfaz web de TIPI: landing, login, onboarding, traductor, biblioteca, prácti
 - No usa datos ficticios como sustituto silencioso. Si el backend informa modo demo, se muestra la etiqueta "Modo demo".
 - No muestra controles de funciones no disponibles (por ejemplo, login con Google si `/auth/providers` dice que no está configurado).
 
-## Estructura prevista
+## Estructura
 
 ```
 src/
-  app/          router, providers (TanStack Query), layout
-  features/     auth · onboarding · translate · vocabulary · practice · progress · settings
-  components/   UI reutilizable y accesible
-  lib/          cliente API (fetch + CSRF), tipos generados de OpenAPI, fechas en zona del usuario
-  styles/       tokens.css (identidad visual), base
-public/
+  app/          App.tsx (rutas, carga por ruta), providers.tsx (TanStack Query, avisos)
+  features/     landing · session (useMe, RequireAuth) · onboarding · dashboard · library · settings · status · vocabulary · shared
+  components/   UI accesible: Button, Field, Feedback (Alert, Badge, estados), ConfirmDialog, Toasts, PageHeading, AppLayout, OfflineBanner
+  lib/          api/ (client con CSRF, endpoints, types desde schema.d.ts generado), format/dates (zona del usuario), labels
+  styles/       tokens.css (identidad, claro/oscuro) · index.css (Tailwind + @theme)
+  test/         api-mock (fetch simulado por ruta), render (app completa en una URL), axe, fixtures
 tests/          e2e (Playwright, Fase 6)
 ```
+
+Convenciones:
+
+- Toda página usa `PageHeading` (título del documento + foco al navegar) y contempla carga, vacío, error (con reintento) y éxito; "sin conexión" lo muestra `OfflineBanner`.
+- Datos del servidor solo con TanStack Query y `endpoints`/`queryKeys` de `lib/api/endpoints.ts`. Tipos desde `lib/api/types.ts` (generados), nunca escritos a mano.
+- Formularios con React Hook Form + Zod, mensajes en español; los errores del servidor se muestran con `errorMessage(error)`.
+- Funciones que todavía no existen: `ComingSoon` ("Próximamente"), nunca un botón que no hace nada.
+- Tests: `renderApp('/ruta')` + `mockApi({...})`; las pantallas nuevas incluyen `expectNoA11yViolations()`.
 
 ## Comandos
 

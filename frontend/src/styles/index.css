@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* Utilidades de Tailwind que leen los tokens (bg-surface, text-muted, border-line, …). */
+@theme inline {
+  --color-bg: var(--tipi-bg);
+  --color-surface: var(--tipi-surface);
+  --color-surface-muted: var(--tipi-surface-muted);
+  --color-ink: var(--tipi-text);
+  --color-muted: var(--tipi-text-muted);
+  --color-line: var(--tipi-border);
+  --color-accent: var(--tipi-accent);
+  --color-accent-hover: var(--tipi-accent-hover);
+  --color-accent-contrast: var(--tipi-accent-contrast);
+  --color-accent-soft: var(--tipi-accent-soft);
+  --color-focus: var(--tipi-focus);
+  --color-ok-bg: var(--tipi-ok-bg);
+  --color-ok: var(--tipi-ok-text);
+  --color-warn-bg: var(--tipi-warn-bg);
+  --color-warn: var(--tipi-warn-text);
+  --color-error-bg: var(--tipi-error-bg);
+  --color-error: var(--tipi-error-text);
+  --color-info-bg: var(--tipi-info-bg);
+  --color-info: var(--tipi-info-text);
+  --color-danger: var(--tipi-danger);
+  --color-danger-hover: var(--tipi-danger-hover);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radius-card: 0.875rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--tipi-focus);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

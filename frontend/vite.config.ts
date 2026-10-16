@@ -1,20 +1,44 @@
 /// <reference types="vitest/config" />
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { parseEnv } from 'node:util';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 
-// Las variables se leen del .env de la raíz del monorepo (envDir: '..').
-// En Docker Compose, VITE_DEV_API_PROXY_TARGET llega por el entorno (http://backend:3000).
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '..', 'VITE_');
-  const proxyTarget = process.env.VITE_DEV_API_PROXY_TARGET || env.VITE_DEV_API_PROXY_TARGET || 'http://localhost:3000';
+/**
+ * Variables públicas (VITE_*) del .env de la raíz del monorepo.
+ *
+ * No se usa `envDir: '..'`: Vite toma el `NODE_ENV` de cualquier .env que lea, y el de la
+ * raíz trae `NODE_ENV=development` (es del backend). Con eso, `vite build` empaquetaba las
+ * versiones de desarrollo de React. Acá solo se leen las claves VITE_*; las variables ya
+ * definidas en el entorno (Docker Compose, CI) tienen prioridad.
+ */
+function publicRootEnv(): Record<string, string> {
+  const path = resolve(import.meta.dirname, '../.env');
+  const fromFile = existsSync(path) ? parseEnv(readFileSync(path, 'utf8')) : {};
+  const merged: Record<string, string> = {};
+  for (const [key, value] of Object.entries({ ...fromFile, ...process.env })) {
+    if (key.startsWith('VITE_') && typeof value === 'string') {
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
+
+export default defineConfig(() => {
+  const env = publicRootEnv();
+  const proxyTarget = env.VITE_DEV_API_PROXY_TARGET || 'http://localhost:3000';
 
   return {
-    envDir: '..',
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
+    define: Object.fromEntries(
+      Object.entries(env).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)]),
+    ),
     server: {
       port: 5173,
       strictPort: true,
-      // Mismo origen en desarrollo: la cookie de sesión será de primera parte (ADR-0005).
+      // Mismo origen en desarrollo: la cookie de sesión es de primera parte (ADR-0005).
       proxy: { '/api': { target: proxyTarget, changeOrigin: false } },
     },
     preview: { port: 4173 },

@@ -409,17 +409,17 @@ export interface components {
              * @description Hora local del resumen diario (HH:MM).
              * @example 19:30
              */
-            reminderLocalTime: Record<string, never> | null;
+            reminderLocalTime: string | null;
             /**
              * @description Inicio del horario silencioso (HH:MM).
              * @example 22:00
              */
-            quietHoursStart: Record<string, never> | null;
+            quietHoursStart: string | null;
             /**
              * @description Fin del horario silencioso (HH:MM).
              * @example 08:00
              */
-            quietHoursEnd: Record<string, never> | null;
+            quietHoursEnd: string | null;
         };
         MeDto: {
             /** Format: uuid */
@@ -430,9 +430,9 @@ export interface components {
              * @description null en cuentas demo.
              * @example ana@example.com
              */
-            email: Record<string, never> | null;
+            email: string | null;
             /** @example null */
-            avatarUrl: Record<string, never> | null;
+            avatarUrl: string | null;
             /**
              * @description Zona IANA para mostrar fechas.
              * @example America/Montevideo
@@ -454,7 +454,7 @@ export interface components {
             /** @enum {string} */
             clientType: "web" | "mobile";
             /** @description Para reconocer el dispositivo. No se guarda la IP. */
-            userAgent: Record<string, never> | null;
+            userAgent: string | null;
             /** Format: date-time */
             createdAt: string;
             /**
@@ -504,11 +504,11 @@ export interface components {
             streaksEnabled: boolean;
             notificationsEnabled: boolean;
             /** @example 19:30 */
-            reminderLocalTime?: Record<string, never> | null;
+            reminderLocalTime?: string | null;
             /** @example 22:00 */
-            quietHoursStart?: Record<string, never> | null;
+            quietHoursStart?: string | null;
             /** @example 08:00 */
-            quietHoursEnd?: Record<string, never> | null;
+            quietHoursEnd?: string | null;
         };
         UpdateMeDto: {
             /** @example Ana */
@@ -555,7 +555,7 @@ export interface components {
             /** @example Dogs bark at night. */
             sentence: string;
             /** @example Los perros ladran de noche. */
-            translation?: Record<string, never> | null;
+            translation?: string | null;
         };
         CreateVocabularyDto: {
             /**
@@ -584,7 +584,7 @@ export interface components {
             senses?: components["schemas"]["SenseInputDto"][];
             examples?: components["schemas"]["ExampleInputDto"][];
             /** @example Lo escuché en un podcast */
-            notes?: Record<string, never> | null;
+            notes?: string | null;
             /**
              * @description Procedencia. Hasta la Fase 4 solo `manual`: `provider` y `demo` los asignará el backend a partir de una traducción real, nunca el cliente.
              * @enum {string}
@@ -699,7 +699,7 @@ export interface components {
         };
         UpdateVocabularyDto: {
             meaning?: string;
-            notes?: Record<string, never> | null;
+            notes?: string | null;
             /** @description Reemplaza todos los sentidos. */
             senses?: components["schemas"]["SenseInputDto"][];
             /** @description Reemplaza todos los ejemplos (quedan con origen `manual`). */

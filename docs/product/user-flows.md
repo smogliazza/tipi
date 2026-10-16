@@ -88,7 +88,7 @@ Nunca se muestran mensajes de culpa por días sin practicar.
 Disponible solo con `DEMO_MODE=true` y nunca en producción salvo decisión explícita documentada.
 
 1. "Probar la demo" crea una **cuenta demo efímera** para ese visitante (`is_demo = true`, sin cuenta de Google ni contraseña, con vencimiento a las 24 h). Así dos visitantes nunca comparten ni pisan datos.
-2. La cuenta efímera se llena con el vocabulario de ejemplo definido en el seeder (palabras demo).
+2. La cuenta efímera se llena con el vocabulario de ejemplo definido en el seeder (palabras demo) y no pasa por el onboarding: ya trae idiomas (español → inglés) y toma la zona horaria del navegador.
 3. Toda la interfaz muestra la etiqueta "Modo demo". La traducción usa el diccionario demo y lo dice.
 4. Una tarea programada del backend borra las cuentas demo vencidas (y todo lo asociado, por cascada).
 5. Si la persona decide crear su cuenta real, inicia sesión con Google; los datos demo **no** se migran (se explica en pantalla).
