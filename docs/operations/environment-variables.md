@@ -32,7 +32,7 @@ Leyenda: **Oblig.** = obligatoria siempre; **Prod.** = obligatoria en producció
 | `FRONTEND_URL` | `http://localhost:5173` | Oblig. | A dónde redirigir tras el login. Normalmente igual a `APP_URL`. |
 | `DATABASE_URL` | `postgresql://tipi:tipi_local_only@localhost:5432/tipi` | Oblig. | Conexión a PostgreSQL. |
 | `DATABASE_URL_TEST` | `postgresql://tipi:tipi_local_only@localhost:5432/tipi_test` | Opc. (tests) | Base aislada para tests de integración. El nombre de la base debe terminar en `_test`. |
-| `SESSION_COOKIE_SECRET` | (32+ caracteres aleatorios) | Oblig. | Firma de la cookie temporal del flujo OAuth. |
+| `SESSION_COOKIE_SECRET` | (32+ caracteres aleatorios) | Oblig. | Firma de la cookie temporal del flujo OAuth (`tipi_oauth`). Cambiarlo invalida los logins en curso, no las sesiones. |
 | `SESSION_TTL_DAYS` | `30` | Opc. | Expiración deslizante. |
 | `SESSION_ABSOLUTE_TTL_DAYS` | `90` | Opc. | Expiración absoluta. |
 | `GOOGLE_CLIENT_ID` | `xxxx.apps.googleusercontent.com` | Opc.* | OAuth web. *Sin esto, el login con Google se informa como no disponible. |
@@ -50,6 +50,8 @@ Leyenda: **Oblig.** = obligatoria siempre; **Prod.** = obligatoria en producció
 | `TRANSLATION_CACHE_TTL_DAYS` | `30` | Opc. | Vencimiento de la caché. |
 | `RATE_LIMIT_TRANSLATIONS_PER_MINUTE` | `30` | Opc. | Ver [límites](../architecture/api-contracts.md#límites-de-uso-rate-limiting). |
 | `RATE_LIMIT_TRANSLATIONS_PER_DAY` | `500` | Opc. | — |
+| `RATE_LIMIT_LOGIN_PER_MINUTE` | `10` | Opc. | Rutas de login (`/auth/google/start`, `/auth/google/callback`, `/auth/demo`, `/auth/mobile/google`), por IP (Fase 2). |
+| `RATE_LIMIT_DEFAULT_PER_MINUTE` | `300` | Opc. | Resto de la API, por usuario (o por IP sin sesión). Los healthchecks no se limitan (Fase 2). |
 | `CORS_ALLOWED_ORIGINS` | (vacío) | Opc. | Solo si el frontend se sirve desde otro origen. |
 | `LOG_LEVEL` | `info` | Opc. | `debug`, `info`, `warn`, `error`. |
 | `OPENAPI_ENABLED` | `true` | Opc. | `/api/docs`. Por defecto `false` en producción. |

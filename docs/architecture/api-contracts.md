@@ -1,6 +1,6 @@
 # Contrato de la API pública `/api/v1`
 
-> Estado: diseño aprobado (Fase 0). A partir de la Fase 2, la fuente de verdad es el OpenAPI generado por NestJS (`docs/architecture/openapi.json`, servido en `/api/docs` fuera de producción). Este documento explica convenciones y decisiones; si difiere del OpenAPI, manda el OpenAPI y este documento se corrige.
+> Estado: salud, autenticación, usuario, preferencias e idiomas **implementados** (Fases 1–2); el resto, diseño aprobado. La fuente de verdad es el OpenAPI generado por NestJS: [`openapi.json`](openapi.json) (regenerado con `make contracts`; un test falla si queda desactualizado) y `/api/docs` cuando `OPENAPI_ENABLED`. Este documento explica convenciones y decisiones; si difiere del OpenAPI, manda el OpenAPI y este documento se corrige.
 
 ## Convenciones
 
@@ -41,10 +41,14 @@ Todas las respuestas de error:
 
 | HTTP | `code` | Cuándo |
 |------|--------|--------|
-| 400 | `validation_failed` | DTO inválido. |
+| 400 | `validation_failed` | DTO inválido o JSON mal formado. `details` lista `{ field, issue }` (`issue` en snake_case: `max_length`, `unknown_field`, `language_not_available`…) y nunca repite los valores enviados. Los campos desconocidos se rechazan. |
 | 401 | `unauthenticated` | Sin sesión o sesión vencida/revocada. |
 | 403 | `csrf_token_invalid` | Falta o no coincide el token CSRF. |
 | 403 | `account_disabled` | Cuenta deshabilitada. |
+| 403 | `email_not_verified` | Login móvil con un email de Google no verificado. |
+| 400 | `bearer_token_required` | `POST /auth/token/rotate` llamado con cookie en vez de Bearer. |
+| 413 | `payload_too_large` | Cuerpo de más de 64 KB. |
+| 415 | `unsupported_media_type` | `POST /auth/demo` sin `Content-Type: application/json`. |
 | 404 | `not_found` | No existe **o no es tuyo**. |
 | 409 | `vocabulary_already_exists` | Palabra duplicada (incluye `details.existingId`). |
 | 409 | `session_item_already_answered` | Ítem ya respondido con otra clave de idempotencia. |
@@ -59,7 +63,7 @@ Todas las respuestas de error:
 
 ## Límites de uso (rate limiting)
 
-Por usuario (o por IP si no hay sesión). Configurables por variables de entorno.
+Por usuario (o por IP si no hay sesión). Configurables por variables de entorno. **Implementado en la Fase 2** para los grupos *Login* (`RATE_LIMIT_LOGIN_PER_MINUTE`) y *Resto* (`RATE_LIMIT_DEFAULT_PER_MINUTE`); los demás grupos llegan con sus endpoints. Al superar el límite: `429 rate_limited` con `Retry-After` en segundos. Los contadores viven en memoria del proceso (una sola instancia en el MVP); con varias instancias habrá que moverlos a un almacenamiento compartido. Los healthchecks no se limitan.
 
 | Grupo | Endpoints | Límite por defecto |
 |-------|-----------|--------------------|
@@ -97,27 +101,31 @@ HTTP `503` solo cuando `status = "error"`; en los demás casos, `200`. Los endpo
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| GET | `/auth/providers` | Qué métodos de login están configurados: `{ "google": true, "demo": false }`. El frontend lo usa para no mostrar botones que no funcionan. |
-| GET | `/auth/google/start?returnTo=/app` | Redirige a Google. `returnTo` solo admite rutas relativas del frontend. |
+| GET | `/auth/providers` | Qué métodos de login están configurados: `{ "google": true, "demo": false, "mobileGoogle": false }`. El frontend lo usa para no mostrar botones que no funcionan. |
+| GET | `/auth/google/start?returnTo=/app` | Redirige a Google. `returnTo` solo admite rutas relativas del frontend (cualquier otra cosa → `/app`). `404` si Google no está configurado. |
 | GET | `/auth/google/callback` | Lo llama Google. Redirige al frontend (`/app` o `/?authError=<code>`). Códigos: `cancelled`, `state_mismatch`, `email_not_verified`, `account_disabled`, `provider_error`. |
-| POST | `/auth/demo` | Crea cuenta demo efímera y su sesión (si `DEMO_MODE=true`). |
+| POST | `/auth/demo` | Crea cuenta demo efímera y su sesión (si `DEMO_MODE=true`; si no, `404`). `201` con el mismo cuerpo que `GET /me`. Exige `Content-Type: application/json` (cuerpo `{}`): un formulario de otro sitio no puede enviarlo, lo que evita el *login CSRF*. |
 | POST | `/auth/logout` | Revoca la sesión actual. `204`. |
 | POST | `/auth/logout-all` | Revoca todas las sesiones del usuario. `204`. |
-| GET | `/auth/sessions` | Sesiones activas (dispositivo, creación, último uso, `current`). |
-| DELETE | `/auth/sessions/{id}` | Revoca una sesión propia. |
-| POST | `/auth/mobile/google` | `{ idToken }` → `{ accessToken, expiresAt, user }`. Preparado para apps móviles. |
-| POST | `/auth/token/rotate` | Solo Bearer: emite token nuevo y revoca el actual. |
+| GET | `/auth/sessions` | `{ data: [{ id, clientType, userAgent, createdAt, lastUsedAt, expiresAt, current }] }`, solo sesiones activas. |
+| DELETE | `/auth/sessions/{id}` | Revoca una sesión propia. `204`; sesión ajena, inexistente o id inválido → `404`. |
+| POST | `/auth/mobile/google` | `{ idToken }` → `201 { accessToken, expiresAt, user }`. Preparado para apps móviles. `404` si `GOOGLE_MOBILE_CLIENT_IDS` está vacío; `401` si el token no verifica. |
+| POST | `/auth/token/rotate` | Solo Bearer: `201 { accessToken, expiresAt }` y revoca el token actual. |
+
+Iniciar sesión (Google o demo) desde un navegador que ya tenía una sesión revoca la anterior. Un token web no sirve como Bearer ni uno móvil como cookie. Si falta la cookie `tipi_csrf` en una petición autenticada por cookie, el backend la vuelve a emitir.
+
+**Vinculación de cuentas:** una identidad de Google nueva cuyo email verificado ya pertenece a una cuenta **sin** Google vinculado se vincula a esa cuenta; si la cuenta ya tiene otra identidad de Google, el login falla con `provider_error` (no se mezclan identidades).
 
 ### Usuario y preferencias
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
 | GET | `/me` | Usuario, preferencias y banderas (`isDemo`, `onboardingCompleted`). |
-| PATCH | `/me` | `displayName`, `timezone`, `onboardingCompleted: true`. |
-| DELETE | `/me` | Elimina la cuenta y todos sus datos. Requiere `{ "confirmation": "ELIMINAR" }`. `204`. |
+| PATCH | `/me` | `displayName` (1–120, se normalizan espacios), `timezone` (zona IANA), `onboardingCompleted: true` (no se puede desmarcar). Campos desconocidos → `400`. |
+| DELETE | `/me` | Elimina la cuenta y todos sus datos (cascada en la base; las métricas de proveedores quedan sin `user_id`). Requiere `{ "confirmation": "ELIMINAR" }`. `204` y borra las cookies. |
 | GET | `/preferences` | Preferencias. |
-| PUT | `/preferences` | Reemplaza preferencias (validación: idiomas habilitados y distintos, `sessionSize` 3–20…). |
-| GET | `/languages` | Idiomas habilitados (público, cacheable). |
+| PUT | `/preferences` | Reemplaza preferencias: `nativeLanguage`, `learningLanguage` (habilitados y distintos), `proficiencyLevel` (`A1`…`C2` o `null`), `sessionSize` (3–20), `streaksEnabled`, `notificationsEnabled`, `reminderLocalTime`, `quietHoursStart`, `quietHoursEnd` (`HH:MM` o `null`; el horario silencioso completo o vacío). |
+| GET | `/languages` | `{ data: [{ code, name, nativeName }] }`, solo habilitados y en orden. Público, `Cache-Control: public, max-age=3600`. |
 
 Ejemplo `GET /me`:
 
@@ -129,6 +137,7 @@ Ejemplo `GET /me`:
   "avatarUrl": null,
   "timezone": "America/Montevideo",
   "isDemo": false,
+  "demoExpiresAt": null,
   "onboardingCompleted": true,
   "preferences": {
     "nativeLanguage": "es",
@@ -136,7 +145,10 @@ Ejemplo `GET /me`:
     "proficiencyLevel": "B1",
     "sessionSize": 10,
     "streaksEnabled": true,
-    "notificationsEnabled": false
+    "notificationsEnabled": false,
+    "reminderLocalTime": null,
+    "quietHoursStart": null,
+    "quietHoursEnd": null
   }
 }
 ```

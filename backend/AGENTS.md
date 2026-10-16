@@ -37,7 +37,7 @@ pnpm test:e2e             # integración (requiere DATABASE_URL_TEST)
 pnpm db:migrate           # prisma migrate dev; ver docs/database/migrations.md
 pnpm db:seed              # prisma db seed (idempotente)
 pnpm db:reset             # solo base LOCAL; pide confirmación
-pnpm openapi:export       # (Fase 2) escribe docs/architecture/openapi.json
+pnpm openapi:export       # escribe docs/architecture/openapi.json (usa ts-node: tsx no emite metadatos de decoradores)
 ```
 
 Prisma 7: la URL de la base está en `prisma.config.ts` (que carga el `.env` de la raíz), el cliente se importa desde `src/generated/prisma/client` y usa `@prisma/adapter-pg`. `prisma migrate reset` no corre el seeder. Si sos un agente, `prisma migrate reset` exige el consentimiento explícito de la persona usuaria: pedilo, no lo esquives.
@@ -47,7 +47,11 @@ Prisma 7: la URL de la base está en `prisma.config.ts` (que carga el `.env` de 
 - Cambios en `prisma/schema.prisma` o migraciones → actualizar `docs/database/` en el mismo cambio. Restricciones que Prisma no expresa van en el SQL de la migración y se testean en `test/db/constraints.e2e-spec.ts`.
 - Toda consulta de un recurso privado filtra por el `userId` autenticado; recursos ajenos → `404`. Cada endpoint privado tiene test de acceso cruzado.
 - Prohibido `$queryRawUnsafe`. Usar `Prisma.sql` si hace falta SQL.
-- Errores con el formato común (`{ error: { code, message, details?, requestId } }`).
+- Errores con el formato común (`{ error: { code, message, details?, requestId } }`): lanzar `Errors.*` / `AppError` de `src/common/errors/`.
+- Toda ruta es privada por defecto (`AuthGuard` global). Las públicas llevan `@Public()`; las de login, además `@LoginRoute()`. El usuario actual se obtiene con `@CurrentAuth()`. Las escrituras por cookie pasan por `CsrfGuard`.
+- La hora actual se obtiene del servicio `Clock` (inyectable), nunca con `new Date()` en la lógica de dominio.
+- DTOs con `class-validator` + `@nestjs/swagger`; después de cambiar un endpoint, `make contracts` (un test falla si `openapi.json` queda desactualizado).
+- Google se usa a través del puerto `GoogleIdentityProvider`; los tests usan `test/support/fake-google.ts`. Ningún test llama a Google.
 - No registrar textos del usuario, tokens ni claves en logs.
 
 ## No editar a mano

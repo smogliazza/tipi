@@ -1,9 +1,68 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { LoggerModule } from 'nestjs-pino';
+import { CommonModule } from './common/common.module';
+import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
+import { loggerParams } from './common/http/logger';
+import { RateLimitGuard } from './common/http/rate-limit.guard';
+import { AppConfig } from './config/app-config';
 import { ConfigModule } from './config/config.module';
+import { AuthGuard } from './modules/auth/auth.guard';
+import { AuthModule } from './modules/auth/auth.module';
+import { CsrfGuard } from './modules/auth/csrf.guard';
+import { IS_LOGIN_ROUTE } from './modules/auth/decorators';
 import { HealthModule } from './modules/health/health.module';
+import { LanguagesModule } from './modules/languages/languages.module';
+import { PreferencesModule } from './modules/preferences/preferences.module';
+import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 
+const MINUTE_MS = 60_000;
+
 @Module({
-  imports: [ConfigModule, PrismaModule, HealthModule],
+  imports: [
+    ConfigModule,
+    CommonModule,
+    PrismaModule,
+    LoggerModule.forRootAsync({ inject: [AppConfig], useFactory: (config: AppConfig) => loggerParams(config.env) }),
+    ThrottlerModule.forRootAsync({
+      inject: [AppConfig],
+      useFactory: (config: AppConfig) => {
+        const isLogin = (context: { getHandler: () => unknown }): boolean =>
+          Reflect.getMetadata(IS_LOGIN_ROUTE, context.getHandler() as object) === true;
+        return {
+          throttlers: [
+            {
+              name: 'default',
+              ttl: MINUTE_MS,
+              limit: config.env.RATE_LIMIT_DEFAULT_PER_MINUTE,
+              skipIf: (context) => isLogin(context),
+            },
+            {
+              name: 'login',
+              ttl: MINUTE_MS,
+              limit: config.env.RATE_LIMIT_LOGIN_PER_MINUTE,
+              skipIf: (context) => !isLogin(context),
+            },
+          ],
+        };
+      },
+    }),
+    ScheduleModule.forRoot(),
+    HealthModule,
+    AuthModule,
+    UsersModule,
+    PreferencesModule,
+    LanguagesModule,
+  ],
+  providers: [
+    // Orden: autenticar → CSRF → rate limit (por usuario si hay sesión).
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: CsrfGuard },
+    { provide: APP_GUARD, useClass: RateLimitGuard },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+  ],
 })
 export class AppModule {}

@@ -1,6 +1,6 @@
 # Privacidad y modelo de amenazas
 
-> Estado: aprobado (Fase 0). Se revisa al final de las Fases 2, 4, 6 y 7.
+> Estado: aprobado (Fase 0); revisado al cerrar la Fase 2 (ver [Revisión de la Fase 2](#revisión-de-la-fase-2)). Se revisa de nuevo al final de las Fases 4, 6 y 7.
 
 ## Inventario de datos personales
 
@@ -75,3 +75,30 @@ La política de datos de cada proveedor (retención, uso para entrenamiento) se 
 | 4 | Contrato interno, *prompt injection*, datos enviados a proveedores. |
 | 6 | Revisión completa de esta tabla, cabeceras, dependencias, accesibilidad. |
 | 7 | HTTPS, backups, Web Push (cifrado de claves de suscripción), despliegue. |
+
+## Revisión de la Fase 2
+
+Estado de las mitigaciones de autenticación, sesiones y aislamiento, con la prueba que las respalda (`backend/test/`).
+
+| Amenaza | Mitigación implementada | Verificación |
+|---------|------------------------|--------------|
+| Robo de cookie de sesión | `tipi_session` `httpOnly`, `SameSite=Lax`, `Path=/api`, `Secure` en producción; en la base solo el SHA-256; vencimiento deslizante (30 d) y absoluto (90 d); revocación inmediata | `auth/google-oauth.e2e-spec.ts`, `auth/sessions.e2e-spec.ts` |
+| Callback OAuth falsificado | `state` en cookie firmada de 10 min (comparación en tiempo constante), PKCE S256, `nonce`, `email_verified`; el `id_token` lo verifica `google-auth-library` | e2e con Google simulado (state alterado/vencido, nonce distinto, PKCE incorrecto, email sin verificar); vector RFC 7636 en unitarios |
+| Redirección abierta tras el login | `returnTo` solo rutas relativas (sin `//`, `\`, esquemas ni caracteres de control) | unitarios de `sanitizeReturnTo` + e2e |
+| CSRF en escrituras | Double submit `X-CSRF-Token` = cookie `tipi_csrf` en toda escritura autenticada por cookie | e2e (sin token, token distinto, Bearer sin CSRF) |
+| *Login CSRF* con la cuenta demo | `POST /auth/demo` exige `Content-Type: application/json` | e2e (formulario → 415) |
+| Fijación de sesión | Cada login crea un token nuevo y revoca la sesión previa del navegador | e2e |
+| IDOR en sesiones y preferencias | Consultas filtradas por el usuario autenticado; recurso ajeno → 404 | e2e de acceso cruzado (sesiones, preferencias, `logout-all`, eliminación de cuenta) |
+| Cuenta deshabilitada | Sesiones rechazadas con `403 account_disabled`; login rechazado | e2e |
+| Divulgación en errores | Filtro global: formato común, sin trazas; `details` sin los valores enviados; JSON mal formado sin mensajes del parser | e2e |
+| Divulgación en logs | `nestjs-pino` registra solo método, ruta sin query, estado y `requestId` | verificado en los logs del contenedor |
+| Abuso de login / demo | Límite por IP en rutas de login (`RATE_LIMIT_LOGIN_PER_MINUTE`), general por usuario; cuentas demo de 24 h purgadas cada hora | e2e (429 + `Retry-After`; purga) |
+| Inyección SQL | Prisma parametrizado; regla de ESLint que prohíbe `$queryRawUnsafe` / `$executeRawUnsafe` | lint |
+| Cabeceras | `helmet`: CSP con `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`, HSTS en producción; sin `X-Powered-By`; sin CORS salvo `CORS_ALLOWED_ORIGINS` | e2e |
+| Dependencias | `pnpm audit --prod`: sin vulnerabilidades conocidas en backend y frontend (2026-10-16), después de forzar `js-yaml ≥ 5.4.1` (dependencia de `@nestjs/swagger`, aviso moderado GHSA-r3ph-w7gj-g6xm) | `pnpm audit --prod` |
+
+**Pendiente o aceptado:**
+
+- La verificación criptográfica real del `id_token` (firma, `iss`, `aud`, `exp`) depende de `google-auth-library` y no se probó contra Google: no hay credenciales en el entorno del agente. Hay que probar el login real al configurar un OAuth client.
+- Los contadores de rate limiting viven en memoria: con varias instancias, cada una tiene su propio límite (ADR-0012).
+- `pip-audit` del servicio Python y la automatización de auditorías en CI quedan para la Fase 6.

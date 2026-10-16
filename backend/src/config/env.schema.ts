@@ -97,6 +97,8 @@ export const envSchema = z
     TRANSLATION_CACHE_TTL_DAYS: positiveInt(30),
     RATE_LIMIT_TRANSLATIONS_PER_MINUTE: positiveInt(30),
     RATE_LIMIT_TRANSLATIONS_PER_DAY: positiveInt(500),
+    RATE_LIMIT_LOGIN_PER_MINUTE: positiveInt(10),
+    RATE_LIMIT_DEFAULT_PER_MINUTE: positiveInt(300),
     CORS_ALLOWED_ORIGINS: optionalString,
     LOG_LEVEL: z.preprocess(
       (value) => (value === '' ? undefined : value),

@@ -109,13 +109,31 @@ curl -i http://localhost:8000/internal/v1/ping    # 401 sin X-Internal-Token
 
 En el navegador, http://localhost:5173 muestra "Estado del sistema" con la API, la base, el servicio lingüístico y la etiqueta **Modo demo**.
 
-## Configurar Google OAuth (opcional, Fase 2)
+## Probar la autenticación (sin Google)
+
+Con `DEMO_MODE=true` (valor de `.env.example`) se puede probar el ciclo completo de sesión con `curl`, a través del proxy de Vite como lo haría el navegador:
+
+```bash
+B=http://localhost:5173/api/v1
+curl -s $B/auth/providers                                   # {"google":false,"demo":true,"mobileGoogle":false}
+curl -s -c jar -b jar -X POST -H 'Content-Type: application/json' -d '{}' $B/auth/demo   # crea la cuenta demo
+curl -s -b jar $B/me                                         # usuario demo
+CSRF=$(awk '$6=="tipi_csrf"{print $7}' jar)
+curl -s -b jar -X PATCH -H "X-CSRF-Token: $CSRF" -H 'Content-Type: application/json' \
+  -d '{"timezone":"America/Montevideo"}' $B/me              # escritura con CSRF
+curl -s -b jar -c jar -X POST -H "X-CSRF-Token: $CSRF" $B/auth/logout   # 204
+```
+
+La documentación interactiva está en http://localhost:3000/api/docs (con `OPENAPI_ENABLED=true`).
+
+## Configurar Google OAuth (opcional)
 
 1. En Google Cloud Console → *APIs & Services* → *Credentials*, crear un **OAuth client ID** de tipo *Web application*.
 2. *Authorized JavaScript origins*: `http://localhost:5173`.
 3. *Authorized redirect URIs*: `http://localhost:5173/api/v1/auth/google/callback`.
 4. Copiar *Client ID* y *Client secret* a `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `.env` (las dos o ninguna: el backend no arranca con una sola).
-5. Reiniciar el backend. A partir de la Fase 2, `GET /api/v1/auth/providers` informa `google: true`.
+5. Reiniciar el backend. `GET /api/v1/auth/providers` debe informar `google: true` y http://localhost:5173/api/v1/auth/google/start inicia el login (al volver, redirige a `/app`; la pantalla llega en la Fase 3).
+6. Para apps móviles (futuro): `GOOGLE_MOBILE_CLIENT_IDS` con los client IDs de Android/iOS separados por coma.
 
 ## Configurar un proveedor de IA (opcional, Fase 4)
 

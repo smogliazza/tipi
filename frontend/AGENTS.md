@@ -32,7 +32,7 @@ pnpm install
 pnpm dev
 pnpm lint && pnpm typecheck
 pnpm test
-pnpm api:types        # regenera src/lib/api/schema.d.ts desde docs/architecture/openapi.json
+pnpm api:types        # regenera src/lib/api/schema.d.ts desde docs/architecture/openapi.json (o `make contracts`)
 ```
 
 ## Reglas
