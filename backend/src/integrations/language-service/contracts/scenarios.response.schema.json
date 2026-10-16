@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tipi.local/contracts/scenarios.response.schema.json",
+  "$comment": "Generado por `uv run python -m app.contracts.export`. No editar a mano.",
+  "$defs": {
+    "Scenario": {
+      "properties": {
+        "situation_type": {
+          "enum": [
+            "daily_life",
+            "work",
+            "study",
+            "travel",
+            "shopping",
+            "social",
+            "health",
+            "media"
+          ],
+          "title": "Situation Type",
+          "type": "string"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Level"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 600,
+          "minLength": 20,
+          "title": "Text",
+          "type": "string"
+        },
+        "translation": {
+          "maxLength": 700,
+          "minLength": 20,
+          "title": "Translation",
+          "type": "string"
+        },
+        "target_span": {
+          "$ref": "#/$defs/TargetSpan"
+        },
+        "communicative_goal": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Communicative Goal"
+        }
+      },
+      "required": [
+        "situation_type",
+        "level",
+        "title",
+        "text",
+        "translation",
+        "target_span",
+        "communicative_goal"
+      ],
+      "title": "Scenario",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ScenarioData": {
+      "properties": {
+        "scenarios": {
+          "items": {
+            "$ref": "#/$defs/Scenario"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Scenarios",
+          "type": "array"
+        }
+      },
+      "required": [
+        "scenarios"
+      ],
+      "title": "ScenarioData",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "TargetSpan": {
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "TargetSpan",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "Usage": {
+      "properties": {
+        "provider": {
+          "description": "`demo` u `openai_compatible`.",
+          "title": "Provider",
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model"
+        },
+        "prompt_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Por ejemplo `translate/v1`.",
+          "title": "Prompt Version"
+        },
+        "attempts": {
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "latency_ms": {
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Input Tokens"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Tokens"
+        },
+        "estimated_cost_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Con precios configurados; `null` si no se configuraron.",
+          "title": "Estimated Cost Usd"
+        }
+      },
+      "required": [
+        "provider",
+        "model",
+        "prompt_version",
+        "attempts",
+        "latency_ms",
+        "input_tokens",
+        "output_tokens",
+        "estimated_cost_usd"
+      ],
+      "title": "Usage",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "scenario-v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "live",
+        "demo"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "data": {
+      "$ref": "#/$defs/ScenarioData"
+    },
+    "usage": {
+      "$ref": "#/$defs/Usage"
+    }
+  },
+  "required": [
+    "schema_version",
+    "mode",
+    "data",
+    "usage"
+  ],
+  "title": "ScenarioResponse",
+  "type": "object",
+  "additionalProperties": false
+}

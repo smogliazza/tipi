@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tipi.local/contracts/translation.response.schema.json",
+  "$comment": "Generado por `uv run python -m app.contracts.export`. No editar a mano.",
+  "$defs": {
+    "Example": {
+      "properties": {
+        "sentence": {
+          "maxLength": 400,
+          "minLength": 1,
+          "title": "Sentence",
+          "type": "string"
+        },
+        "translation": {
+          "maxLength": 400,
+          "minLength": 1,
+          "title": "Translation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sentence",
+        "translation"
+      ],
+      "title": "Example",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "Sense": {
+      "properties": {
+        "meaning": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Meaning",
+          "type": "string"
+        },
+        "part_of_speech": {
+          "anyOf": [
+            {
+              "enum": [
+                "noun",
+                "verb",
+                "adjective",
+                "adverb",
+                "pronoun",
+                "preposition",
+                "conjunction",
+                "interjection",
+                "determiner",
+                "phrase",
+                "idiom",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Part Of Speech"
+        },
+        "register": {
+          "anyOf": [
+            {
+              "enum": [
+                "neutral",
+                "formal",
+                "informal",
+                "colloquial",
+                "slang",
+                "technical"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Register"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "meaning",
+        "part_of_speech",
+        "register",
+        "note"
+      ],
+      "title": "Sense",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "TranslationData": {
+      "properties": {
+        "primary_translation": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Primary Translation",
+          "type": "string"
+        },
+        "part_of_speech": {
+          "anyOf": [
+            {
+              "enum": [
+                "noun",
+                "verb",
+                "adjective",
+                "adverb",
+                "pronoun",
+                "preposition",
+                "conjunction",
+                "interjection",
+                "determiner",
+                "phrase",
+                "idiom",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Part Of Speech"
+        },
+        "register": {
+          "anyOf": [
+            {
+              "enum": [
+                "neutral",
+                "formal",
+                "informal",
+                "colloquial",
+                "slang",
+                "technical"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Register"
+        },
+        "senses": {
+          "items": {
+            "$ref": "#/$defs/Sense"
+          },
+          "maxItems": 8,
+          "title": "Senses",
+          "type": "array"
+        },
+        "examples": {
+          "items": {
+            "$ref": "#/$defs/Example"
+          },
+          "maxItems": 3,
+          "title": "Examples",
+          "type": "array"
+        },
+        "source_text": {
+          "title": "Source Text",
+          "type": "string"
+        },
+        "source_language": {
+          "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+          "title": "Source Language",
+          "type": "string"
+        },
+        "target_language": {
+          "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+          "title": "Target Language",
+          "type": "string"
+        }
+      },
+      "required": [
+        "primary_translation",
+        "part_of_speech",
+        "register",
+        "senses",
+        "examples",
+        "source_text",
+        "source_language",
+        "target_language"
+      ],
+      "title": "TranslationData",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "Usage": {
+      "properties": {
+        "provider": {
+          "description": "`demo` u `openai_compatible`.",
+          "title": "Provider",
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model"
+        },
+        "prompt_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Por ejemplo `translate/v1`.",
+          "title": "Prompt Version"
+        },
+        "attempts": {
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "latency_ms": {
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Input Tokens"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Tokens"
+        },
+        "estimated_cost_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Con precios configurados; `null` si no se configuraron.",
+          "title": "Estimated Cost Usd"
+        }
+      },
+      "required": [
+        "provider",
+        "model",
+        "prompt_version",
+        "attempts",
+        "latency_ms",
+        "input_tokens",
+        "output_tokens",
+        "estimated_cost_usd"
+      ],
+      "title": "Usage",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "translation-v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "live",
+        "demo"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "data": {
+      "$ref": "#/$defs/TranslationData"
+    },
+    "usage": {
+      "$ref": "#/$defs/Usage"
+    }
+  },
+  "required": [
+    "schema_version",
+    "mode",
+    "data",
+    "usage"
+  ],
+  "title": "TranslationResponse",
+  "type": "object",
+  "additionalProperties": false
+}

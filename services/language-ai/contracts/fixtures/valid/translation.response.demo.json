@@ -1,0 +1,46 @@
+{
+  "schema_version": "translation-v1",
+  "mode": "demo",
+  "data": {
+    "primary_translation": "ladrar",
+    "part_of_speech": "verb",
+    "register": "neutral",
+    "senses": [
+      {
+        "meaning": "corteza (de un árbol)",
+        "part_of_speech": "noun",
+        "register": "neutral",
+        "note": "Sustantivo, no confundir con el verbo."
+      },
+      {
+        "meaning": "ladrido",
+        "part_of_speech": "noun",
+        "register": null,
+        "note": null
+      }
+    ],
+    "examples": [
+      {
+        "sentence": "Dogs bark when strangers come near the house.",
+        "translation": "Los perros ladran cuando se acercan desconocidos a la casa."
+      },
+      {
+        "sentence": "The bark of this tree is very rough.",
+        "translation": "La corteza de este árbol es muy áspera."
+      }
+    ],
+    "source_text": "bark",
+    "source_language": "en",
+    "target_language": "es"
+  },
+  "usage": {
+    "provider": "demo",
+    "model": null,
+    "prompt_version": null,
+    "attempts": 0,
+    "latency_ms": 3,
+    "input_tokens": null,
+    "output_tokens": null,
+    "estimated_cost_usd": null
+  }
+}

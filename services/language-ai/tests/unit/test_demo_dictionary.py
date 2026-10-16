@@ -1,7 +1,7 @@
 """Reglas mínimas del diccionario demo (docs/database/schema.md, formato exercise-v1).
 
 Es contenido visible para usuarios; estas comprobaciones evitan errores de forma.
-La validación con modelos Pydantic llega en la Fase 4.
+Desde la Fase 4 también se valida con los modelos del contrato y las reglas de calidad.
 """
 
 import json
@@ -75,3 +75,54 @@ def test_exercises(entry: dict[str, Any]) -> None:
             assert solution["case_sensitive"] is False
         else:
             pytest.fail(f"tipo inesperado: {exercise['type']}")
+
+
+# --- Validación con los modelos del contrato (Fase 4) --------------------------
+
+
+def test_dictionary_matches_contract_models() -> None:
+    from app.providers.demo import load_dictionary
+
+    assert len(load_dictionary().entries) == len(ENTRIES)
+
+
+@pytest.mark.parametrize("entry", ENTRIES, ids=lambda e: e["term"])
+def test_demo_exercises_pass_quality_rules(entry: dict[str, Any]) -> None:
+    from app.pipelines.quality import exercise_issues
+    from app.providers.demo import load_dictionary
+    from app.schemas.exercises import ExerciseItemRequest
+
+    demo = next(e for e in load_dictionary().entries if e.term == entry["term"])
+    for exercise in demo.exercises:
+        item = ExerciseItemRequest(
+            ref="r",
+            term=demo.term,
+            meaning=demo.primary_translation,
+            exercise_types=[exercise.type],
+        )
+        assert exercise_issues(item, [exercise]) == [], exercise.type
+
+
+@pytest.mark.parametrize("entry", ENTRIES, ids=lambda e: e["term"])
+def test_demo_translations_pass_quality_rules(entry: dict[str, Any]) -> None:
+    import asyncio
+
+    from app.pipelines.generate import Budget
+    from app.pipelines.quality import translation_issues
+    from app.providers.demo import DemoTranslationProvider
+    from app.schemas.translation import TranslationRequest
+
+    for source, target, text in (
+        ("en", "es", entry["term"]),
+        ("es", "en", entry["primary_translation"]),
+    ):
+        req = TranslationRequest(
+            request_id="r",
+            text=text,
+            source_language=source,
+            target_language=target,
+            examples_language="en",
+        )
+        out = asyncio.run(DemoTranslationProvider().translate(req, Budget(per_call_s=1)))
+        assert translation_issues(req, out.data) == []
+        assert out.data.examples, f"{source}->{target}: sin ejemplos"

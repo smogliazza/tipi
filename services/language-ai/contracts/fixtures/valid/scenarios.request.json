@@ -1,0 +1,19 @@
+{
+  "request_id": "req_fixture",
+  "term": "bark",
+  "meaning": "ladrar",
+  "learning_language": "en",
+  "native_language": "es",
+  "known_senses": [
+    "ladrar",
+    "corteza (de un árbol)"
+  ],
+  "target_sense": "ladrar",
+  "learner_level": "B1",
+  "situation_types": [
+    "daily_life",
+    "social"
+  ],
+  "count": 1,
+  "max_text_chars": 400
+}

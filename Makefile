@@ -133,9 +133,16 @@ db-reset: ## Reinicia la base LOCAL (borra todo, migra y siembra). YES=1 para no
 # --- Contratos ---------------------------------------------------------------
 
 .PHONY: contracts
-contracts: ## Regenera OpenAPI, tipos del frontend y la copia del diccionario demo
+contracts: ## Regenera JSON Schema interno, OpenAPI, tipos del frontend y copias derivadas
+	cd $(LANGUAGE_DIR) && uv run python -m app.contracts.export
+	mkdir -p backend/src/integrations/language-service/contracts
+	cp $(LANGUAGE_DIR)/contracts/*.schema.json backend/src/integrations/language-service/contracts/
+	cp $(LANGUAGE_DIR)/app/providers/demo_data/dictionary.en-es.json backend/prisma/seed-data/demo-dictionary.json
 	cd backend && pnpm openapi:export
 	cd frontend && pnpm api:types
-	cp $(LANGUAGE_DIR)/app/providers/demo_data/dictionary.en-es.json backend/prisma/seed-data/demo-dictionary.json
-	@echo "Listo: docs/architecture/openapi.json, frontend/src/lib/api/schema.d.ts y backend/prisma/seed-data/demo-dictionary.json"
-	@echo "(El JSON Schema del contrato interno se agrega en la Fase 4.)"
+	@echo "Listo: services/language-ai/contracts/*.schema.json (+ copia en backend), docs/architecture/openapi.json,"
+	@echo "       frontend/src/lib/api/schema.d.ts y backend/prisma/seed-data/demo-dictionary.json"
+
+.PHONY: eval-language
+eval-language: ## Evalúa el proveedor LLM configurado con los casos versionados (CUESTA TOKENS)
+	cd $(LANGUAGE_DIR) && uv run python -m app.evaluation
