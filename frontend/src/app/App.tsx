@@ -1,20 +1,121 @@
-import { SystemStatus } from '../features/status/SystemStatus';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { BrowserRouter, Link, Route, Routes } from 'react-router';
+import { AppLayout } from '../components/AppLayout';
+import { LoadingState } from '../components/Feedback';
+import { OfflineBanner } from '../components/OfflineBanner';
+import { PageHeading } from '../components/PageHeading';
+import { LandingPage } from '../features/landing/LandingPage';
+import { RequireAuth } from '../features/session/RequireAuth';
+
+// Las pantallas privadas se cargan por ruta: la landing no descarga formularios ni validación.
+const DashboardPage = lazy(() =>
+  import('../features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const LibraryPage = lazy(() => import('../features/library/LibraryPage').then((m) => ({ default: m.LibraryPage })));
+const WordDetailPage = lazy(() =>
+  import('../features/library/WordDetailPage').then((m) => ({ default: m.WordDetailPage })),
+);
+const OnboardingPage = lazy(() =>
+  import('../features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
+);
+const SettingsPage = lazy(() => import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const SystemStatus = lazy(() => import('../features/status/SystemStatus').then((m) => ({ default: m.SystemStatus })));
+
+function Page({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<LoadingState />}>{children}</Suspense>;
+}
+
+function NotFoundPage() {
+  return (
+    <main id="main" className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-16">
+      <PageHeading title="No encontramos esta página" />
+      <p className="text-muted">Puede que el enlace esté mal escrito o que la página ya no exista.</p>
+      <Link to="/" className="text-accent underline">
+        Ir al inicio
+      </Link>
+    </main>
+  );
+}
+
+function StatusPage() {
+  return (
+    <main id="main" className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-10">
+      <PageHeading title="Estado del sistema" />
+      <Page>
+        <SystemStatus />
+      </Page>
+    </main>
+  );
+}
+
+/** Rutas de la aplicación. Las privadas cuelgan de /app y exigen sesión. */
+export function AppRoutes() {
+  return (
+    <>
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-surface px-4 py-2 focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
+      >
+        Saltar al contenido
+      </a>
+      <OfflineBanner />
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/estado" element={<StatusPage />} />
+        <Route path="/app" element={<RequireAuth />}>
+          <Route
+            path="bienvenida"
+            element={
+              <Page>
+                <OnboardingPage />
+              </Page>
+            }
+          />
+          <Route element={<AppLayout />}>
+            <Route
+              index
+              element={
+                <Page>
+                  <DashboardPage />
+                </Page>
+              }
+            />
+            <Route
+              path="biblioteca"
+              element={
+                <Page>
+                  <LibraryPage />
+                </Page>
+              }
+            />
+            <Route
+              path="biblioteca/:id"
+              element={
+                <Page>
+                  <WordDetailPage />
+                </Page>
+              }
+            />
+            <Route
+              path="configuracion"
+              element={
+                <Page>
+                  <SettingsPage />
+                </Page>
+              }
+            />
+          </Route>
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </>
+  );
+}
 
 export function App() {
   return (
-    <>
-      <a className="skip-link" href="#main">
-        Saltar al contenido
-      </a>
-      <header className="site-header">
-        <p className="logo" aria-label="TIPI">
-          TIPI
-        </p>
-      </header>
-      <main id="main" className="container">
-        <h1>Traducí algo hoy. Practicalo para recordarlo.</h1>
-        <SystemStatus />
-      </main>
-    </>
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   );
 }

@@ -283,6 +283,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vocabulary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Biblioteca paginada con búsqueda, filtros y orden */
+        get: operations["VocabularyController_list"];
+        put?: never;
+        /** Guarda una palabra y agenda su primera práctica (+5 min con la escalera por defecto) */
+        post: operations["VocabularyController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vocabulary/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalle con ejemplos, estado de repaso y últimos 20 intentos */
+        get: operations["VocabularyController_get"];
+        put?: never;
+        post?: never;
+        /** Borrado definitivo (con ejemplos, ejercicios, estado e intentos) */
+        delete: operations["VocabularyController_remove"];
+        options?: never;
+        head?: never;
+        /** Edita significado, notas, sentidos, ejemplos o archiva */
+        patch: operations["VocabularyController_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -372,17 +409,17 @@ export interface components {
              * @description Hora local del resumen diario (HH:MM).
              * @example 19:30
              */
-            reminderLocalTime: Record<string, never> | null;
+            reminderLocalTime: string | null;
             /**
              * @description Inicio del horario silencioso (HH:MM).
              * @example 22:00
              */
-            quietHoursStart: Record<string, never> | null;
+            quietHoursStart: string | null;
             /**
              * @description Fin del horario silencioso (HH:MM).
              * @example 08:00
              */
-            quietHoursEnd: Record<string, never> | null;
+            quietHoursEnd: string | null;
         };
         MeDto: {
             /** Format: uuid */
@@ -393,9 +430,9 @@ export interface components {
              * @description null en cuentas demo.
              * @example ana@example.com
              */
-            email: Record<string, never> | null;
+            email: string | null;
             /** @example null */
-            avatarUrl: Record<string, never> | null;
+            avatarUrl: string | null;
             /**
              * @description Zona IANA para mostrar fechas.
              * @example America/Montevideo
@@ -417,7 +454,7 @@ export interface components {
             /** @enum {string} */
             clientType: "web" | "mobile";
             /** @description Para reconocer el dispositivo. No se guarda la IP. */
-            userAgent: Record<string, never> | null;
+            userAgent: string | null;
             /** Format: date-time */
             createdAt: string;
             /**
@@ -467,11 +504,11 @@ export interface components {
             streaksEnabled: boolean;
             notificationsEnabled: boolean;
             /** @example 19:30 */
-            reminderLocalTime?: Record<string, never> | null;
+            reminderLocalTime?: string | null;
             /** @example 22:00 */
-            quietHoursStart?: Record<string, never> | null;
+            quietHoursStart?: string | null;
             /** @example 08:00 */
-            quietHoursEnd?: Record<string, never> | null;
+            quietHoursEnd?: string | null;
         };
         UpdateMeDto: {
             /** @example Ana */
@@ -504,6 +541,171 @@ export interface components {
         };
         LanguageListDto: {
             data: components["schemas"]["LanguageDto"][];
+        };
+        SenseInputDto: {
+            /** @example corteza (de un árbol) */
+            meaning: string;
+            /** @enum {string} */
+            partOfSpeech?: "noun" | "verb" | "adjective" | "adverb" | "pronoun" | "preposition" | "conjunction" | "interjection" | "determiner" | "phrase" | "idiom" | "other";
+            /** @enum {string} */
+            register?: "neutral" | "formal" | "informal" | "colloquial" | "slang" | "technical";
+            note?: string;
+        };
+        ExampleInputDto: {
+            /** @example Dogs bark at night. */
+            sentence: string;
+            /** @example Los perros ladran de noche. */
+            translation?: string | null;
+        };
+        CreateVocabularyDto: {
+            /**
+             * @description En el idioma que se aprende.
+             * @example bark
+             */
+            term: string;
+            /**
+             * @description Traducción principal, en el idioma nativo.
+             * @example ladrar
+             */
+            meaning: string;
+            /** @example en */
+            learningLanguage: string;
+            /** @example es */
+            nativeLanguage: string;
+            /**
+             * @example to_native
+             * @enum {string}
+             */
+            lookupDirection: "to_native" | "to_learning";
+            /** @enum {string|null} */
+            partOfSpeech?: "noun" | "verb" | "adjective" | "adverb" | "pronoun" | "preposition" | "conjunction" | "interjection" | "determiner" | "phrase" | "idiom" | "other" | null;
+            /** @enum {string|null} */
+            register?: "neutral" | "formal" | "informal" | "colloquial" | "slang" | "technical" | null;
+            senses?: components["schemas"]["SenseInputDto"][];
+            examples?: components["schemas"]["ExampleInputDto"][];
+            /** @example Lo escuché en un podcast */
+            notes?: string | null;
+            /**
+             * @description Procedencia. Hasta la Fase 4 solo `manual`: `provider` y `demo` los asignará el backend a partir de una traducción real, nunca el cliente.
+             * @enum {string}
+             */
+            origin: "manual";
+        };
+        SenseDto: {
+            meaning: string;
+            /** @enum {string} */
+            partOfSpeech?: "noun" | "verb" | "adjective" | "adverb" | "pronoun" | "preposition" | "conjunction" | "interjection" | "determiner" | "phrase" | "idiom" | "other";
+            /** @enum {string} */
+            register?: "neutral" | "formal" | "informal" | "colloquial" | "slang" | "technical";
+            note?: string;
+        };
+        ReviewSummaryDto: {
+            /** @enum {string} */
+            status: "new" | "learning" | "reviewing" | "mastered";
+            step: number;
+            /** Format: date-time */
+            nextReviewAt: string;
+            /** Format: date-time */
+            lastReviewedAt: string | null;
+            reviewCount: number;
+            correctCount: number;
+        };
+        VocabularyItemDto: {
+            /** Format: uuid */
+            id: string;
+            term: string;
+            meaning: string;
+            learningLanguage: string;
+            nativeLanguage: string;
+            /** @enum {string|null} */
+            partOfSpeech: "noun" | "verb" | "adjective" | "adverb" | "pronoun" | "preposition" | "conjunction" | "interjection" | "determiner" | "phrase" | "idiom" | "other" | null;
+            /** @enum {string|null} */
+            register: "neutral" | "formal" | "informal" | "colloquial" | "slang" | "technical" | null;
+            senses: components["schemas"]["SenseDto"][];
+            notes: string | null;
+            /** @enum {string} */
+            lookupDirection: "to_native" | "to_learning";
+            /**
+             * @description La interfaz muestra "Modo demo" si es demo.
+             * @enum {string}
+             */
+            origin: "provider" | "demo" | "manual";
+            archived: boolean;
+            review: components["schemas"]["ReviewSummaryDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        Object: Record<string, never>;
+        PageMetaDto: {
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        VocabularyListDto: {
+            data: components["schemas"]["VocabularyItemDto"][];
+            meta: components["schemas"]["PageMetaDto"];
+        };
+        ExampleDto: {
+            /** Format: uuid */
+            id: string;
+            sentence: string;
+            translation: string | null;
+            position: number;
+            /** @enum {string} */
+            origin: "provider" | "demo" | "manual";
+        };
+        AttemptSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            answeredAt: string;
+            isCorrect: boolean;
+            /** @enum {string} */
+            grade: "again" | "hard" | "good" | "easy";
+            /** @enum {string} */
+            exerciseType: "multiple_choice" | "cloze" | "meaning_in_context" | "recall";
+        };
+        VocabularyDetailDto: {
+            /** Format: uuid */
+            id: string;
+            term: string;
+            meaning: string;
+            learningLanguage: string;
+            nativeLanguage: string;
+            /** @enum {string|null} */
+            partOfSpeech: "noun" | "verb" | "adjective" | "adverb" | "pronoun" | "preposition" | "conjunction" | "interjection" | "determiner" | "phrase" | "idiom" | "other" | null;
+            /** @enum {string|null} */
+            register: "neutral" | "formal" | "informal" | "colloquial" | "slang" | "technical" | null;
+            senses: components["schemas"]["SenseDto"][];
+            notes: string | null;
+            /** @enum {string} */
+            lookupDirection: "to_native" | "to_learning";
+            /**
+             * @description La interfaz muestra "Modo demo" si es demo.
+             * @enum {string}
+             */
+            origin: "provider" | "demo" | "manual";
+            archived: boolean;
+            review: components["schemas"]["ReviewSummaryDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            examples: components["schemas"]["ExampleDto"][];
+            /** @description Últimos 20 intentos, el más reciente primero. */
+            recentAttempts: components["schemas"]["AttemptSummaryDto"][];
+        };
+        UpdateVocabularyDto: {
+            meaning?: string;
+            notes?: string | null;
+            /** @description Reemplaza todos los sentidos. */
+            senses?: components["schemas"]["SenseInputDto"][];
+            /** @description Reemplaza todos los ejemplos (quedan con origen `manual`). */
+            examples?: components["schemas"]["ExampleInputDto"][];
+            /** @description Archivar pausa los repasos sin borrar la palabra. */
+            archived?: boolean;
         };
     };
     responses: never;
@@ -1012,6 +1214,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LanguageListDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    VocabularyController_list: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                pageSize?: components["schemas"]["Object"];
+                /** @description Busca en el término y en el significado. */
+                q?: string;
+                learningLanguage?: string;
+                nativeLanguage?: string;
+                status?: "new" | "learning" | "reviewing" | "mastered" | "archived";
+                /** @description overdue: vencidas; today: hasta el fin del día en la zona del usuario; week: próximos 7 días. */
+                due?: "overdue" | "today" | "week";
+                sort?: "recent" | "next_review" | "alphabetical";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VocabularyListDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    VocabularyController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVocabularyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VocabularyItemDto"];
+                };
+            };
+            /** @description vocabulary_already_exists (details[0].existingId) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    VocabularyController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VocabularyDetailDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    VocabularyController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    VocabularyController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVocabularyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VocabularyDetailDto"];
                 };
             };
             /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */

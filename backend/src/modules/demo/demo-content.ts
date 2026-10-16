@@ -209,6 +209,8 @@ export async function createDemoAccount(
       displayName,
       isDemo: true,
       demoExpiresAt: expiresAt,
+      // La demo ya trae idiomas y vocabulario: no pasa por el onboarding.
+      onboardingCompletedAt: now,
       preferences: {
         create: { nativeLanguageCode: template.nativeLanguage, learningLanguageCode: template.learningLanguage },
       },

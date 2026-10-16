@@ -2,7 +2,7 @@
 
 Aplicación web en **React + TypeScript + Vite**, responsive y accesible, que consume la API pública `/api/v1`.
 
-> Estado: **esqueleto de la Fase 1**. Una página "Estado del sistema" que consulta `/api/v1/health` y `/api/v1/health/ready` a través del proxy de Vite, con estados de carga, error y degradado, y la etiqueta "Modo demo". Las pantallas del producto llegan en la Fase 3.
+> Estado: **Fase 3**. Landing con ingreso (Google o demo, según `/auth/providers`), onboarding, panel con pendientes y alta manual de palabras, biblioteca con filtros, detalle (editar, archivar, eliminar) y configuración (idiomas, perfil, sesiones, eliminar cuenta). Traductor y práctica figuran como "Próximamente" hasta las Fases 4 y 5. Decisiones en [ADR-0013](../docs/architecture/decisions/ADR-0013-frontend-fase-3.md).
 
 ```bash
 pnpm install

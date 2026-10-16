@@ -1,13 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import { Button } from '../../components/Button';
+import { Alert, Badge, Card, LoadingState } from '../../components/Feedback';
 import { getLiveness, getReadiness, type Readiness } from '../../lib/api/health';
 
-type Tone = 'ok' | 'warn' | 'error' | 'neutral';
-
-interface StatusRow {
-  label: string;
-  value: string;
-  tone: Tone;
-}
+type Tone = 'ok' | 'warn' | 'error' | 'info';
 
 const DATABASE_TEXT: Record<Readiness['checks']['database'], [string, Tone]> = {
   ok: ['Conectada', 'ok'],
@@ -21,26 +17,23 @@ const LANGUAGE_SERVICE_TEXT: Record<Readiness['checks']['languageService'], [str
 };
 
 const PROVIDER_MODE_TEXT: Record<Readiness['checks']['languageProviderMode'], [string, Tone]> = {
-  demo: ['Modo demo', 'neutral'],
+  demo: ['Modo demo', 'info'],
   live: ['Proveedor real', 'ok'],
   unknown: ['Desconocido', 'warn'],
 };
 
-function rowsFor(readiness: Readiness): StatusRow[] {
-  const [database, databaseTone] = DATABASE_TEXT[readiness.checks.database];
-  const [language, languageTone] = LANGUAGE_SERVICE_TEXT[readiness.checks.languageService];
-  const [mode, modeTone] = PROVIDER_MODE_TEXT[readiness.checks.languageProviderMode];
-  return [
-    { label: 'Base de datos', value: database, tone: databaseTone },
-    { label: 'Servicio lingüístico', value: language, tone: languageTone },
-    { label: 'Proveedores de traducción e IA', value: mode, tone: modeTone },
-  ];
+function Row({ label, value, tone }: { label: string; value: string; tone: Tone }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-3">
+      <dt className="font-semibold">{label}</dt>
+      <dd>
+        <Badge tone={tone}>{value}</Badge>
+      </dd>
+    </div>
+  );
 }
 
-/**
- * Página de estado de la Fase 1: consulta /api/v1/health y /api/v1/health/ready
- * a través del proxy de Vite. No simula datos: si la API no responde, lo dice.
- */
+/** Diagnóstico: consulta /api/v1/health y /api/v1/health/ready. No simula datos. */
 export function SystemStatus() {
   const liveness = useQuery({ queryKey: ['health', 'live'], queryFn: getLiveness, retry: false });
   const readiness = useQuery({
@@ -56,61 +49,45 @@ export function SystemStatus() {
   };
 
   return (
-    <section className="card" aria-labelledby="status-title" aria-busy={isLoading}>
-      <h2 id="status-title">Estado del sistema</h2>
-      <p className="muted">
-        Esta página comprueba que la interfaz, la API y sus dependencias están conectadas. Las funciones de la
-        aplicación llegan en las próximas fases.
-      </p>
-
-      <div aria-live="polite">
-        {isLoading && <p>Consultando…</p>}
-
-        {liveness.isError && (
-          <div className="notice notice-error" role="alert">
-            <p>No pudimos conectarnos con la API. ¿Está levantado el backend?</p>
-          </div>
-        )}
-
+    <Card>
+      <p className="text-muted">Comprueba que la interfaz, la API y sus dependencias están conectadas.</p>
+      <div aria-live="polite" aria-busy={isLoading} className="mt-4">
+        {isLoading && <LoadingState label="Consultando…" />}
+        {liveness.isError && <Alert tone="error">No pudimos conectarnos con la API. ¿Está levantado el backend?</Alert>}
         {liveness.isSuccess && (
-          <dl className="status-list">
-            <div className="status-row">
-              <dt>API</dt>
-              <dd>
-                <span className="badge badge-ok">Funcionando</span>
-              </dd>
-            </div>
-            {readiness.isError && (
-              <div className="status-row">
-                <dt>Dependencias</dt>
-                <dd>
-                  <span className="badge badge-error">No se pudieron consultar</span>
-                </dd>
-              </div>
+          <dl>
+            <Row label="API" value="Funcionando" tone="ok" />
+            {readiness.isError && <Row label="Dependencias" value="No se pudieron consultar" tone="error" />}
+            {readiness.isSuccess && (
+              <>
+                <Row label="Base de datos" {...pair(DATABASE_TEXT[readiness.data.checks.database])} />
+                <Row
+                  label="Servicio lingüístico"
+                  {...pair(LANGUAGE_SERVICE_TEXT[readiness.data.checks.languageService])}
+                />
+                <Row
+                  label="Proveedores de traducción e IA"
+                  {...pair(PROVIDER_MODE_TEXT[readiness.data.checks.languageProviderMode])}
+                />
+              </>
             )}
-            {readiness.isSuccess &&
-              rowsFor(readiness.data).map((row) => (
-                <div className="status-row" key={row.label}>
-                  <dt>{row.label}</dt>
-                  <dd>
-                    <span className={`badge badge-${row.tone}`}>{row.value}</span>
-                  </dd>
-                </div>
-              ))}
           </dl>
         )}
       </div>
-
       {!isLoading && (
-        <button
-          type="button"
-          className="button"
+        <Button
+          variant="secondary"
+          className="mt-4"
           onClick={refetchAll}
           disabled={liveness.isFetching || readiness.isFetching}
         >
           Volver a comprobar
-        </button>
+        </Button>
       )}
-    </section>
+    </Card>
   );
+}
+
+function pair([value, tone]: [string, Tone]): { value: string; tone: Tone } {
+  return { value, tone };
 }

@@ -128,6 +128,20 @@ Revisá `.env` contra `.env.example` y [environment-variables.md](../operations/
 
 **Solución:** ya corregido (`"incremental": false` en `backend/tsconfig.build.json`). Si te pasa con otra configuración, borrá `backend/*.tsbuildinfo`. En Docker se veía al **reiniciar** el contenedor `backend` (el primer arranque funcionaba): si tenés una imagen construida antes de la corrección, reconstruila con `docker compose build backend`.
 
+### `vite build` empaqueta React en modo desarrollo (bundle enorme)
+
+**Síntoma:** el build del frontend pesa cientos de kB de más y el sourcemap incluye `react-dom.development.js`.
+
+**Causa:** Vite toma `NODE_ENV` de cualquier `.env` que lea (lo copia a `VITE_USER_NODE_ENV`). Con `envDir: '..'` leía el `.env` de la raíz, que trae `NODE_ENV=development` para el backend.
+
+**Solución:** ya corregido. `vite.config.ts` no usa `envDir`: lee del `.env` de la raíz solo las claves `VITE_*` y las inyecta con `define` ([ADR-0013](../architecture/decisions/ADR-0013-frontend-fase-3.md)). Para comprobarlo: `pnpm exec vite build --sourcemap` y buscar `development` en `dist/assets/*.map`.
+
+### Un tipo generado de la API aparece como `Record<string, never>`
+
+**Causa:** un `@ApiProperty({ nullable: true })` sin `type` en un DTO del backend: Swagger lo exporta como objeto.
+
+**Solución:** agregar `type: String` (o el tipo que corresponda) y `make contracts`. `backend/test/openapi.e2e-spec.ts` falla si queda alguno.
+
 ### Un script con NestJS falla con `Cannot read properties of undefined (reading 'env')`
 
 **Causa:** `tsx` compila con esbuild, que no emite los metadatos de decoradores (`emitDecoratorMetadata`); sin ellos, la inyección de dependencias de Nest recibe `undefined`. Además, con `logger: false`, `NestFactory.create` termina el proceso sin mostrar el error (`abortOnError`).

@@ -9,10 +9,10 @@ export class MeDto {
   @ApiProperty({ example: 'Ana' })
   displayName!: string;
 
-  @ApiProperty({ nullable: true, example: 'ana@example.com', description: 'null en cuentas demo.' })
+  @ApiProperty({ type: String, nullable: true, example: 'ana@example.com', description: 'null en cuentas demo.' })
   email!: string | null;
 
-  @ApiProperty({ nullable: true, example: null })
+  @ApiProperty({ type: String, nullable: true, example: null })
   avatarUrl!: string | null;
 
   @ApiProperty({ example: 'America/Montevideo', description: 'Zona IANA para mostrar fechas.' })

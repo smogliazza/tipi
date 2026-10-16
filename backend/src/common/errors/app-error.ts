@@ -39,6 +39,13 @@ export const Errors = {
     new AppError(HttpStatus.UNAUTHORIZED, 'unauthenticated', 'No pudimos verificar la identidad con Google.'),
   jsonRequired: (): AppError =>
     new AppError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'unsupported_media_type', 'Formato no soportado: enviá JSON.'),
+  vocabularyAlreadyExists: (existingId: string): AppError =>
+    new AppError(
+      HttpStatus.CONFLICT,
+      'vocabulary_already_exists',
+      'Ya guardaste esta palabra para este par de idiomas.',
+      [{ field: 'term', issue: 'already_exists', existingId }],
+    ),
   emailNotVerified: (): AppError =>
     new AppError(HttpStatus.FORBIDDEN, 'email_not_verified', 'Tu email de Google no está verificado.'),
 };

@@ -8,7 +8,7 @@ TIPI es una aplicación web de aprendizaje de vocabulario que conecta la traducc
 traducir → comprender → guardar → practicar → recordar
 ```
 
-> **Estado actual: Fase 2 completa — backend de producto y autenticación.** Login con Google (OAuth + PKCE), sesiones revocables con CSRF, cuentas demo efímeras, usuario y preferencias, errores uniformes y OpenAPI. La interfaz de esas funciones llega en la Fase 3; traducción y práctica, en las Fases 4 y 5. Ver el [plan de implementación](docs/development/implementation-plan.md).
+> **Estado actual: Fase 3 completa — frontend funcional.** Landing, login con Google o demo, onboarding, panel, biblioteca de vocabulario (agregar, buscar, filtrar, editar, archivar, eliminar) y configuración, conectados a la API real, accesibles y adaptados a móviles. Traducción y práctica llegan en las Fases 4 y 5 (en la interfaz figuran como "Próximamente"). Ver el [plan de implementación](docs/development/implementation-plan.md).
 
 ## Arquitectura en 30 segundos
 
@@ -39,7 +39,7 @@ cp .env.example .env
 make up
 make db-migrate DOCKER=1
 make db-seed DOCKER=1
-# http://localhost:5173 → página "Estado del sistema"
+# http://localhost:5173 → landing ("Probar la demo" con DEMO_MODE=true)
 ```
 
 Si algo falla: [docs/development/troubleshooting.md](docs/development/troubleshooting.md).

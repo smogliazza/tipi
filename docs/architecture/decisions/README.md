@@ -18,6 +18,7 @@ Estados posibles: `Propuesto`, `Aceptado`, `Reemplazado por ADR-NNNN`, `Descarta
 | [0010](ADR-0010-herramientas-y-gestores.md) | Gestores de paquetes, versiones y convenciones de herramientas | Aceptado |
 | [0011](ADR-0011-versiones-iniciales.md) | Versiones iniciales de frameworks y herramientas | Aceptado |
 | [0012](ADR-0012-infraestructura-transversal-backend.md) | Infraestructura transversal del backend | Aceptado |
+| [0013](ADR-0013-frontend-fase-3.md) | Implementación del frontend (Fase 3) | Aceptado |
 
 ## Plantilla
 
