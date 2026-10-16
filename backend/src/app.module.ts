@@ -17,6 +17,7 @@ import { HealthModule } from './modules/health/health.module';
 import { LanguagesModule } from './modules/languages/languages.module';
 import { PreferencesModule } from './modules/preferences/preferences.module';
 import { UsersModule } from './modules/users/users.module';
+import { VocabularyModule } from './modules/vocabulary/vocabulary.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 const MINUTE_MS = 60_000;
@@ -56,6 +57,7 @@ const MINUTE_MS = 60_000;
     UsersModule,
     PreferencesModule,
     LanguagesModule,
+    VocabularyModule,
   ],
   providers: [
     // Orden: autenticar → CSRF → rate limit (por usuario si hay sesión).

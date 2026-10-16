@@ -681,6 +681,351 @@
           "languages"
         ]
       }
+    },
+    "/api/v1/vocabulary": {
+      "post": {
+        "operationId": "VocabularyController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVocabularyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyItemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "vocabulary_already_exists (details[0].existingId)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Guarda una palabra y agenda su primera práctica (+5 min con la escalera por defecto)",
+        "tags": [
+          "vocabulary"
+        ]
+      },
+      "get": {
+        "operationId": "VocabularyController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Busca en el término y en el significado.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "learningLanguage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string"
+            }
+          },
+          {
+            "name": "nativeLanguage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "es",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "learning",
+                "reviewing",
+                "mastered",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "description": "overdue: vencidas; today: hasta el fin del día en la zona del usuario; week: próximos 7 días.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "overdue",
+                "today",
+                "week"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "recent",
+              "type": "string",
+              "enum": [
+                "recent",
+                "next_review",
+                "alphabetical"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyListDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Biblioteca paginada con búsqueda, filtros y orden",
+        "tags": [
+          "vocabulary"
+        ]
+      }
+    },
+    "/api/v1/vocabulary/{id}": {
+      "get": {
+        "operationId": "VocabularyController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyDetailDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Detalle con ejemplos, estado de repaso y últimos 20 intentos",
+        "tags": [
+          "vocabulary"
+        ]
+      },
+      "patch": {
+        "operationId": "VocabularyController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVocabularyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyDetailDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edita significado, notas, sentidos, ejemplos o archiva",
+        "tags": [
+          "vocabulary"
+        ]
+      },
+      "delete": {
+        "operationId": "VocabularyController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Borrado definitivo (con ejemplos, ejercicios, estado e intentos)",
+        "tags": [
+          "vocabulary"
+        ]
+      }
     }
   },
   "info": {
@@ -1228,6 +1573,643 @@
         "required": [
           "data"
         ]
+      },
+      "SenseInputDto": {
+        "type": "object",
+        "properties": {
+          "meaning": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "corteza (de un árbol)"
+          },
+          "partOfSpeech": {
+            "type": "string",
+            "enum": [
+              "noun",
+              "verb",
+              "adjective",
+              "adverb",
+              "pronoun",
+              "preposition",
+              "conjunction",
+              "interjection",
+              "determiner",
+              "phrase",
+              "idiom",
+              "other"
+            ]
+          },
+          "register": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "formal",
+              "informal",
+              "colloquial",
+              "slang",
+              "technical"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "meaning"
+        ]
+      },
+      "ExampleInputDto": {
+        "type": "object",
+        "properties": {
+          "sentence": {
+            "type": "string",
+            "maxLength": 400,
+            "example": "Dogs bark at night."
+          },
+          "translation": {
+            "type": "object",
+            "maxLength": 400,
+            "nullable": true,
+            "example": "Los perros ladran de noche."
+          }
+        },
+        "required": [
+          "sentence"
+        ]
+      },
+      "CreateVocabularyDto": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "bark",
+            "description": "En el idioma que se aprende."
+          },
+          "meaning": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "ladrar",
+            "description": "Traducción principal, en el idioma nativo."
+          },
+          "learningLanguage": {
+            "type": "string",
+            "example": "en"
+          },
+          "nativeLanguage": {
+            "type": "string",
+            "example": "es"
+          },
+          "lookupDirection": {
+            "type": "string",
+            "enum": [
+              "to_native",
+              "to_learning"
+            ],
+            "example": "to_native"
+          },
+          "partOfSpeech": {
+            "type": "string",
+            "enum": [
+              "noun",
+              "verb",
+              "adjective",
+              "adverb",
+              "pronoun",
+              "preposition",
+              "conjunction",
+              "interjection",
+              "determiner",
+              "phrase",
+              "idiom",
+              "other"
+            ],
+            "nullable": true
+          },
+          "register": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "formal",
+              "informal",
+              "colloquial",
+              "slang",
+              "technical"
+            ],
+            "nullable": true
+          },
+          "senses": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SenseInputDto"
+            }
+          },
+          "examples": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExampleInputDto"
+            }
+          },
+          "notes": {
+            "type": "object",
+            "maxLength": 1000,
+            "nullable": true,
+            "example": "Lo escuché en un podcast"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "manual"
+            ],
+            "description": "Procedencia. Hasta la Fase 4 solo `manual`: `provider` y `demo` los asignará el backend a partir de una traducción real, nunca el cliente."
+          }
+        },
+        "required": [
+          "term",
+          "meaning",
+          "learningLanguage",
+          "nativeLanguage",
+          "lookupDirection",
+          "origin"
+        ]
+      },
+      "SenseDto": {
+        "type": "object",
+        "properties": {
+          "meaning": {
+            "type": "string"
+          },
+          "partOfSpeech": {
+            "type": "string",
+            "enum": [
+              "noun",
+              "verb",
+              "adjective",
+              "adverb",
+              "pronoun",
+              "preposition",
+              "conjunction",
+              "interjection",
+              "determiner",
+              "phrase",
+              "idiom",
+              "other"
+            ]
+          },
+          "register": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "formal",
+              "informal",
+              "colloquial",
+              "slang",
+              "technical"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "meaning"
+        ]
+      },
+      "ReviewSummaryDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "learning",
+              "reviewing",
+              "mastered"
+            ]
+          },
+          "step": {
+            "type": "number"
+          },
+          "nextReviewAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastReviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reviewCount": {
+            "type": "number"
+          },
+          "correctCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "step",
+          "nextReviewAt",
+          "lastReviewedAt",
+          "reviewCount",
+          "correctCount"
+        ]
+      },
+      "VocabularyItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term": {
+            "type": "string"
+          },
+          "meaning": {
+            "type": "string"
+          },
+          "learningLanguage": {
+            "type": "string"
+          },
+          "nativeLanguage": {
+            "type": "string"
+          },
+          "partOfSpeech": {
+            "type": "string",
+            "enum": [
+              "noun",
+              "verb",
+              "adjective",
+              "adverb",
+              "pronoun",
+              "preposition",
+              "conjunction",
+              "interjection",
+              "determiner",
+              "phrase",
+              "idiom",
+              "other"
+            ],
+            "nullable": true
+          },
+          "register": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "formal",
+              "informal",
+              "colloquial",
+              "slang",
+              "technical"
+            ],
+            "nullable": true
+          },
+          "senses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SenseDto"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "lookupDirection": {
+            "type": "string",
+            "enum": [
+              "to_native",
+              "to_learning"
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "provider",
+              "demo",
+              "manual"
+            ],
+            "description": "La interfaz muestra \"Modo demo\" si es demo."
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "review": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSummaryDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "term",
+          "meaning",
+          "learningLanguage",
+          "nativeLanguage",
+          "partOfSpeech",
+          "register",
+          "senses",
+          "notes",
+          "lookupDirection",
+          "origin",
+          "archived",
+          "review",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "Object": {
+        "type": "object",
+        "properties": {}
+      },
+      "PageMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "VocabularyListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VocabularyItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ExampleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "translation": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "number"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "provider",
+              "demo",
+              "manual"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sentence",
+          "translation",
+          "position",
+          "origin"
+        ]
+      },
+      "AttemptSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ]
+          },
+          "exerciseType": {
+            "type": "string",
+            "enum": [
+              "multiple_choice",
+              "cloze",
+              "meaning_in_context",
+              "recall"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "answeredAt",
+          "isCorrect",
+          "grade",
+          "exerciseType"
+        ]
+      },
+      "VocabularyDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term": {
+            "type": "string"
+          },
+          "meaning": {
+            "type": "string"
+          },
+          "learningLanguage": {
+            "type": "string"
+          },
+          "nativeLanguage": {
+            "type": "string"
+          },
+          "partOfSpeech": {
+            "type": "string",
+            "enum": [
+              "noun",
+              "verb",
+              "adjective",
+              "adverb",
+              "pronoun",
+              "preposition",
+              "conjunction",
+              "interjection",
+              "determiner",
+              "phrase",
+              "idiom",
+              "other"
+            ],
+            "nullable": true
+          },
+          "register": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "formal",
+              "informal",
+              "colloquial",
+              "slang",
+              "technical"
+            ],
+            "nullable": true
+          },
+          "senses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SenseDto"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "lookupDirection": {
+            "type": "string",
+            "enum": [
+              "to_native",
+              "to_learning"
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "provider",
+              "demo",
+              "manual"
+            ],
+            "description": "La interfaz muestra \"Modo demo\" si es demo."
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "review": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSummaryDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExampleDto"
+            }
+          },
+          "recentAttempts": {
+            "description": "Últimos 20 intentos, el más reciente primero.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttemptSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "term",
+          "meaning",
+          "learningLanguage",
+          "nativeLanguage",
+          "partOfSpeech",
+          "register",
+          "senses",
+          "notes",
+          "lookupDirection",
+          "origin",
+          "archived",
+          "review",
+          "createdAt",
+          "updatedAt",
+          "examples",
+          "recentAttempts"
+        ]
+      },
+      "UpdateVocabularyDto": {
+        "type": "object",
+        "properties": {
+          "meaning": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "notes": {
+            "type": "object",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "senses": {
+            "maxItems": 8,
+            "description": "Reemplaza todos los sentidos.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SenseInputDto"
+            }
+          },
+          "examples": {
+            "maxItems": 10,
+            "description": "Reemplaza todos los ejemplos (quedan con origen `manual`).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExampleInputDto"
+            }
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "Archivar pausa los repasos sin borrar la palabra."
+          }
+        }
       }
     }
   }

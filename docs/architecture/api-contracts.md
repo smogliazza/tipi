@@ -1,6 +1,6 @@
 # Contrato de la API pública `/api/v1`
 
-> Estado: salud, autenticación, usuario, preferencias e idiomas **implementados** (Fases 1–2); el resto, diseño aprobado. La fuente de verdad es el OpenAPI generado por NestJS: [`openapi.json`](openapi.json) (regenerado con `make contracts`; un test falla si queda desactualizado) y `/api/docs` cuando `OPENAPI_ENABLED`. Este documento explica convenciones y decisiones; si difiere del OpenAPI, manda el OpenAPI y este documento se corrige.
+> Estado: salud, autenticación, usuario, preferencias, idiomas y vocabulario **implementados** (Fases 1–3); el resto, diseño aprobado. La fuente de verdad es el OpenAPI generado por NestJS: [`openapi.json`](openapi.json) (regenerado con `make contracts`; un test falla si queda desactualizado) y `/api/docs` cuando `OPENAPI_ENABLED`. Este documento explica convenciones y decisiones; si difiere del OpenAPI, manda el OpenAPI y este documento se corrige.
 
 ## Convenciones
 
@@ -194,10 +194,10 @@ Respuesta `200`:
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| POST | `/vocabulary` | Guardar. Cuerpo: `term`, `meaning`, `learningLanguage`, `nativeLanguage`, `lookupDirection`, `partOfSpeech?`, `register?`, `senses?`, `examples?` (≤ 3), `notes?`, `origin` (`provider`/`demo`/`manual`). `201` con el elemento y su `review` (`nextReviewAt` = +5 min). `409 vocabulary_already_exists` si está duplicada. |
-| GET | `/vocabulary` | Lista paginada. Filtros: `q`, `learningLanguage`, `nativeLanguage`, `status` (`new`/`learning`/`reviewing`/`mastered`/`archived`), `due` (`overdue`/`today`/`week`), `sort` (`recent`/`next_review`/`alphabetical`). |
+| POST | `/vocabulary` | Guardar. Cuerpo: `term`, `meaning`, `learningLanguage`, `nativeLanguage`, `lookupDirection`, `partOfSpeech?`, `register?`, `senses?` (≤ 8), `examples?` (≤ 3), `notes?`, `origin`. `201` con el elemento y su `review` (`status: new`, `nextReviewAt` = +5 min con la escalera por defecto). `409 vocabulary_already_exists` si está duplicada (`details[0].existingId`). **Fase 3:** solo `origin: "manual"`; `provider` y `demo` los asignará el backend en la Fase 4 a partir de una traducción real. |
+| GET | `/vocabulary` | Lista paginada (`{ data, meta: { page, pageSize, total } }`, `pageSize` ≤ 100). Búsqueda `q` en término y significado (sin distinguir mayúsculas; `%` y `_` se buscan literalmente). Filtros: `q`, `learningLanguage`, `nativeLanguage`, `status` (`new`/`learning`/`reviewing`/`mastered`/`archived`), `due` (`overdue` = vencidas; `today` = hasta el fin del día en la zona del usuario; `week` = próximos 7 días; nunca incluye archivadas), `sort` (`recent`/`next_review`/`alphabetical`). |
 | GET | `/vocabulary/{id}` | Detalle con ejemplos, estado de repaso y últimos 20 intentos. |
-| PATCH | `/vocabulary/{id}` | Editar `meaning`, `notes`, `senses`, `examples`, `archived` (true/false). |
+| PATCH | `/vocabulary/{id}` | Editar `meaning`, `notes`, `senses`, `examples` (reemplazan la lista; ≤ 10, quedan como `manual`), `archived` (true/false; archivar suspende los repasos). El término y los idiomas no se editan. |
 | DELETE | `/vocabulary/{id}` | Borrado definitivo. `204`. |
 
 > Para los datos guardados con `origin = provider`, el backend **no confía** en el contenido enviado por el cliente para metadatos de proveedor: toma `provider` y `model` de la caché de traducción si existe; si no, los deja nulos. El cliente no puede marcar algo como generado por un proveedor que no lo generó.
