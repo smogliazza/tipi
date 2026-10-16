@@ -8,7 +8,7 @@
 | 0 | Inspección, documentación, decisiones, estructura | ✅ Completa |
 | 1 | Infraestructura y base de datos | ✅ Completa (2026-10-15) |
 | 2 | Backend de producto y autenticación | ✅ Completa (2026-10-16) |
-| 3 | Frontend funcional | Pendiente |
+| 3 | Frontend funcional | ✅ Completa (2026-10-16) |
 | 4 | Traducción y generación lingüística | Pendiente |
 | 5 | Vocabulario, práctica y repetición espaciada | Pendiente |
 | 6 | Integración y calidad | Pendiente |

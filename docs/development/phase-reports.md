@@ -195,3 +195,62 @@ Acceso cruzado probado: revocar la sesión de otro usuario (404 y la sesión sig
 ### Próximos pasos (Fase 3, a confirmar)
 
 Landing, login (botones según `/auth/providers`), onboarding, panel, preferencias y biblioteca conectados a la API real, con Tailwind sobre los tokens y estados completos. Al inicio se adelantan los endpoints `/vocabulary` que necesita la biblioteca, como indica el plan.
+
+---
+
+## Fase 3 — Frontend funcional (2026-10-16)
+
+### Entregables
+
+- **Backend (adelantado de la Fase 5):** `POST/GET/PATCH/DELETE /vocabulary`.
+  - Al guardar se crea el estado de repaso inicial (`new`, +5 min). Un duplicado devuelve 409 con el id de la palabra existente.
+  - Búsqueda en término y significado, con `%` y `_` tratados literalmente. Filtros por estado, idioma y próxima práctica (`today` calculado en la zona horaria del usuario).
+  - Orden, paginación, edición (significado, nota, sentidos, ejemplos), archivado que suspende los repasos y borrado en cascada.
+  - Hasta la Fase 4 solo se acepta `origin: manual`.
+- **Frontend** (React Router 8, TanStack Query, React Hook Form + Zod, Tailwind 4 sobre los tokens, Radix Dialog; [ADR-0013](../architecture/decisions/ADR-0013-frontend-fase-3.md)):
+  - **Landing:** botones de ingreso según `/auth/providers` (sin botón falso si Google no está configurado), mensajes para cada `authError` y "Probar la demo".
+  - **Onboarding de dos pasos:** idiomas, y explicación del repaso con la zona horaria detectada.
+  - **Panel:** pendientes reales, alta manual de palabras con manejo de duplicados y palabras recientes. Traductor y práctica figuran como **"Próximamente"**.
+  - **Biblioteca:** búsqueda con espera, filtros y orden sincronizados con la URL, y paginación.
+  - **Detalle:** ejemplos y repaso en la zona del usuario, editar, archivar o reactivar, y eliminar con diálogo de confirmación.
+  - **Configuración:** idiomas, nivel, tamaño de sesión y rachas; perfil y zona horaria; notificaciones como "Próximamente"; sesiones abiertas y cerrar sesión en todos los dispositivos; privacidad; eliminar la cuenta escribiendo ELIMINAR.
+  - En toda la app: etiqueta y aviso de **Modo demo**, aviso de **sin conexión**, avisos accesibles y página 404.
+- **Documentación:** ADR-0013, `api-contracts.md` (vocabulario), `testing.md`, `troubleshooting.md`, `user-flows.md` (demo sin onboarding), `seed-data.md`, READMEs y `frontend/AGENTS.md` (estructura y convenciones).
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado |
+|---------|-----------|
+| `make lint` / `make typecheck` | ✅ sin problemas en los tres componentes |
+| `make test-backend` | ✅ **81 tests** |
+| `make test-backend-e2e` | ✅ **201 tests** (26 nuevos de vocabulario, incluido acceso cruzado) |
+| `make test-language` | ✅ 62 tests (sin cambios) |
+| `make test-frontend` | ✅ **43 tests** (9 archivos), con auditoría axe en cada pantalla |
+| `pnpm build` (frontend) | ✅ chunk principal de 313 kB (99 kB gzip), sin avisos; sin builds de desarrollo en el bundle |
+| `docker compose build` + `up` | ✅ los cuatro servicios `healthy` |
+| Recorrido en Chromium (Playwright, 390 px, tema claro y oscuro) | ✅ landing → demo **solo con teclado** → panel → validación y alta de una palabra → biblioteca con búsqueda → detalle → archivar → diálogo de borrado (cerrado con Escape) → configuración |
+| axe-core en ese recorrido (contraste incluido) | ✅ **0 violaciones** en las 6 pantallas, en ambos temas |
+| Orden de foco | "Saltar al contenido" → "Probar la demo"; al navegar, el foco pasa al título de la página |
+| Desborde horizontal a 390 px | ninguno |
+| Errores de consola | solo el 401 esperado de `/me` en la landing sin sesión |
+
+### Problemas encontrados y corregidos
+
+1. **El build de producción empaquetaba React en modo desarrollo** (742 kB): Vite tomaba `NODE_ENV=development` del `.env` de la raíz. Se corrigió la carga de variables y se dividió la app por rutas: el chunk principal bajó a 313 kB.
+2. **Tipos de la API rotos:** las propiedades `string | null` sin `type` se exportaban al OpenAPI como objetos. Se corrigieron los DTOs y un test nuevo lo impide.
+3. **Búsqueda:** Prisma no escapa `%` ni `_` en `contains`, así que buscar `%` devolvía toda la biblioteca. Se escapan.
+4. **La demo pasaba por el onboarding:** ahora nace con el onboarding completado y toma la zona horaria del navegador.
+5. **Avisos apilados que tapaban controles en móvil:** se muestra solo el último y se puede cerrar.
+6. **Al editar una palabra se volvía a pedir su detalle sin necesidad:** ahora se invalidan solo las listas.
+
+### Limitaciones
+
+- **La revisión con un lector de pantalla real (NVDA, VoiceOver) no se hizo:** el entorno del agente no tiene uno. Se cubrió lo verificable automáticamente: roles y nombres accesibles (las consultas de los tests son por rol y etiqueta), axe con contraste en navegador real, orden de foco, diálogo con Escape y foco atrapado (Radix) y avisos con `aria-live`. Conviene una pasada manual con VoiceOver o NVDA.
+- El login real con Google sigue sin probarse por falta de credenciales (ver Fase 2). La pantalla de ingreso lo ofrece solo si el backend lo informa configurado.
+- Traductor y sesiones de práctica figuran como "Próximamente" (Fases 4 y 5); hasta entonces las palabras se agregan a mano.
+- El script de Playwright de verificación no se versionó; el E2E formal llega en la Fase 6.
+- El panel todavía no muestra palabras por estado ni días activos (flujo E): necesita `/reviews/summary` (Fase 5).
+
+### Próximos pasos (Fase 4, a confirmar)
+
+Evaluación documentada de proveedores de traducción y LLM (calidad, coste, latencia, licencias) y ADR del proveedor inicial. Además, en el servicio Python: adaptadores (`demo` sobre el diccionario y `openai_compatible`), pipelines con validación Pydantic, regeneración acotada, prompts versionados y JSON Schema exportado. En NestJS: cliente interno con Ajv, caché de traducciones, `provider_usage_logs` y `POST /translations`. Con eso, el traductor del panel reemplaza el "Próximamente".
