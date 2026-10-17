@@ -46,6 +46,28 @@ export const Errors = {
       'Ya guardaste esta palabra para este par de idiomas.',
       [{ field: 'term', issue: 'already_exists', existingId }],
     ),
+  practiceSessionNotActive: (): AppError =>
+    new AppError(HttpStatus.CONFLICT, 'practice_session_not_active', 'Esta sesión de práctica ya terminó.'),
+  sessionItemAlreadyAnswered: (): AppError =>
+    new AppError(HttpStatus.CONFLICT, 'session_item_already_answered', 'Ya respondiste este ejercicio.'),
+  idempotencyKeyReused: (): AppError =>
+    new AppError(
+      HttpStatus.CONFLICT,
+      'idempotency_key_reused',
+      'Esa clave de reintento ya se usó para otra respuesta.',
+    ),
+  gradeAdjustmentNotAllowed: (): AppError =>
+    new AppError(
+      HttpStatus.CONFLICT,
+      'grade_adjustment_not_allowed',
+      'Ya no se puede cambiar la calificación de esta respuesta.',
+    ),
+  practiceSessionConflict: (): AppError =>
+    new AppError(
+      HttpStatus.CONFLICT,
+      'practice_session_conflict',
+      'Se está creando otra sesión de práctica. Probá de nuevo.',
+    ),
   emailNotVerified: (): AppError =>
     new AppError(HttpStatus.FORBIDDEN, 'email_not_verified', 'Tu email de Google no está verificado.'),
 };

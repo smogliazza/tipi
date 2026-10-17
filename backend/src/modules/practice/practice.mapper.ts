@@ -1,0 +1,128 @@
+import type { Prisma } from '../../generated/prisma/client';
+import type { ReviewGrade } from '../../generated/prisma/enums';
+import {
+  expectedAnswer,
+  type ExerciseContent,
+  type ExercisePrompt,
+  type RecallSolution,
+} from './domain/exercise-content';
+import type { AttemptResultDto, ExercisePromptDto, PracticeSessionDto, SessionItemDto } from './dto/practice.dto';
+
+export const sessionInclude = {
+  items: {
+    orderBy: { position: 'asc' },
+    include: {
+      exercise: true,
+      vocabularyItem: { select: { id: true, term: true, learningLanguageCode: true, nativeLanguageCode: true } },
+      reviewAttempt: true,
+    },
+  },
+} satisfies Prisma.PracticeSessionInclude;
+
+export type SessionRow = Prisma.PracticeSessionGetPayload<{ include: typeof sessionInclude }>;
+type ExerciseRow = SessionRow['items'][number]['exercise'];
+type AttemptRow = NonNullable<SessionRow['items'][number]['reviewAttempt']>;
+
+export function content(exercise: ExerciseRow): Pick<ExerciseContent, 'type' | 'prompt' | 'solution'> {
+  return {
+    type: exercise.type,
+    prompt: exercise.prompt as unknown as ExercisePrompt,
+    solution: exercise.solution as unknown as ExerciseContent['solution'],
+  };
+}
+
+/** Enunciado sin solución: se copian solo los campos conocidos. */
+function promptDto(prompt: ExercisePrompt): ExercisePromptDto {
+  const raw = prompt as unknown as Record<string, unknown>;
+  const out: ExercisePromptDto = { instruction: typeof raw.instruction === 'string' ? raw.instruction : '' };
+  if (typeof raw.context === 'string') out.context = raw.context;
+  if (typeof raw.hint === 'string') out.hint = raw.hint;
+  if (typeof raw.term === 'string') out.term = raw.term;
+  if (Array.isArray(raw.options)) {
+    out.options = (raw.options as Array<{ id: unknown; text: unknown }>).map((option) => ({
+      id: String(option.id),
+      text: String(option.text),
+    }));
+  }
+  return out;
+}
+
+export function feedbackFor(isCorrect: boolean, grade: ReviewGrade, expected: string, typoOf?: string): string {
+  if (typoOf) return `¡Bien! Ojo con la ortografía: «${typoOf}».`;
+  if (isCorrect) return '¡Bien!';
+  return grade === 'again' && expected ? `Casi. Era «${expected}».` : 'Casi.';
+}
+
+export function toItemDto(item: SessionRow['items'][number]): SessionItemDto {
+  const exercise = item.exercise;
+  const attempt = item.reviewAttempt;
+  const parts = content(exercise);
+  return {
+    id: item.id,
+    position: item.position,
+    type: exercise.type,
+    origin: exercise.origin,
+    isExtraPractice: !item.affectsSchedule,
+    vocabulary: {
+      id: item.vocabularyItem.id,
+      term: item.vocabularyItem.term,
+      learningLanguage: item.vocabularyItem.learningLanguageCode,
+      nativeLanguage: item.vocabularyItem.nativeLanguageCode,
+    },
+    prompt: promptDto(parts.prompt),
+    // Recuerdo: la persona ve el significado y se autoevalúa (docs/domain/practice-and-exercises.md).
+    reveal: exercise.type === 'recall' ? (parts.solution as RecallSolution).expectedMeaning : null,
+    answered: item.answeredAt !== null,
+    result: attempt
+      ? {
+          attemptId: attempt.id,
+          isCorrect: attempt.isCorrect,
+          userAnswer: attempt.userAnswer,
+          expected: expectedAnswer(parts),
+          explanation: exercise.explanation,
+          grade: attempt.grade,
+          nextReviewAt: attempt.nextReviewAtAfter?.toISOString() ?? null,
+        }
+      : null,
+  };
+}
+
+export function toSessionDto(session: SessionRow): PracticeSessionDto {
+  return {
+    id: session.id,
+    status: session.status,
+    plannedCount: session.plannedCount,
+    answeredCount: session.answeredCount,
+    correctCount: session.correctCount,
+    startedAt: session.startedAt.toISOString(),
+    completedAt: session.completedAt?.toISOString() ?? null,
+    items: session.items.map(toItemDto),
+  };
+}
+
+export function toAttemptResult(
+  attempt: Pick<AttemptRow, 'id' | 'isCorrect' | 'grade' | 'affectsSchedule' | 'nextReviewAtAfter'>,
+  exercise: ExerciseRow | null,
+  session: { answeredCount: number; plannedCount: number; correctCount: number; status: string } | null,
+  typoOf?: string,
+): AttemptResultDto {
+  const expected = exercise ? expectedAnswer(content(exercise)) : '';
+  return {
+    attemptId: attempt.id,
+    isCorrect: attempt.isCorrect,
+    expected,
+    explanation: exercise?.explanation ?? '',
+    feedback: feedbackFor(attempt.isCorrect, attempt.grade, expected, typoOf),
+    grade: attempt.grade,
+    nextReviewAt: attempt.nextReviewAtAfter?.toISOString() ?? null,
+    canAdjustGrade: attempt.isCorrect && attempt.affectsSchedule,
+    session: session
+      ? {
+          answered: session.answeredCount,
+          planned: session.plannedCount,
+          correct: session.correctCount,
+          completed: session.status === 'completed',
+        }
+      : null,
+  };
+}
