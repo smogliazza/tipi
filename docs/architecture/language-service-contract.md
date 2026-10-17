@@ -1,12 +1,13 @@
 # Contrato interno NestJS ↔ servicio lingüístico
 
-> Estado: diseño aprobado (Fase 0); implementación en la Fase 4. Fuente de verdad desde entonces: modelos Pydantic en `services/language-ai/app/schemas/`, exportados como JSON Schema en `services/language-ai/contracts/` ([ADR-0004](decisions/ADR-0004-contratos-entre-componentes.md)).
+> Estado: **implementado en la Fase 4** (traducción, escenarios y ejercicios). Fuente de verdad: modelos Pydantic en `services/language-ai/app/schemas/`, exportados como JSON Schema en `services/language-ai/contracts/*.schema.json` con `make contracts` ([ADR-0004](decisions/ADR-0004-contratos-entre-componentes.md)). El backend usa una copia en `backend/src/integrations/language-service/contracts/` (un test verifica que sean idénticas) y valida **toda** respuesta con Ajv. Fixtures válidas e inválidas en `services/language-ai/contracts/fixtures/`.
 
 ## Reglas generales
 
 - Base: `http://language-ai:8000/internal/v1` (red interna). **Nunca** expuesto a Internet.
 - Autenticación: cabecera `X-Internal-Token: <INTERNAL_SERVICE_TOKEN>`, comparada en tiempo constante. Sin token válido → `401`.
 - Cabecera `X-Request-Id` propagada desde NestJS.
+- Cabecera opcional `X-Deadline-Ms` (100–120 000): tiempo que le queda a NestJS. El servicio no empieza una llamada al proveedor con menos de 1 s disponible y acorta el timeout de cada llamada a lo que queda (menos 300 ms de margen); sin la cabecera, usa `LLM_TIMEOUT_S` por llamada.
 - JSON en `snake_case` (convención Python). NestJS mapea a `camelCase` en la API pública.
 - **Payload mínimo**: ni IDs de usuario, ni emails, ni nombres. Solo el texto lingüístico y parámetros pedagógicos.
 - Tamaño máximo del cuerpo: 16 KB. Textos de entrada: término ≤ 200 caracteres; notas no se envían.
@@ -33,23 +34,28 @@
 }
 ```
 
-- `mode`: `live` (proveedor real) o `demo` (diccionario demo). En `demo`, `provider = "demo"` y tokens/coste nulos.
+- `mode`: `live` (proveedor real) o `demo` (diccionario demo). En `demo`, `provider = "demo"`, `model` y `prompt_version` nulos, `attempts = 1` y tokens/coste nulos.
+- `attempts`: llamadas al proveedor dentro de esta petición (1 + regeneraciones). `input_tokens`/`output_tokens` suman todos los intentos.
 - `usage.estimated_cost_usd` se calcula con una tabla de precios **configurada** (`LLM_PRICE_INPUT_PER_MTOK`, `LLM_PRICE_OUTPUT_PER_MTOK`); si no se configuró, es `null`. Nunca se asume que un modelo es gratuito.
 
 ## Errores tipados
 
 ```json
-{ "error": { "code": "provider_timeout", "message": "The provider did not respond in time.", "retryable": true } }
+{ "error": { "code": "provider_timeout", "message": "The provider did not respond in time.", "retryable": true, "suggestions": null } }
 ```
+
+`suggestions` siempre está presente: es una lista de términos disponibles solo en `demo_term_not_available` (para la dirección consultada) y `null` en el resto. `message` es técnico, en inglés y nunca incluye texto del usuario ni respuestas del proveedor.
 
 | HTTP | `code` | `retryable` | NestJS lo traduce a |
 |------|--------|-------------|---------------------|
 | 400 | `invalid_request` | no | `500 internal_error` (es un error de NestJS) |
+| 404 | `not_found` | no | `500 internal_error` |
+| 413 | `invalid_request` (cuerpo > 16 KB) | no | `500 internal_error` |
 | 401 | `unauthorized` | no | `503 language_service_unavailable` + alerta en logs |
-| 422 | `demo_term_not_available` | no | `422 demo_term_not_available` |
+| 422 | `demo_term_not_available` | no | `422 demo_term_not_available` (con `details[0].suggestions`) |
 | 422 | `generation_failed_validation` | no | `502 language_service_invalid_output` (o respaldo, según el caso) |
 | 429 | `provider_rate_limited` | sí | `429 rate_limited` / respaldo |
-| 502 | `provider_error` | sí | `503 language_service_unavailable` / respaldo |
+| 502 | `provider_error` | sí (no, si el proveedor respondió 4xx: clave o modelo inválidos) | `503 language_service_unavailable` / respaldo |
 | 504 | `provider_timeout` | sí | `504 language_service_timeout` / respaldo |
 
 ## Timeouts, reintentos e idempotencia
@@ -64,6 +70,10 @@
 
 Todas las operaciones son **sin efectos** del lado de Python (no guardan nada), así que reintentar es seguro. NestJS no reintenta si ya superó la mitad del timeout total.
 
+Errores propios de NestJS (no vienen de Python): `client_timeout` (venció su plazo → `504 language_service_timeout`), `network_error` (conexión rechazada → `503`) e `invalid_output` (JSON roto o respuesta que no cumple el JSON Schema, aunque llegue con 200 → `502 language_service_invalid_output`). Python **no** reintenta errores del proveedor (timeout, 429, 5xx): solo regenera salidas inválidas; los reintentos los decide NestJS, que conoce su presupuesto.
+
+Cada llamada (cada intento de NestJS) se registra en `provider_usage_logs` con `usage` (o el código de error), sin texto del usuario.
+
 ## Endpoints
 
 ### `GET /health`
@@ -71,10 +81,10 @@ Todas las operaciones son **sin efectos** del lado de Python (no guardan nada), 
 Sin autenticación (no expone datos sensibles). Implementado en la Fase 1.
 
 ```json
-{ "status": "ok", "mode": "demo", "translation_provider": "demo", "content_provider": "demo", "version": "0.1.0" }
+{ "status": "ok", "mode": "demo", "translation_provider": "demo", "content_provider": "demo", "translation_adapter": "demo", "version": "0.1.0" }
 ```
 
-`mode` es `demo` si alguno de los proveedores configurados es el demo; `live` si ninguno lo es.
+`mode` es `demo` si alguno de los proveedores configurados es el demo; `live` si ninguno lo es. `translation_adapter` (Fase 4) es el valor que tendrá `usage.provider` en las traducciones (`demo` u `openai_compatible`): NestJS lo usa como parte de la clave de su caché sin tener que llamar al proveedor (lo consulta como mucho cada 30 s).
 
 ### `GET /internal/v1/ping`
 
@@ -122,7 +132,11 @@ Petición:
 }
 ```
 
-Validaciones: `primary_translation` no vacía; ≤ `max_senses` sentidos sin repetir el principal; ≤ `max_examples` ejemplos, todos en `examples_language` y con traducción; cada ejemplo contiene el término (o su traducción, según la dirección).
+Límites de la petición: `text` 1–200 caracteres (no solo espacios), `max_senses` 0–8 (4 por defecto), `max_examples` 0–3, idiomas distintos, `examples_language` igual a uno de los dos.
+
+Validaciones de la salida (además del esquema): `primary_translation` no vacía y distinta del texto de entrada; ≤ `max_senses` sentidos sin repetir el principal ni entre sí; ≤ `max_examples` ejemplos con traducción distinta de la frase y sin duplicados; cada ejemplo contiene el término (si `examples_language` es el de origen) o la traducción principal (si es el de destino), admitiendo flexiones regulares. **Limitación:** no se detecta automáticamente el idioma de cada campo; se revisa en las evaluaciones manuales.
+
+Proveedor `demo`: solo `en ↔ es`. En `es → en` busca por la traducción principal del diccionario, no devuelve sentidos (están en español) y prioriza los ejemplos del sentido buscado.
 
 ### `POST /internal/v1/scenarios`
 
@@ -145,6 +159,10 @@ Petición:
 ```
 
 `data` (`scenario-v1`): `{ "scenarios": [ { "situation_type", "level", "title", "text", "translation", "target_span": {"start","end"}, "communicative_goal" } ] }`.
+
+Límites: `count` 1–5, `max_text_chars` 80–600, `situation_types` 1–8 sin repetir. Al LLM se le pide `target_form` (la forma exacta del término en el texto) y **el servicio calcula `target_span`**: los modelos no cuentan caracteres con fiabilidad. Validaciones: exactamente `count` escenarios, `situation_type` entre los pedidos, texto ≤ `max_text_chars`, `target_span` dentro del texto y cubriendo una forma del término, traducción distinta del texto.
+
+Proveedor `demo`: arma los escenarios a partir de los **ejemplos revisados** del diccionario (no genera texto) y puede devolver menos de `count`.
 
 ### `POST /internal/v1/exercises`
 
@@ -196,6 +214,10 @@ Petición (lote, hasta 10 palabras):
 
 Un lote puede devolver ejercicios para algunas palabras y `errors` tipados para otras; NestJS usa respaldo solo donde falte.
 
+Regeneración **por ítem**: si algunos ítems no validan, la siguiente llamada pide solo esos, con la lista de problemas. Al agotar los intentos, los ítems inválidos quedan con `generation_failed_validation`; si el proveedor falla en una regeneración, los ítems pendientes quedan con ese código y se devuelven los válidos. Si falla la **primera** llamada, se responde el error.
+
+Validaciones por ejercicio: un ejercicio por cada tipo pedido; opciones con `id` y textos únicos y `correct_option_id` presente; el contexto contiene el término; en `cloze`, exactamente un hueco `____`, el término no aparece fuera del hueco y alguna respuesta aceptada es una forma del término; en `recall`, `prompt.term` es el término.
+
 ### `POST /internal/v1/evaluate-response` (fuera del MVP inicial)
 
 Evalúa una respuesta abierta con una rúbrica y devuelve una **propuesta**: `{ "suggested_correct": true, "score": 0.8, "explanation": "…", "rubric": [ … ] }`. NestJS decide `is_correct` y la calificación. Se implementará cuando exista un tipo de ejercicio de producción libre.
@@ -211,6 +233,8 @@ Evalúa una respuesta abierta con una rúbrica y devuelve una **propuesta**: `{ 
 
 - Ubicación: `services/language-ai/app/prompts/<tarea>/v<N>.md` (por ejemplo, `translate/v1.md`, `exercises/v1.md`), con un encabezado que documenta propósito, entradas, salida esperada y cambios respecto a la versión anterior.
 - La versión activa por tarea se configura (`PROMPT_VERSION_TRANSLATE=v1`…) y se devuelve en `usage.prompt_version`.
+- Si una versión configurada no existe, el servicio no arranca.
+- Al regenerar, el mensaje de usuario agrega los problemas detectados (nunca la salida anterior completa).
 - Casos de evaluación reproducibles en `services/language-ai/tests/eval_cases/`; los tests de contrato usan fixtures (sin tokens). Las evaluaciones contra proveedores reales se ejecutan a mano con `make eval-language` y su resultado se guarda en `docs/architecture/ai-evaluations/`.
 
 ## Pruebas de contrato

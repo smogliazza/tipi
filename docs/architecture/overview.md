@@ -33,7 +33,7 @@ flowchart LR
 
     subgraph Externos["Proveedores externos"]
         G[Google OAuth]
-        AI["LLM o traducción<br/>OpenAI-compatible, DeepL…"]
+        AI["Proveedor LLM<br/>API compatible con OpenAI (ADR-0014)"]
     end
 
     B -- "HTTPS, cookie de sesión" --> P

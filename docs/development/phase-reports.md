@@ -254,3 +254,75 @@ Landing, login (botones según `/auth/providers`), onboarding, panel, preferenci
 ### Próximos pasos (Fase 4, a confirmar)
 
 Evaluación documentada de proveedores de traducción y LLM (calidad, coste, latencia, licencias) y ADR del proveedor inicial. Además, en el servicio Python: adaptadores (`demo` sobre el diccionario y `openai_compatible`), pipelines con validación Pydantic, regeneración acotada, prompts versionados y JSON Schema exportado. En NestJS: cliente interno con Ajv, caché de traducciones, `provider_usage_logs` y `POST /translations`. Con eso, el traductor del panel reemplaza el "Próximamente".
+
+## Fase 4 — Traducción y generación lingüística (2026-10-17)
+
+### Entregables
+
+- **Evaluación de proveedores** ([ai-providers.md](../architecture/ai-providers.md)) con precios, política de datos, licencias y hardware de fuentes oficiales consultadas el 2026-10-16, y **[ADR-0014](../architecture/decisions/ADR-0014-proveedor-inicial.md)**:
+  - Un solo cliente `openai_compatible` (OpenAI, DeepSeek, Ollama, vLLM).
+  - Por defecto `demo`.
+  - Candidato de lanzamiento: OpenAI GPT-5.4 nano, a confirmar con `make eval-language`.
+  - Desarrollo local: Ollama + Qwen3 8B (Apache 2.0).
+  - Traducción dedicada (DeepL/Google) descartada: no da sentidos, registro ni ejemplos. Se quitaron `TRANSLATION_PROVIDER=deepl` y `DEEPL_API_KEY`.
+- **Servicio lingüístico (Python):**
+  - Modelos Pydantic del contrato (`translation-v1`, `scenario-v1`, `exercise-v1`), exportados a `contracts/*.schema.json`, con fixtures válidas e inválidas.
+  - `POST /internal/v1/translations`, `/scenarios` y `/exercises` con dos adaptadores: `demo` (diccionario revisado; nunca inventa, responde `demo_term_not_available` con sugerencias) y `llm`.
+  - Cliente HTTP con `json_schema` estricto, errores tipados, timeouts y plazo por petición (`X-Deadline-Ms`).
+  - Reglas de calidad (el término aparece en los ejemplos, un solo hueco, una sola opción correcta…) y regeneración acotada con retroalimentación; en los lotes, solo de los ítems inválidos.
+  - El servicio calcula `target_span` a partir de la forma que devuelve el modelo.
+  - Prompts versionados (`app/prompts/<tarea>/v1.md`), casos de evaluación (`tests/eval_cases/`) y `make eval-language`.
+- **Backend (NestJS):**
+  - Cliente interno que valida toda respuesta con Ajv contra los JSON Schema, mapea los errores, reintenta una vez solo lo reintentable y registra cada llamada en `provider_usage_logs`, sin texto del usuario.
+  - `POST /api/v1/translations`: idiomas validados, caché sin `user_id` (≤ 80 caracteres, 30 días; el adaptador es parte de la clave, así un resultado demo nunca se sirve como real) y `saveHint` según ADR-0008.
+  - Límites de 30 por minuto y 500 por día por usuario.
+  - Al guardar vocabulario con `origin` `provider` o `demo`, el origen, el proveedor y el modelo se **verifican contra la caché**; sin respaldo, se guarda como `manual`.
+  - La limpieza programada purga la caché vencida y las métricas de más de 90 días.
+- **Frontend:** el panel tiene el **traductor**, que reemplaza a "Próximamente":
+  - Dirección invertible.
+  - Sentidos, ejemplos y etiqueta **Modo demo**.
+  - Guardar con un toque, o enlace si ya está guardada.
+  - Sugerencias del demo que traducen de verdad.
+  - Errores accesibles.
+- **Documentación:** contrato interno, `api-contracts.md`, variables de entorno (con ejemplos de OpenAI y Ollama), `testing.md`, `troubleshooting.md`, `local-setup.md`, READMEs, `seed-data.md` y `overview.md`.
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado |
+|---------|-----------|
+| `make contracts` | ✅ regenera los JSON Schema (y su copia en el backend), el OpenAPI, los tipos del frontend y el diccionario, sin diferencias pendientes |
+| `make lint` / `make typecheck` | ✅ sin problemas en los tres componentes |
+| `make test-backend` | ✅ **95 tests** (14 nuevos: copia de esquemas idéntica, fixtures válidas aceptadas e inválidas rechazadas por Ajv) |
+| `make test-backend-e2e` | ✅ **229 tests**: 28 nuevos de traducciones con un servidor HTTP simulado (caché, `saveHint`, salida fuera de contrato, errores, reintento, timeout, servicio caído, límite por usuario, origen verificado), más los de vocabulario actualizados |
+| `make test-language` | ✅ **174 tests** (62 antes): cliente HTTP simulado, reglas de calidad, endpoints con demo y `FakeLLM` (válido, inválido, regeneración, lento, 429/5xx, plazo, inyección), esquemas al día, casos de evaluación con demo |
+| `make test-frontend` | ✅ **48 tests** (10 archivos; 5 nuevos del traductor, con axe) |
+| `pnpm build` (frontend) | ✅ chunk principal de 313 kB (99 kB gzip), sin cambios; el panel pesa 9,3 kB |
+| `docker compose build` + `up` | ✅ los cuatro servicios `healthy` |
+| Recorrido real por el proxy de Vite (`curl`) | ✅ demo → `POST /translations` 200 en modo demo → segunda consulta con `cached: true` → `es → en` con `saveHint.to_learning` → palabra desconocida con 422 y sugerencias; `provider_usage_logs` y `translation_cache` con las filas esperadas |
+| Chromium (Playwright, 390 px, claro y oscuro) | ✅ traducir → **Modo demo** visible → palabra desconocida → sugerencia → guardar **con teclado**; axe **0 violaciones** en ambos temas; sin scroll horizontal |
+| `make eval-language` | ⚠️ **no ejecutado**: no hay credenciales de ningún proveedor en el entorno (ver Limitaciones) |
+
+### Problemas encontrados y corregidos
+
+1. **`register` chocaba con un método heredado de Pydantic:** en las subclases, el valor por defecto del campo era el método. Se renombró internamente (`register_`, con alias `register`), sin cambiar el contrato.
+2. **El demo informaba `attempts: 0`**, pero la base exige `attempts ≥ 1` (CHECK de `provider_usage_logs`), así que el registro de uso fallaba en silencio. Ahora el demo informa 1, y un test e2e lo detecta.
+3. **Un timeout del cliente se informaba como conexión rechazada (503 en vez de 504):** el nombre del error de `fetch` no era el esperado. Ahora se mira `signal.aborted`.
+4. **Esquema estricto para el LLM:** al quitar las palabras clave no admitidas se borraba también la *propiedad* `title` de los escenarios. Ahora se recorren por separado los nombres de propiedades y los esquemas; hay un test que lo cubre.
+5. **Jest no terminaba:** un test arrancaba un segundo servidor simulado. Documentado en troubleshooting.
+6. **Prettier reformateaba la copia generada de los JSON Schema** y rompía la igualdad con la fuente. Se agregó a `.prettierignore`.
+
+### Limitaciones
+
+- **La calidad lingüística real no se midió.** No había claves de OpenAI, DeepSeek ni Anthropic, ni Ollama con un modelo descargado. El código `llm` está probado contra servidores simulados (formato real de la API, errores, timeouts), no contra un modelo. La elección del modelo de lanzamiento queda pendiente de `make eval-language` (ADR-0014).
+- **Latencia y coste por usuario son estimaciones**, no mediciones. Las páginas oficiales de DeepL no fueron accesibles, así que DeepL no tiene precio en la tabla.
+- **El idioma de cada campo generado no se verifica automáticamente** (no hay un detector liviano confiable). Se revisa en las evaluaciones manuales.
+- **Los límites por usuario se cuentan en memoria del proceso:** se reinician al reiniciar el backend y no sirven con varias instancias. Alcanza para el MVP; revisar en la Fase 7.
+- **Escenarios y ejercicios todavía no se usan desde el backend.** El cliente ya tiene `generateScenarios`/`generateExercises`; las sesiones de práctica que los consumen son de la Fase 5.
+- **Anthropic (Claude Haiku 5.5) quedó como candidato sin adaptador**, por su API distinta.
+
+### Próximos pasos (Fase 5, a confirmar)
+
+- Planificador `ladder-v1` (función pura con tests de tabla), estados de repaso, `/reviews/*`.
+- Sesiones de práctica que usan `generateExercises` con el plazo de lote (8 s) y respaldo sin IA donde falte, evaluación de respuestas, intentos idempotentes y ajuste de calificación.
+- Pantallas de práctica, resumen y progreso.
+- Antes del despliegue (Fase 7): ejecutar `make eval-language` con el candidato de ADR-0014.

@@ -9,7 +9,7 @@ Reglas comunes (verificadas con tests):
 - En desarrollo sin Docker, backend y servicio lingüístico leen el `.env` de la raíz del monorepo; el frontend también (Vite con `envDir: '..'`). Las variables ya definidas en el entorno tienen prioridad.
 - En Docker Compose cada contenedor recibe **solo su lista explícita** de variables (`compose.yaml` no usa `env_file`). Compose reemplaza las URLs internas: `DATABASE_URL` → `postgres:5432`, `LANGUAGE_SERVICE_URL` → `http://language-ai:8000`, `VITE_DEV_API_PROXY_TARGET` → `http://backend:3000`.
 
-Validaciones adicionales del backend: `SESSION_COOKIE_SECRET` e `INTERNAL_SERVICE_TOKEN` con 32+ caracteres; `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` juntas o ninguna (y entonces `GOOGLE_REDIRECT_URI` es obligatoria); `DEMO_MODE=true` con `NODE_ENV=production` exige `DEMO_MODE_ALLOW_IN_PRODUCTION=true`; `SESSION_ABSOLUTE_TTL_DAYS ≥ SESSION_TTL_DAYS`; `SRS_LADDER` con 2–20 escalones estrictamente crecientes; booleanos solo `true`/`false`. El servicio lingüístico exige `INTERNAL_SERVICE_TOKEN` con 32+ caracteres y `DEEPL_API_KEY` si `TRANSLATION_PROVIDER=deepl`.
+Validaciones adicionales del backend: `SESSION_COOKIE_SECRET` e `INTERNAL_SERVICE_TOKEN` con 32+ caracteres; `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` juntas o ninguna (y entonces `GOOGLE_REDIRECT_URI` es obligatoria); `DEMO_MODE=true` con `NODE_ENV=production` exige `DEMO_MODE_ALLOW_IN_PRODUCTION=true`; `SESSION_ABSOLUTE_TTL_DAYS ≥ SESSION_TTL_DAYS`; `SRS_LADDER` con 2–20 escalones estrictamente crecientes; booleanos solo `true`/`false`. El servicio lingüístico exige `INTERNAL_SERVICE_TOKEN` con 32+ caracteres y que exista el archivo de cada `PROMPT_VERSION_*` (`app/prompts/<tarea>/<versión>.md`).
 
 Leyenda: **Oblig.** = obligatoria siempre; **Prod.** = obligatoria en producción; **Opc.** = opcional.
 
@@ -64,20 +64,39 @@ Leyenda: **Oblig.** = obligatoria siempre; **Prod.** = obligatoria en producció
 |----------|---------|-----------|-------------|
 | `APP_ENV` | `development` | Oblig. | `development`, `test`, `production`. |
 | `INTERNAL_SERVICE_TOKEN` | (igual que el backend) | Oblig. | Autentica las llamadas de NestJS. |
-| `TRANSLATION_PROVIDER` | `demo` | Opc. | `demo` (por defecto), `llm`, `deepl`. |
+| `TRANSLATION_PROVIDER` | `demo` | Opc. | `demo` (por defecto) o `llm`. La traducción dedicada (DeepL) se descartó en [ADR-0014](../architecture/decisions/ADR-0014-proveedor-inicial.md). |
 | `CONTENT_PROVIDER` | `demo` | Opc. | `demo` (por defecto), `llm`. |
 | `LLM_BASE_URL` | `https://api.example.com/v1` | Si `llm` | Endpoint compatible con OpenAI (incluye Ollama y vLLM). |
 | `LLM_API_KEY` | (secreto) | Si `llm` remoto | Vacío para Ollama local. |
 | `LLM_MODEL` | `nombre-del-modelo` | Si `llm` | Modelo. |
 | `LLM_TIMEOUT_S` | `12` | Opc. | Timeout por llamada al proveedor. |
-| `LLM_PRICE_INPUT_PER_MTOK` | — | Opc. | USD por millón de tokens de entrada (para estimar coste). |
+| `LLM_PRICE_INPUT_PER_MTOK` | `0.20` | Opc. | USD por millón de tokens de entrada (para estimar coste). Sin configurar, `estimated_cost_usd` es `null`. |
 | `LLM_PRICE_OUTPUT_PER_MTOK` | — | Opc. | USD por millón de tokens de salida. |
-| `DEEPL_API_KEY` | (secreto) | Si `deepl` | Traducción dedicada. |
 | `GENERATION_MAX_RETRIES` | `1` | Opc. | Regeneraciones si la salida no valida (máx. 2). |
 | `PROMPT_VERSION_TRANSLATE` / `_SCENARIOS` / `_EXERCISES` | `v1` | Opc. | Versión activa de cada prompt. |
 | `LOG_LEVEL` | `info` | Opc. | — |
 
 Si `TRANSLATION_PROVIDER` o `CONTENT_PROVIDER` valen `llm` pero falta `LLM_BASE_URL` o `LLM_MODEL`, el servicio **no arranca** (no cae silenciosamente al modo demo). El modo demo solo se usa cuando se configura explícitamente o cuando no se configuró ningún proveedor.
+
+Ejemplos de configuración `llm` (mismo cliente compatible con OpenAI):
+
+```bash
+# OpenAI (candidato de lanzamiento, ADR-0014). Precios de la página oficial, revisalos antes de usar.
+TRANSLATION_PROVIDER=llm
+CONTENT_PROVIDER=llm
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_API_KEY=sk-...
+LLM_MODEL=gpt-5.4-nano
+LLM_PRICE_INPUT_PER_MTOK=0.20
+LLM_PRICE_OUTPUT_PER_MTOK=1.25
+
+# Ollama local (desarrollo, sin coste por token). Desde Docker, el host es host.docker.internal.
+LLM_BASE_URL=http://localhost:11434/v1
+LLM_API_KEY=
+LLM_MODEL=qwen3:8b
+LLM_PRICE_INPUT_PER_MTOK=0
+LLM_PRICE_OUTPUT_PER_MTOK=0
+```
 
 ## Frontend (Vite)
 

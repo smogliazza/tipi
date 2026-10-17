@@ -2,7 +2,19 @@
 
 Servicio interno **Python + FastAPI + Pydantic** que traduce y genera ejemplos, escenarios y ejercicios para practicar vocabulario. No tiene base de datos ni usuarios: lo llama únicamente el backend NestJS por la red interna.
 
-> Estado: **esqueleto de la Fase 1**. FastAPI con `GET /health`, autenticación por `X-Internal-Token` en `/internal/v1` (`GET /internal/v1/ping`), validación de variables de entorno al arrancar y el diccionario demo revisado a mano (`app/providers/demo_data/`). Las capacidades lingüísticas llegan en la Fase 4.
+> Estado: **Fase 4**. `POST /internal/v1/translations`, `/scenarios` y `/exercises` con dos adaptadores: `demo` (diccionario revisado a mano, `app/providers/demo_data/`) y `llm` (cualquier API compatible con OpenAI: OpenAI, DeepSeek, Ollama, vLLM). Toda salida se valida con Pydantic y reglas de calidad, con regeneración acotada. Decisión de proveedor en [ADR-0014](../../docs/architecture/decisions/ADR-0014-proveedor-inicial.md); contrato en [language-service-contract.md](../../docs/architecture/language-service-contract.md).
+
+| Carpeta | Qué hay |
+|---------|---------|
+| `app/schemas/` | Modelos del contrato (fuente de verdad) |
+| `app/providers/` | Adaptadores `demo` y `llm`, y su construcción según la configuración |
+| `app/llm/` | Cliente HTTP compatible con OpenAI (`json_schema` estricto) |
+| `app/pipelines/` | Reglas de calidad y generación con regeneración acotada |
+| `app/prompts/<tarea>/v<N>.md` | Prompts versionados |
+| `app/contracts/export.py` | Exporta `contracts/*.schema.json` (`make contracts`) |
+| `app/evaluation.py` | `make eval-language` (con proveedor real, cuesta tokens) |
+| `contracts/fixtures/` | Ejemplos válidos e inválidos para los tests de contrato de ambos lados |
+| `tests/eval_cases/` | Casos de evaluación versionados |
 
 ```bash
 uv sync

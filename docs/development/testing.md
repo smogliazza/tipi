@@ -14,10 +14,10 @@ Una función no está terminada porque compile o se vea bien: está terminada cu
 | Integración backend | `backend/test/**/*.e2e-spec.ts` | Jest + Supertest + PostgreSQL real | Endpoints completos con base real: auth (Google simulado), CSRF, aislamiento entre usuarios, vocabulario, sesiones, idempotencia, restricciones de la base. |
 | Unitario Python | `services/language-ai/tests/unit` | pytest | Validadores, pipelines con proveedor simulado, normalización, construcción de prompts. |
 | Contrato Python | `services/language-ai/tests/contract` | pytest + httpx | Endpoints internos con proveedor `demo` y simulado (válido, inválido, lento, error); JSON Schema actualizado. |
-| Contrato backend | `backend/test/contracts` | Jest + servidor HTTP simulado | El cliente interno valida fixtures, rechaza salidas inválidas, maneja timeouts y caídas. |
+| Contrato backend | `backend/src/integrations/language-service/contracts.spec.ts` y `backend/test/translations/` | Jest + Ajv + servidor HTTP simulado | El cliente interno valida fixtures, rechaza salidas inválidas, maneja timeouts y caídas. |
 | Unitario frontend | `frontend/src/**/*.test.tsx` | Vitest + Testing Library | Componentes y hooks: estados de carga/error/vacío, formularios, accesibilidad básica (roles, etiquetas). |
 | E2E | `frontend/tests/e2e` | Playwright | Recorrido completo con proveedores demo (Fase 6). |
-| Evaluación lingüística | `services/language-ai/tests/eval_cases` | Script manual | Calidad con proveedores reales (consume tokens; no corre en CI). |
+| Evaluación lingüística | `services/language-ai/tests/eval_cases` | `tests/eval/` (demo, sin tokens) y `make eval-language` (manual) | Calidad con proveedores reales (consume tokens; no corre en CI). |
 
 ## Reglas
 
@@ -68,6 +68,19 @@ Soportes: `test/support/test-app.ts` (app completa con reloj y Google simulados)
 
 Además, en cada cierre de fase se recorre la aplicación en Chromium con Playwright (teclado, axe con contraste, tema claro y oscuro, 390 px). El script de la Fase 3 no se versiona: el E2E formal llega en la Fase 6.
 
+## Qué se agregó en la Fase 4
+
+| Suite | Archivo | Cubre |
+|-------|---------|-------|
+| Python unitario | `tests/unit/test_llm_client.py` | Cliente compatible con OpenAI contra un transporte HTTP simulado: forma de la petición, `json_schema` estricto, errores 429/5xx/4xx, timeout, conexión rechazada, respuesta malformada, bloque `<think>` |
+| Python unitario | `tests/unit/test_quality.py`, `tests/unit/test_demo_dictionary.py` | Reglas de calidad (formas del término, huecos, sentidos repetidos); el diccionario demo cumple el contrato y las reglas |
+| Python contrato | `tests/contract/test_translations.py`, `test_content.py` | Endpoints con demo y con `FakeLLM` (válido, inválido, regeneración acotada, por ítem en lotes, proveedor lento, 429/5xx, plazo `X-Deadline-Ms`, inyección de instrucciones) |
+| Python contrato | `tests/contract/test_contracts.py` | JSON Schema exportado al día; fixtures válidas sin pérdidas |
+| Python evaluación | `tests/eval/test_eval_demo.py` | Casos de evaluación con el demo y detección de errores conocidos con un LLM simulado |
+| Backend unitario | `src/integrations/language-service/contracts.spec.ts` | Copia de los JSON Schema idéntica; Ajv acepta las fixtures válidas y rechaza las inválidas |
+| Backend integración | `test/translations/translations.e2e-spec.ts` | `POST /translations` contra un servidor HTTP simulado (`test/support/fake-language-service.ts`): caché y su clave, `saveHint`, registro de uso sin texto, salida fuera de contrato, errores tipados, reintento, timeout, servicio caído, límite por usuario, origen verificado al guardar |
+| Frontend | `src/features/dashboard/Translator.test.tsx` | Traducir, Modo demo, guardar (dirección y origen), ya guardada, sugerencias del demo, validación y errores, axe |
+
 ## Comandos
 
 | Acción | Raíz | Componente |
@@ -76,6 +89,7 @@ Además, en cada cierre de fase se recorre la aplicación en Chromium con Playwr
 | Backend unitarios | `make test-backend` | `cd backend && pnpm test` |
 | Backend integración | `make test-backend-e2e` | `cd backend && pnpm test:e2e` |
 | Python | `make test-language` | `cd services/language-ai && uv run pytest` |
+| Evaluación con proveedor real (cuesta tokens) | `make eval-language` | `cd services/language-ai && uv run python -m app.evaluation` |
 | Frontend | `make test-frontend` | `cd frontend && pnpm test` |
 | Lint | `make lint` | `pnpm lint` / `uv run ruff check` |
 | Tipos | `make typecheck` | `pnpm typecheck` / `uv run mypy app` |
