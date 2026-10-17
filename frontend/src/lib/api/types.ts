@@ -18,3 +18,5 @@ export type VocabularyList = Schemas['VocabularyListDto'];
 export type CreateVocabulary = Schemas['CreateVocabularyDto'];
 export type UpdateVocabulary = Schemas['UpdateVocabularyDto'];
 export type ReviewStatus = Schemas['ReviewSummaryDto']['status'];
+export type Translate = Schemas['TranslateDto'];
+export type Translation = Schemas['TranslationResponseDto'];

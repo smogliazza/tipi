@@ -6,6 +6,8 @@ import type {
   Me,
   Preferences,
   SessionList,
+  Translate,
+  Translation,
   UpdateMe,
   UpdatePreferences,
   UpdateVocabulary,
@@ -39,6 +41,8 @@ export const endpoints = {
   preferences: () => api.get<Preferences>('/preferences'),
   updatePreferences: (body: UpdatePreferences) => api.put<Preferences>('/preferences', body),
   languages: () => api.get<LanguageList>('/languages'),
+
+  translate: (body: Translate) => api.post<Translation>('/translations', body),
 
   vocabulary: (query: VocabularyQuery) => api.get<VocabularyList>('/vocabulary', { query: { ...query } }),
   vocabularyItem: (id: string) => api.get<VocabularyDetail>(`/vocabulary/${encodeURIComponent(id)}`),

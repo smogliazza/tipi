@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, SetMetadata } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Request } from 'express';
 
@@ -13,3 +13,11 @@ export class RateLimitGuard extends ThrottlerGuard {
     return Promise.resolve(req.auth ? `user:${req.auth.user.id}` : `ip:${req.ip ?? 'unknown'}`);
   }
 }
+
+export const IS_TRANSLATION_ROUTE = 'tipi:isTranslationRoute';
+
+/**
+ * Ruta de traducción: además del límite general, aplica
+ * RATE_LIMIT_TRANSLATIONS_PER_MINUTE y RATE_LIMIT_TRANSLATIONS_PER_DAY por usuario.
+ */
+export const TranslationRoute = (): MethodDecorator & ClassDecorator => SetMetadata(IS_TRANSLATION_ROUTE, true);

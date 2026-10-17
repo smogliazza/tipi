@@ -1,0 +1,36 @@
+{
+  "request_id": "req_fixture",
+  "learning_language": "en",
+  "native_language": "es",
+  "learner_level": "B1",
+  "items": [
+    {
+      "ref": "0192f0c1-0000-7000-8000-000000000001",
+      "term": "bark",
+      "meaning": "ladrar",
+      "known_senses": [
+        "corteza (de un árbol)"
+      ],
+      "examples": [
+        "Dogs bark when strangers come near."
+      ],
+      "scenario": null,
+      "exercise_types": [
+        "multiple_choice",
+        "cloze",
+        "recall"
+      ]
+    },
+    {
+      "ref": "0192f0c1-0000-7000-8000-000000000002",
+      "term": "quokka",
+      "meaning": "quokka",
+      "known_senses": [],
+      "examples": [],
+      "scenario": null,
+      "exercise_types": [
+        "cloze"
+      ]
+    }
+  ]
+}

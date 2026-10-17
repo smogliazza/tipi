@@ -11,6 +11,7 @@ def test_health_reports_demo_mode(client: TestClient) -> None:
         "mode": "demo",
         "translation_provider": "demo",
         "content_provider": "demo",
+        "translation_adapter": "demo",
         "version": "0.1.0",
     }
 
@@ -42,3 +43,11 @@ def test_unknown_route_uses_typed_error(client: TestClient) -> None:
 def test_no_public_docs(client: TestClient) -> None:
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+
+
+def test_health_reports_llm_adapter() -> None:
+    from tests.conftest import FakeLLM, llm_client
+
+    with llm_client(FakeLLM([])) as client:
+        body = client.get("/health").json()
+    assert (body["mode"], body["translation_adapter"]) == ("live", "openai_compatible")

@@ -1,0 +1,9 @@
+{
+  "task": "exercises",
+  "description": "Lotes de ejercicios. Las reglas de calidad del servicio (una sola respuesta correcta, hueco único, término en contexto) se aplican siempre; acá se agregan casos difíciles.",
+  "cases": [
+    { "id": "bark-all-types", "in_demo": true, "request": { "learning_language": "en", "native_language": "es", "learner_level": "B1", "items": [ { "ref": "1", "term": "bark", "meaning": "ladrar", "known_senses": ["corteza (de un árbol)"], "examples": ["Dogs bark when strangers come near."], "scenario": null, "exercise_types": ["multiple_choice", "cloze"] } ] } },
+    { "id": "phrasal-cloze", "in_demo": true, "request": { "learning_language": "en", "native_language": "es", "learner_level": "B1", "items": [ { "ref": "1", "term": "run out of", "meaning": "quedarse sin", "known_senses": [], "examples": [], "scenario": null, "exercise_types": ["cloze"] } ] } },
+    { "id": "batch-mixed", "in_demo": false, "request": { "learning_language": "en", "native_language": "es", "learner_level": "A2", "items": [ { "ref": "1", "term": "lend", "meaning": "prestar", "known_senses": [], "examples": [], "scenario": null, "exercise_types": ["multiple_choice"] }, { "ref": "2", "term": "borrow", "meaning": "pedir prestado", "known_senses": [], "examples": [], "scenario": null, "exercise_types": ["multiple_choice"] }, { "ref": "3", "term": "awkward", "meaning": "incómodo", "known_senses": ["torpe"], "examples": [], "scenario": null, "exercise_types": ["meaning_in_context", "recall"] } ] } }
+  ]
+}

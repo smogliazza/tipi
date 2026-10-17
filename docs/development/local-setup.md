@@ -135,6 +135,17 @@ La documentación interactiva está en http://localhost:3000/api/docs (con `OPEN
 5. Reiniciar el backend. `GET /api/v1/auth/providers` debe informar `google: true` y http://localhost:5173/api/v1/auth/google/start inicia el login (al volver, redirige a `/app`; la pantalla llega en la Fase 3).
 6. Para apps móviles (futuro): `GOOGLE_MOBILE_CLIENT_IDS` con los client IDs de Android/iOS separados por coma.
 
-## Configurar un proveedor de IA (opcional, Fase 4)
+## Probar el traductor (Fase 4)
 
-Ver [ai-providers.md](../architecture/ai-providers.md). Sin proveedor, el servicio lingüístico funciona en **modo demo** y lo informa en `/health`. Si se configura `TRANSLATION_PROVIDER=llm` sin `LLM_BASE_URL` o `LLM_MODEL`, el servicio no arranca (no cae al modo demo en silencio).
+Sin configurar nada, el servicio lingüístico funciona en **modo demo** (diccionario de 22 palabras en–es) y el traductor del panel lo marca como "Modo demo". Con la sesión del ejemplo anterior:
+
+```bash
+curl -s -b jar -X POST -H "X-CSRF-Token: $CSRF" -H 'Content-Type: application/json' \
+  -d '{"text":"bark","sourceLanguage":"en","targetLanguage":"es"}' $B/translations
+```
+
+Una palabra fuera del diccionario responde `422 demo_term_not_available` con sugerencias; nunca se inventa una traducción.
+
+## Configurar un proveedor de IA (opcional)
+
+Ver [ai-providers.md](../architecture/ai-providers.md) y los ejemplos de [environment-variables.md](../operations/environment-variables.md#servicio-lingüístico-python) (OpenAI u Ollama local). Si se configura `TRANSLATION_PROVIDER=llm` sin `LLM_BASE_URL` o `LLM_MODEL`, el servicio no arranca (no cae al modo demo en silencio). Antes de usar un modelo, conviene medirlo con `make eval-language` (cuesta tokens).

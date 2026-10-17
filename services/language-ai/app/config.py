@@ -11,8 +11,10 @@ from typing import Literal, Self
 from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.prompts import prompt_path
+
 AppEnv = Literal["development", "test", "production"]
-TranslationProviderName = Literal["demo", "llm", "deepl"]
+TranslationProviderName = Literal["demo", "llm"]
 ContentProviderName = Literal["demo", "llm"]
 LogLevel = Literal["debug", "info", "warn", "error"]
 
@@ -39,11 +41,10 @@ class Settings(BaseSettings):
     llm_timeout_s: float = Field(default=12, gt=0, le=120)
     llm_price_input_per_mtok: float | None = Field(default=None, ge=0)
     llm_price_output_per_mtok: float | None = Field(default=None, ge=0)
-    deepl_api_key: SecretStr | None = None
     generation_max_retries: int = Field(default=1, ge=0, le=2)
-    prompt_version_translate: str = "v1"
-    prompt_version_scenarios: str = "v1"
-    prompt_version_exercises: str = "v1"
+    prompt_version_translate: str = Field(default="v1", pattern=r"^v[0-9]{1,3}$")
+    prompt_version_scenarios: str = Field(default="v1", pattern=r"^v[0-9]{1,3}$")
+    prompt_version_exercises: str = Field(default="v1", pattern=r"^v[0-9]{1,3}$")
     log_level: LogLevel = "info"
 
     @field_validator("internal_service_token")
@@ -61,8 +62,13 @@ class Settings(BaseSettings):
                 "TRANSLATION_PROVIDER o CONTENT_PROVIDER valen 'llm' pero faltan "
                 "LLM_BASE_URL o LLM_MODEL"
             )
-        if self.translation_provider == "deepl" and self.deepl_api_key is None:
-            raise ValueError("TRANSLATION_PROVIDER=deepl requiere DEEPL_API_KEY")
+        for task, version in (
+            ("translate", self.prompt_version_translate),
+            ("scenarios", self.prompt_version_scenarios),
+            ("exercises", self.prompt_version_exercises),
+        ):
+            if not prompt_path(task, version).is_file():
+                raise ValueError(f"no existe el prompt {task}/{version}")
         return self
 
     @property

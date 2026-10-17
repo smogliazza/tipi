@@ -1,0 +1,17 @@
+{
+  "error": {
+    "code": "demo_term_not_available",
+    "message": "The demo dictionary does not include this term.",
+    "retryable": false,
+    "suggestions": [
+      "bark",
+      "bank",
+      "run out of",
+      "cozy",
+      "deadline",
+      "borrow",
+      "lend",
+      "actually"
+    ]
+  }
+}

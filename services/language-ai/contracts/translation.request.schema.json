@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tipi.local/contracts/translation.request.schema.json",
+  "$comment": "Generado por `uv run python -m app.contracts.export`. No editar a mano.",
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "text": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "source_language": {
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+      "title": "Source Language",
+      "type": "string"
+    },
+    "target_language": {
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+      "title": "Target Language",
+      "type": "string"
+    },
+    "max_senses": {
+      "default": 4,
+      "maximum": 8,
+      "minimum": 0,
+      "title": "Max Senses",
+      "type": "integer"
+    },
+    "max_examples": {
+      "default": 3,
+      "maximum": 3,
+      "minimum": 0,
+      "title": "Max Examples",
+      "type": "integer"
+    },
+    "examples_language": {
+      "description": "Idioma que aprende la persona usuaria; lo decide NestJS.",
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+      "title": "Examples Language",
+      "type": "string"
+    },
+    "learner_level": {
+      "anyOf": [
+        {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Learner Level"
+    }
+  },
+  "required": [
+    "request_id",
+    "text",
+    "source_language",
+    "target_language",
+    "examples_language"
+  ],
+  "title": "TranslationRequest",
+  "type": "object"
+}

@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tipi.local/contracts/scenarios.request.schema.json",
+  "$comment": "Generado por `uv run python -m app.contracts.export`. No editar a mano.",
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "term": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Term",
+      "type": "string"
+    },
+    "meaning": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Meaning",
+      "type": "string"
+    },
+    "learning_language": {
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+      "title": "Learning Language",
+      "type": "string"
+    },
+    "native_language": {
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+      "title": "Native Language",
+      "type": "string"
+    },
+    "known_senses": {
+      "items": {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Known Senses",
+      "type": "array"
+    },
+    "target_sense": {
+      "anyOf": [
+        {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target Sense"
+    },
+    "learner_level": {
+      "anyOf": [
+        {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Learner Level"
+    },
+    "situation_types": {
+      "items": {
+        "enum": [
+          "daily_life",
+          "work",
+          "study",
+          "travel",
+          "shopping",
+          "social",
+          "health",
+          "media"
+        ],
+        "type": "string"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Situation Types",
+      "type": "array"
+    },
+    "count": {
+      "default": 1,
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Count",
+      "type": "integer"
+    },
+    "max_text_chars": {
+      "default": 400,
+      "maximum": 600,
+      "minimum": 80,
+      "title": "Max Text Chars",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "request_id",
+    "term",
+    "meaning",
+    "learning_language",
+    "native_language",
+    "situation_types"
+  ],
+  "title": "ScenarioRequest",
+  "type": "object"
+}

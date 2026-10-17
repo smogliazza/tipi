@@ -1,0 +1,10 @@
+{
+  "request_id": "req_fixture",
+  "text": "bark",
+  "source_language": "en",
+  "target_language": "es",
+  "max_senses": 4,
+  "max_examples": 3,
+  "examples_language": "en",
+  "learner_level": "B1"
+}

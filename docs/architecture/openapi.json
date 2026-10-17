@@ -682,6 +682,57 @@
         ]
       }
     },
+    "/api/v1/translations": {
+      "post": {
+        "description": "Límites: RATE_LIMIT_TRANSLATIONS_PER_MINUTE y _PER_DAY por usuario. Errores propios: 422 demo_term_not_available (details[0].suggestions), 429 rate_limited, 502 language_service_invalid_output, 503 language_service_unavailable, 504 language_service_timeout.",
+        "operationId": "TranslationsController_translate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Traduce una palabra o expresión con sentidos y ejemplos",
+        "tags": [
+          "translations"
+        ]
+      }
+    },
     "/api/v1/vocabulary": {
       "post": {
         "operationId": "VocabularyController_create",
@@ -1574,6 +1625,230 @@
           "data"
         ]
       },
+      "TranslateDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "example": "bark"
+          },
+          "sourceLanguage": {
+            "type": "string",
+            "example": "en"
+          },
+          "targetLanguage": {
+            "type": "string",
+            "example": "es"
+          }
+        },
+        "required": [
+          "text",
+          "sourceLanguage",
+          "targetLanguage"
+        ]
+      },
+      "TranslationSenseDto": {
+        "type": "object",
+        "properties": {
+          "meaning": {
+            "type": "string",
+            "example": "corteza (de un árbol)"
+          },
+          "partOfSpeech": {
+            "type": "string",
+            "enum": [
+              "noun",
+              "verb",
+              "adjective",
+              "adverb",
+              "pronoun",
+              "preposition",
+              "conjunction",
+              "interjection",
+              "determiner",
+              "phrase",
+              "idiom",
+              "other"
+            ]
+          },
+          "register": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "formal",
+              "informal",
+              "colloquial",
+              "slang",
+              "technical"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "meaning"
+        ]
+      },
+      "TranslationExampleDto": {
+        "type": "object",
+        "properties": {
+          "sentence": {
+            "type": "string",
+            "example": "Dogs bark when strangers come near.",
+            "description": "En el idioma que se aprende."
+          },
+          "translation": {
+            "type": "string",
+            "example": "Los perros ladran cuando se acercan desconocidos."
+          }
+        },
+        "required": [
+          "sentence",
+          "translation"
+        ]
+      },
+      "SaveHintDto": {
+        "type": "object",
+        "properties": {
+          "lookupDirection": {
+            "type": "string",
+            "enum": [
+              "to_native",
+              "to_learning"
+            ]
+          },
+          "term": {
+            "type": "string",
+            "description": "En el idioma que se aprende.",
+            "example": "bark"
+          },
+          "meaning": {
+            "type": "string",
+            "description": "En el idioma nativo.",
+            "example": "ladrar"
+          },
+          "learningLanguage": {
+            "type": "string",
+            "example": "en"
+          },
+          "nativeLanguage": {
+            "type": "string",
+            "example": "es"
+          },
+          "alreadySavedId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Si ya está guardada, su id."
+          }
+        },
+        "required": [
+          "lookupDirection",
+          "term",
+          "meaning",
+          "learningLanguage",
+          "nativeLanguage",
+          "alreadySavedId"
+        ]
+      },
+      "TranslationResponseDto": {
+        "type": "object",
+        "properties": {
+          "sourceText": {
+            "type": "string"
+          },
+          "sourceLanguage": {
+            "type": "string"
+          },
+          "targetLanguage": {
+            "type": "string"
+          },
+          "primaryTranslation": {
+            "type": "string",
+            "example": "ladrar"
+          },
+          "partOfSpeech": {
+            "type": "string",
+            "enum": [
+              "noun",
+              "verb",
+              "adjective",
+              "adverb",
+              "pronoun",
+              "preposition",
+              "conjunction",
+              "interjection",
+              "determiner",
+              "phrase",
+              "idiom",
+              "other"
+            ],
+            "nullable": true
+          },
+          "register": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "formal",
+              "informal",
+              "colloquial",
+              "slang",
+              "technical"
+            ],
+            "nullable": true
+          },
+          "senses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationSenseDto"
+            }
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationExampleDto"
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "demo"
+            ],
+            "description": "La interfaz muestra \"Modo demo\" si es demo."
+          },
+          "cached": {
+            "type": "boolean",
+            "description": "Resultado servido desde la caché de traducciones."
+          },
+          "saveHint": {
+            "nullable": true,
+            "description": "Cómo se guardaría (ADR-0008). `null` si ninguno de los dos idiomas es el nativo del usuario (por ejemplo, en → fr con nativo es): no hay un significado en el idioma nativo para guardar.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SaveHintDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sourceText",
+          "sourceLanguage",
+          "targetLanguage",
+          "primaryTranslation",
+          "partOfSpeech",
+          "register",
+          "senses",
+          "examples",
+          "mode",
+          "cached",
+          "saveHint"
+        ]
+      },
       "SenseInputDto": {
         "type": "object",
         "properties": {
@@ -1722,9 +1997,11 @@
           "origin": {
             "type": "string",
             "enum": [
-              "manual"
+              "manual",
+              "provider",
+              "demo"
             ],
-            "description": "Procedencia. Hasta la Fase 4 solo `manual`: `provider` y `demo` los asignará el backend a partir de una traducción real, nunca el cliente."
+            "description": "`manual`: escrita a mano. `provider` o `demo`: viene de una traducción. El backend **no** confía en este valor: lo verifica contra la caché de traducciones (mismo término y significado) y toma de ahí el origen, el proveedor y el modelo; si no puede verificarlo, la guarda como `manual`."
           }
         },
         "required": [

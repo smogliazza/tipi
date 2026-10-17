@@ -1,0 +1,40 @@
+{
+  "schema_version": "translation-v1",
+  "mode": "live",
+  "data": {
+    "primary_translation": "ladrar",
+    "part_of_speech": "verb",
+    "register": "neutral",
+    "senses": [
+      {
+        "meaning": "x",
+        "part_of_speech": "verbo",
+        "register": null,
+        "note": null
+      }
+    ],
+    "examples": [
+      {
+        "sentence": "Dogs bark when strangers come near the house.",
+        "translation": "Los perros ladran cuando se acercan desconocidos a la casa."
+      },
+      {
+        "sentence": "The bark of this tree is very rough.",
+        "translation": "La corteza de este árbol es muy áspera."
+      }
+    ],
+    "source_text": "bark",
+    "source_language": "en",
+    "target_language": "es"
+  },
+  "usage": {
+    "provider": "openai_compatible",
+    "model": "gpt-5.4-nano",
+    "prompt_version": "translate/v1",
+    "attempts": 1,
+    "latency_ms": 3,
+    "input_tokens": 412,
+    "output_tokens": 230,
+    "estimated_cost_usd": 0.0003699
+  }
+}

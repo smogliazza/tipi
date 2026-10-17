@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "provider_timeout",
+    "message": "The provider did not respond in time.",
+    "retryable": true,
+    "suggestions": null
+  }
+}

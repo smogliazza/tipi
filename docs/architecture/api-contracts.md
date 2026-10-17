@@ -181,26 +181,34 @@ Respuesta `200`:
     "lookupDirection": "to_native",
     "term": "bark",
     "meaning": "ladrar",
+    "learningLanguage": "en",
+    "nativeLanguage": "es",
     "alreadySavedId": null
   }
 }
 ```
 
-- `text`: 1–200 caracteres; los idiomas deben estar habilitados y uno de los dos debe ser el idioma nativo o el que aprende el usuario.
-- `mode`: `live` o `demo`. El frontend muestra la etiqueta "Modo demo" cuando corresponde.
-- `saveHint` precalcula cómo se guardaría (término/significado según [ADR-0008](decisions/ADR-0008-modelo-termino-significado.md)) y si ya está guardada.
+**Implementado en la Fase 4.**
+
+- `text`: 1–200 caracteres (no solo espacios ni solo puntuación); los idiomas deben ser distintos, estar habilitados y uno de los dos debe ser el idioma nativo o el que aprende el usuario → si no, `400 validation_failed`.
+- Los ejemplos se piden siempre en el idioma que se aprende (lo decide el backend, no el cliente); el nivel del usuario (`proficiencyLevel`) se envía como `learner_level`.
+- `mode`: `live` o `demo`. El frontend muestra la etiqueta "Modo demo" cuando corresponde. `cached: true` si salió de la caché.
+- `saveHint` precalcula cómo se guardaría (término/significado según [ADR-0008](decisions/ADR-0008-modelo-termino-significado.md)) y si ya está guardada. Es `null` cuando ninguno de los dos idiomas es el nativo (por ejemplo, en → fr con nativo es): no hay significado en el idioma nativo para guardar.
+- **Caché** (`translation_cache`): clave origen + destino + idioma de los ejemplos + texto normalizado + adaptador del proveedor + versión del esquema; solo consultas de hasta 80 caracteres normalizados; 30 días (`TRANSLATION_CACHE_TTL_DAYS`); sin `user_id`. Un resultado del demo nunca se sirve como real (el adaptador forma parte de la clave).
+- Errores propios: `422 demo_term_not_available` (`details[0].suggestions`: palabras disponibles), `429 rate_limited` (límite propio o del proveedor, con `Retry-After` cuando lo pone el backend), `502 language_service_invalid_output`, `503 language_service_unavailable`, `504 language_service_timeout`. Tabla completa en el [contrato interno](language-service-contract.md#errores-tipados).
+- Límites por usuario: `RATE_LIMIT_TRANSLATIONS_PER_MINUTE` (30) y `RATE_LIMIT_TRANSLATIONS_PER_DAY` (500), además del general. Se cuentan en memoria del proceso (una instancia en el MVP; se reinician al reiniciar el backend).
 
 ### Vocabulario
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| POST | `/vocabulary` | Guardar. Cuerpo: `term`, `meaning`, `learningLanguage`, `nativeLanguage`, `lookupDirection`, `partOfSpeech?`, `register?`, `senses?` (≤ 8), `examples?` (≤ 3), `notes?`, `origin`. `201` con el elemento y su `review` (`status: new`, `nextReviewAt` = +5 min con la escalera por defecto). `409 vocabulary_already_exists` si está duplicada (`details[0].existingId`). **Fase 3:** solo `origin: "manual"`; `provider` y `demo` los asignará el backend en la Fase 4 a partir de una traducción real. |
+| POST | `/vocabulary` | Guardar. Cuerpo: `term`, `meaning`, `learningLanguage`, `nativeLanguage`, `lookupDirection`, `partOfSpeech?`, `register?`, `senses?` (≤ 8), `examples?` (≤ 3), `notes?`, `origin`. `201` con el elemento y su `review` (`status: new`, `nextReviewAt` = +5 min con la escalera por defecto). `409 vocabulary_already_exists` si está duplicada (`details[0].existingId`). `origin`: `manual`, o `provider`/`demo` si viene de una traducción; en ese caso el backend lo **verifica** (ver la nota de abajo). |
 | GET | `/vocabulary` | Lista paginada (`{ data, meta: { page, pageSize, total } }`, `pageSize` ≤ 100). Búsqueda `q` en término y significado (sin distinguir mayúsculas; `%` y `_` se buscan literalmente). Filtros: `q`, `learningLanguage`, `nativeLanguage`, `status` (`new`/`learning`/`reviewing`/`mastered`/`archived`), `due` (`overdue` = vencidas; `today` = hasta el fin del día en la zona del usuario; `week` = próximos 7 días; nunca incluye archivadas), `sort` (`recent`/`next_review`/`alphabetical`). |
 | GET | `/vocabulary/{id}` | Detalle con ejemplos, estado de repaso y últimos 20 intentos. |
 | PATCH | `/vocabulary/{id}` | Editar `meaning`, `notes`, `senses`, `examples` (reemplazan la lista; ≤ 10, quedan como `manual`), `archived` (true/false; archivar suspende los repasos). El término y los idiomas no se editan. |
 | DELETE | `/vocabulary/{id}` | Borrado definitivo. `204`. |
 
-> Para los datos guardados con `origin = provider`, el backend **no confía** en el contenido enviado por el cliente para metadatos de proveedor: toma `provider` y `model` de la caché de traducción si existe; si no, los deja nulos. El cliente no puede marcar algo como generado por un proveedor que no lo generó.
+> Para los datos guardados con `origin` `provider` o `demo`, el backend **no confía** en el cliente: busca en la caché de traducciones una entrada vigente con la misma dirección, el mismo texto consultado y la misma traducción principal. Si la encuentra, toma de ahí `origin` (`demo` si el adaptador fue el demo), `provider` y `model`, y solo los ejemplos que coinciden con los de esa traducción heredan ese origen. Si no la encuentra (consulta de más de 80 caracteres, entrada vencida o significado editado), guarda la palabra como `manual`. El cliente no puede marcar algo como generado por un proveedor que no lo generó.
 
 ### Repasos
 

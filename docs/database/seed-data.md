@@ -43,7 +43,7 @@ Habilitar o deshabilitar un idioma es cambiar `is_enabled` en el seeder y volver
 
 Un conjunto pequeño y revisado a mano de palabras en inglés con significado en español (por ejemplo: `bark`, `bank`, `run out of`, `cozy`, `deadline`, `borrow`, `lend`, `actually`, `meanwhile`, `overwhelmed`, entre 20 y 30 entradas), cada una con sentidos, 2–3 ejemplos y ejercicios ya escritos.
 
-- **Fuente única**: `services/language-ai/app/providers/demo_data/dictionary.en-es.json` (22 entradas en la Fase 1, formato `demo-dictionary-v1`, en `snake_case` como el contrato interno). El servicio lingüístico lo usará en modo demo (Fase 4) y el seeder del backend lo lee (copia en `backend/prisma/seed-data/demo-dictionary.json`, generada por `make contracts`) para poblar cuentas demo. Un test del backend verifica que ambas copias son idénticas y otro del servicio lingüístico verifica las reglas de forma de cada entrada y ejercicio.
+- **Fuente única**: `services/language-ai/app/providers/demo_data/dictionary.en-es.json` (22 entradas en la Fase 1, formato `demo-dictionary-v1`, en `snake_case` como el contrato interno). El servicio lingüístico lo usa en modo demo (desde la Fase 4, validado con los modelos del contrato) y el seeder del backend lo lee (copia en `backend/prisma/seed-data/demo-dictionary.json`, generada por `make contracts`) para poblar cuentas demo. Un test del backend verifica que ambas copias son idénticas y otro del servicio lingüístico verifica las reglas de forma de cada entrada y ejercicio.
 - Al sembrar, los ejercicios se convierten al formato JSONB `exercise-v1` (`correct_option_id` → `correctOptionId`, `accepted_answers` → `acceptedAnswers`).
 - Contenido escrito para ser natural y útil; nunca generado en tiempo de ejecución.
 

@@ -1,0 +1,30 @@
+{
+  "schema_version": "scenario-v1",
+  "mode": "demo",
+  "data": {
+    "scenarios": [
+      {
+        "situation_type": "daily_life",
+        "level": null,
+        "title": "Ejemplo con «bark»",
+        "text": "Dogs bark when strangers come near the house.",
+        "translation": "Los perros ladran cuando se acercan desconocidos a la casa.",
+        "target_span": {
+          "start": 5,
+          "end": 9
+        },
+        "communicative_goal": null
+      }
+    ]
+  },
+  "usage": {
+    "provider": "demo",
+    "model": null,
+    "prompt_version": null,
+    "attempts": 1,
+    "latency_ms": 3,
+    "input_tokens": null,
+    "output_tokens": null,
+    "estimated_cost_usd": null
+  }
+}

@@ -283,6 +283,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Traduce una palabra o expresión con sentidos y ejemplos
+         * @description Límites: RATE_LIMIT_TRANSLATIONS_PER_MINUTE y _PER_DAY por usuario. Errores propios: 422 demo_term_not_available (details[0].suggestions), 429 rate_limited, 502 language_service_invalid_output, 503 language_service_unavailable, 504 language_service_timeout.
+         */
+        post: operations["TranslationsController_translate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vocabulary": {
         parameters: {
             query?: never;
@@ -542,6 +562,77 @@ export interface components {
         LanguageListDto: {
             data: components["schemas"]["LanguageDto"][];
         };
+        TranslateDto: {
+            /** @example bark */
+            text: string;
+            /** @example en */
+            sourceLanguage: string;
+            /** @example es */
+            targetLanguage: string;
+        };
+        TranslationSenseDto: {
+            /** @example corteza (de un árbol) */
+            meaning: string;
+            /** @enum {string} */
+            partOfSpeech?: "noun" | "verb" | "adjective" | "adverb" | "pronoun" | "preposition" | "conjunction" | "interjection" | "determiner" | "phrase" | "idiom" | "other";
+            /** @enum {string} */
+            register?: "neutral" | "formal" | "informal" | "colloquial" | "slang" | "technical";
+            note?: string;
+        };
+        TranslationExampleDto: {
+            /**
+             * @description En el idioma que se aprende.
+             * @example Dogs bark when strangers come near.
+             */
+            sentence: string;
+            /** @example Los perros ladran cuando se acercan desconocidos. */
+            translation: string;
+        };
+        SaveHintDto: {
+            /** @enum {string} */
+            lookupDirection: "to_native" | "to_learning";
+            /**
+             * @description En el idioma que se aprende.
+             * @example bark
+             */
+            term: string;
+            /**
+             * @description En el idioma nativo.
+             * @example ladrar
+             */
+            meaning: string;
+            /** @example en */
+            learningLanguage: string;
+            /** @example es */
+            nativeLanguage: string;
+            /**
+             * Format: uuid
+             * @description Si ya está guardada, su id.
+             */
+            alreadySavedId: string | null;
+        };
+        TranslationResponseDto: {
+            sourceText: string;
+            sourceLanguage: string;
+            targetLanguage: string;
+            /** @example ladrar */
+            primaryTranslation: string;
+            /** @enum {string|null} */
+            partOfSpeech: "noun" | "verb" | "adjective" | "adverb" | "pronoun" | "preposition" | "conjunction" | "interjection" | "determiner" | "phrase" | "idiom" | "other" | null;
+            /** @enum {string|null} */
+            register: "neutral" | "formal" | "informal" | "colloquial" | "slang" | "technical" | null;
+            senses: components["schemas"]["TranslationSenseDto"][];
+            examples: components["schemas"]["TranslationExampleDto"][];
+            /**
+             * @description La interfaz muestra "Modo demo" si es demo.
+             * @enum {string}
+             */
+            mode: "live" | "demo";
+            /** @description Resultado servido desde la caché de traducciones. */
+            cached: boolean;
+            /** @description Cómo se guardaría (ADR-0008). `null` si ninguno de los dos idiomas es el nativo del usuario (por ejemplo, en → fr con nativo es): no hay un significado en el idioma nativo para guardar. */
+            saveHint: components["schemas"]["SaveHintDto"] | null;
+        };
         SenseInputDto: {
             /** @example corteza (de un árbol) */
             meaning: string;
@@ -586,10 +677,10 @@ export interface components {
             /** @example Lo escuché en un podcast */
             notes?: string | null;
             /**
-             * @description Procedencia. Hasta la Fase 4 solo `manual`: `provider` y `demo` los asignará el backend a partir de una traducción real, nunca el cliente.
+             * @description `manual`: escrita a mano. `provider` o `demo`: viene de una traducción. El backend **no** confía en este valor: lo verifica contra la caché de traducciones (mismo término y significado) y toma de ahí el origen, el proveedor y el modelo; si no puede verificarlo, la guarda como `manual`.
              * @enum {string}
              */
-            origin: "manual";
+            origin: "manual" | "provider" | "demo";
         };
         SenseDto: {
             meaning: string;
@@ -1214,6 +1305,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LanguageListDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    TranslationsController_translate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationResponseDto"];
                 };
             };
             /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */

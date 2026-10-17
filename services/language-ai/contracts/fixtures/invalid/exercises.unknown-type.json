@@ -1,0 +1,92 @@
+{
+  "schema_version": "exercise-v1",
+  "mode": "demo",
+  "data": {
+    "items": [
+      {
+        "ref": "0192f0c1-0000-7000-8000-000000000001",
+        "exercises": [
+          {
+            "type": "essay",
+            "prompt": {
+              "instruction": "¿Qué significa «bark» en esta frase?",
+              "context": "Our dog starts to bark every time the mailman arrives.",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "ladrar"
+                },
+                {
+                  "id": "b",
+                  "text": "corteza"
+                },
+                {
+                  "id": "c",
+                  "text": "morder"
+                },
+                {
+                  "id": "d",
+                  "text": "correr"
+                }
+              ]
+            },
+            "solution": {
+              "correct_option_id": "a"
+            },
+            "explanation": "Acá «bark» es un verbo: lo que hace el perro cuando llega el cartero.",
+            "difficulty": 1
+          },
+          {
+            "type": "cloze",
+            "prompt": {
+              "instruction": "Completá con la palabra que falta.",
+              "context": "Every night the neighbour's dog starts to ____ at the cats.",
+              "hint": "ladrar"
+            },
+            "solution": {
+              "accepted_answers": [
+                "bark"
+              ],
+              "case_sensitive": false
+            },
+            "explanation": "Después de «starts to» va el verbo en infinitivo: «bark».",
+            "difficulty": 2
+          },
+          {
+            "type": "recall",
+            "prompt": {
+              "instruction": "¿Te acordás qué significa?",
+              "term": "bark"
+            },
+            "solution": {
+              "expected_meaning": "ladrar"
+            },
+            "explanation": "«bark» significa «ladrar».",
+            "difficulty": 1
+          }
+        ],
+        "errors": []
+      },
+      {
+        "ref": "0192f0c1-0000-7000-8000-000000000002",
+        "exercises": [],
+        "errors": [
+          {
+            "code": "demo_term_not_available",
+            "message": "Not in the demo dictionary."
+          }
+        ]
+      }
+    ]
+  },
+  "usage": {
+    "provider": "demo",
+    "model": null,
+    "prompt_version": null,
+    "attempts": 1,
+    "latency_ms": 3,
+    "input_tokens": null,
+    "output_tokens": null,
+    "estimated_cost_usd": null
+  }
+}

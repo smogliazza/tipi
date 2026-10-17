@@ -92,6 +92,38 @@ Configuración inválida. Revisá las variables de entorno:
 
 Revisá `.env` contra `.env.example` y [environment-variables.md](../operations/environment-variables.md).
 
+### El servicio lingüístico no arranca: «no existe el prompt …»
+
+**Causa:** `PROMPT_VERSION_TRANSLATE`, `_SCENARIOS` o `_EXERCISES` apuntan a una versión sin archivo en `services/language-ai/app/prompts/<tarea>/`.
+
+**Solución:** usar una versión existente (`v1`) o crear el archivo con su encabezado. Es intencional: no se cae a otra versión en silencio.
+
+## Traducción y proveedores de IA (Fase 4)
+
+### El traductor muestra «Modo demo» aunque configuré una clave
+
+**Causa:** `TRANSLATION_PROVIDER` sigue en `demo` (la clave sola no cambia el adaptador), o el backend cacheó el modo hasta 30 s.
+
+**Solución:** `TRANSLATION_PROVIDER=llm` y `CONTENT_PROVIDER=llm` con `LLM_BASE_URL` y `LLM_MODEL`, reiniciar `language-ai` y comprobar `curl http://localhost:8000/health` (`"mode": "live"`, `"translation_adapter": "openai_compatible"`). Los resultados demo ya cacheados no se sirven como reales: el adaptador es parte de la clave de la caché.
+
+### Con un proveedor real, las traducciones fallan con `502 language_service_invalid_output`
+
+**Causa:** el modelo devolvió dos veces una salida que no cumple el esquema o las reglas de calidad (por ejemplo, ejemplos que no contienen la palabra). Pasa más con modelos chicos o con proveedores que ignoran `response_format` (Ollama anterior a 0.5 lo ignora en silencio).
+
+**Solución:** actualizar Ollama, probar un modelo más capaz o subir `GENERATION_MAX_RETRIES` a 2. Los logs de `language-ai` muestran cuántos problemas tuvo cada intento (nunca el texto). Para medir un modelo antes de usarlo: `make eval-language`.
+
+### `docker compose` no llega a Ollama en `localhost`
+
+**Causa:** dentro del contenedor, `localhost` es el propio contenedor.
+
+**Solución:** `LLM_BASE_URL=http://host.docker.internal:11434/v1` (en Linux, agregar `extra_hosts: ["host.docker.internal:host-gateway"]` al servicio `language-ai` en un override local).
+
+### Un test e2e del backend termina pero Jest no sale
+
+**Causa real (Fase 4):** un test arrancaba un segundo servidor simulado del servicio lingüístico que nadie cerraba. `--detectOpenHandles` lo muestra como `TCPSERVERWRAP`.
+
+**Solución:** un solo `FakeLanguageService` por archivo, arrancado en `beforeAll` y detenido en `afterAll`; los tests que crean otra app reutilizan su URL.
+
 ## Base de datos y Prisma 7
 
 ### `prisma` no encuentra `DATABASE_URL`

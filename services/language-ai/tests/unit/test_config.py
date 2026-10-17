@@ -55,9 +55,17 @@ def test_live_mode_when_no_demo_provider() -> None:
     assert settings.mode == "live"
 
 
-def test_deepl_requires_key() -> None:
-    with pytest.raises(ValidationError, match="DEEPL_API_KEY"):
+def test_dedicated_translation_is_not_offered() -> None:
+    # Descartada en ADR-0014: no se acepta una opción sin implementar.
+    with pytest.raises(ValidationError, match="translation_provider"):
         build(translation_provider="deepl")
+
+
+def test_prompt_version_must_exist() -> None:
+    with pytest.raises(ValidationError, match="translate/v9"):
+        build(prompt_version_translate="v9")
+    with pytest.raises(ValidationError):
+        build(prompt_version_exercises="../../etc")
 
 
 def test_generation_retries_are_bounded() -> None:

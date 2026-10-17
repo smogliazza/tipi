@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tipi.local/contracts/error.schema.json",
+  "$comment": "Generado por `uv run python -m app.contracts.export`. No editar a mano.",
+  "$defs": {
+    "ErrorBody": {
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid_request",
+            "unauthorized",
+            "not_found",
+            "demo_term_not_available",
+            "generation_failed_validation",
+            "provider_rate_limited",
+            "provider_error",
+            "provider_timeout"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "suggestions": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Solo en `demo_term_not_available`: términos disponibles.",
+          "title": "Suggestions"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable",
+        "suggestions"
+      ],
+      "title": "ErrorBody",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "error": {
+      "$ref": "#/$defs/ErrorBody"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "ErrorResponse",
+  "type": "object",
+  "additionalProperties": false
+}

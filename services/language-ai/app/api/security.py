@@ -3,9 +3,10 @@
 import hmac
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header
 
 from app.config import Settings, get_settings
+from app.errors import ServiceError
 
 
 def require_internal_token(
@@ -16,11 +17,4 @@ def require_internal_token(
     expected = settings.internal_service_token.get_secret_value().encode()
     received = (x_internal_token or "").encode()
     if not hmac.compare_digest(received, expected):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={
-                "code": "unauthorized",
-                "message": "Invalid internal token.",
-                "retryable": False,
-            },
-        )
+        raise ServiceError("unauthorized", "Invalid internal token.")

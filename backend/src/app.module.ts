@@ -6,7 +6,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { CommonModule } from './common/common.module';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
 import { loggerParams } from './common/http/logger';
-import { RateLimitGuard } from './common/http/rate-limit.guard';
+import { IS_TRANSLATION_ROUTE, RateLimitGuard } from './common/http/rate-limit.guard';
 import { AppConfig } from './config/app-config';
 import { ConfigModule } from './config/config.module';
 import { AuthGuard } from './modules/auth/auth.guard';
@@ -16,11 +16,13 @@ import { IS_LOGIN_ROUTE } from './modules/auth/decorators';
 import { HealthModule } from './modules/health/health.module';
 import { LanguagesModule } from './modules/languages/languages.module';
 import { PreferencesModule } from './modules/preferences/preferences.module';
+import { TranslationsModule } from './modules/translations/translations.module';
 import { UsersModule } from './modules/users/users.module';
 import { VocabularyModule } from './modules/vocabulary/vocabulary.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
 
 @Module({
   imports: [
@@ -33,6 +35,8 @@ const MINUTE_MS = 60_000;
       useFactory: (config: AppConfig) => {
         const isLogin = (context: { getHandler: () => unknown }): boolean =>
           Reflect.getMetadata(IS_LOGIN_ROUTE, context.getHandler() as object) === true;
+        const isTranslation = (context: { getHandler: () => unknown }): boolean =>
+          Reflect.getMetadata(IS_TRANSLATION_ROUTE, context.getHandler() as object) === true;
         return {
           throttlers: [
             {
@@ -47,6 +51,19 @@ const MINUTE_MS = 60_000;
               limit: config.env.RATE_LIMIT_LOGIN_PER_MINUTE,
               skipIf: (context) => !isLogin(context),
             },
+            {
+              name: 'translations-minute',
+              ttl: MINUTE_MS,
+              limit: config.env.RATE_LIMIT_TRANSLATIONS_PER_MINUTE,
+              skipIf: (context) => !isTranslation(context),
+            },
+            {
+              // En memoria: se reinicia con el proceso (una sola instancia en el MVP).
+              name: 'translations-day',
+              ttl: DAY_MS,
+              limit: config.env.RATE_LIMIT_TRANSLATIONS_PER_DAY,
+              skipIf: (context) => !isTranslation(context),
+            },
           ],
         };
       },
@@ -57,6 +74,7 @@ const MINUTE_MS = 60_000;
     UsersModule,
     PreferencesModule,
     LanguagesModule,
+    TranslationsModule,
     VocabularyModule,
   ],
   providers: [

@@ -9,7 +9,7 @@
 | 1 | Infraestructura y base de datos | ✅ Completa (2026-10-15) |
 | 2 | Backend de producto y autenticación | ✅ Completa (2026-10-16) |
 | 3 | Frontend funcional | ✅ Completa (2026-10-16) |
-| 4 | Traducción y generación lingüística | Pendiente |
+| 4 | Traducción y generación lingüística | ✅ Completa (2026-10-17) — calidad con proveedor real pendiente de `make eval-language` |
 | 5 | Vocabulario, práctica y repetición espaciada | Pendiente |
 | 6 | Integración y calidad | Pendiente |
 | 7 | PWA y preparación para despliegue | Pendiente |

@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tipi.local/contracts/exercises.request.schema.json",
+  "$comment": "Generado por `uv run python -m app.contracts.export`. No editar a mano.",
+  "$defs": {
+    "ExerciseItemRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "term": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Term",
+          "type": "string"
+        },
+        "meaning": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Meaning",
+          "type": "string"
+        },
+        "known_senses": {
+          "items": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Known Senses",
+          "type": "array"
+        },
+        "examples": {
+          "items": {
+            "maxLength": 400,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 3,
+          "title": "Examples",
+          "type": "array"
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScenarioRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "exercise_types": {
+          "items": {
+            "enum": [
+              "multiple_choice",
+              "cloze",
+              "meaning_in_context",
+              "recall"
+            ],
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Exercise Types",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ref",
+        "term",
+        "meaning",
+        "exercise_types"
+      ],
+      "title": "ExerciseItemRequest",
+      "type": "object"
+    },
+    "ScenarioRef": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 600,
+          "minLength": 20,
+          "title": "Text",
+          "type": "string"
+        },
+        "target_span": {
+          "$ref": "#/$defs/TargetSpan"
+        }
+      },
+      "required": [
+        "text",
+        "target_span"
+      ],
+      "title": "ScenarioRef",
+      "type": "object"
+    },
+    "TargetSpan": {
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "TargetSpan",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "learning_language": {
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+      "title": "Learning Language",
+      "type": "string"
+    },
+    "native_language": {
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+      "title": "Native Language",
+      "type": "string"
+    },
+    "learner_level": {
+      "anyOf": [
+        {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Learner Level"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ExerciseItemRequest"
+      },
+      "maxItems": 10,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "request_id",
+    "learning_language",
+    "native_language",
+    "items"
+  ],
+  "title": "ExercisesRequest",
+  "type": "object"
+}

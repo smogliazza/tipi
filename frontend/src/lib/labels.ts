@@ -25,3 +25,27 @@ export const AUTH_ERROR_MESSAGES: Record<string, string> = {
   account_disabled: 'Esta cuenta está deshabilitada.',
   provider_error: 'Google no respondió como esperábamos. Probá de nuevo en un rato.',
 };
+
+export const PART_OF_SPEECH_LABELS: Record<string, string> = {
+  noun: 'sustantivo',
+  verb: 'verbo',
+  adjective: 'adjetivo',
+  adverb: 'adverbio',
+  pronoun: 'pronombre',
+  preposition: 'preposición',
+  conjunction: 'conjunción',
+  interjection: 'interjección',
+  determiner: 'determinante',
+  phrase: 'expresión',
+  idiom: 'modismo',
+  other: 'otro',
+};
+
+export const REGISTER_LABELS: Record<string, string> = {
+  neutral: 'neutro',
+  formal: 'formal',
+  informal: 'informal',
+  colloquial: 'coloquial',
+  slang: 'jerga',
+  technical: 'técnico',
+};
