@@ -5,9 +5,16 @@ import { PageHeading } from '../../components/PageHeading';
 import { errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { Progress } from '../../lib/api/types';
-import { STATUS_LABELS } from '../../lib/labels';
+const STATUSES = [
+  ['new', 'Nuevas'],
+  ['learning', 'Aprendiendo'],
+  ['reviewing', 'Repasando'],
+  ['mastered', 'Dominadas'],
+] as const;
 
-const STATUSES = ['new', 'learning', 'reviewing', 'mastered'] as const;
+function days(count: number): string {
+  return `${count} ${count === 1 ? 'día' : 'días'}`;
+}
 
 function dayLabel(date: string): string {
   const [year, month, day] = date.split('-').map(Number) as [number, number, number];
@@ -18,8 +25,8 @@ function dayLabel(date: string): string {
 
 function intensity(attempts: number): string {
   if (attempts === 0) return 'bg-surface-muted';
-  if (attempts < 5) return 'bg-accent-soft';
-  if (attempts < 15) return 'bg-accent/60';
+  if (attempts < 5) return 'bg-accent/40';
+  if (attempts < 15) return 'bg-accent/70';
   return 'bg-accent';
 }
 
@@ -31,7 +38,7 @@ function Activity({ progress }: { progress: Progress }) {
       <p className="mb-4 text-muted">
         {progress.activeDays === 0
           ? 'Todavía no practicaste en las últimas 8 semanas.'
-          : `Practicaste ${progress.activeDays} ${progress.activeDays === 1 ? 'día' : 'días'} en las últimas 8 semanas.`}
+          : `Practicaste ${days(progress.activeDays)} en las últimas 8 semanas.`}
       </p>
       <ol aria-label="Actividad por día, últimas 8 semanas" className="grid grid-cols-14 gap-1 sm:max-w-md">
         {progress.activity.map((day) => (
@@ -75,9 +82,9 @@ export function ProgressPage() {
               </p>
             ) : (
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {STATUSES.map((status) => (
+                {STATUSES.map(([status, label]) => (
                   <div key={status} className="rounded-xl bg-surface-muted px-4 py-3">
-                    <dt className="text-muted">{STATUS_LABELS[status]}</dt>
+                    <dt className="text-muted">{label}</dt>
                     <dd className="text-2xl font-semibold">{progress.data.byStatus[status]}</dd>
                   </div>
                 ))}
@@ -96,7 +103,7 @@ export function ProgressPage() {
                   ? 'Hoy es un buen día para empezar una racha.'
                   : `${progress.data.streak.current} ${progress.data.streak.current === 1 ? 'día seguido' : 'días seguidos'} practicando.`}
               </p>
-              <p className="text-muted">Tu mejor racha: {progress.data.streak.longest} días.</p>
+              <p className="text-muted">Tu mejor racha: {days(progress.data.streak.longest)}.</p>
               <p className="mt-2 text-sm text-muted">
                 Podés desactivar las rachas en{' '}
                 <Link to="/app/configuracion" className="underline">

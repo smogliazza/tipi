@@ -8,7 +8,7 @@ TIPI es una aplicación web de aprendizaje de vocabulario que conecta la traducc
 traducir → comprender → guardar → practicar → recordar
 ```
 
-> **Estado actual: Fase 4 completa — traducción y generación lingüística.** Además de lo de las Fases 1–3 (login, onboarding, panel, biblioteca, configuración), el panel traduce palabras con sentidos y ejemplos y las guarda con un toque. Sin credenciales de IA funciona en **modo demo identificado**; con una API compatible con OpenAI configurada, usa el proveedor real ([ADR-0014](docs/architecture/decisions/ADR-0014-proveedor-inicial.md)). La práctica llega en la Fase 5. Ver el [plan de implementación](docs/development/implementation-plan.md).
+> **Estado actual: Fase 5 completa — práctica con repetición espaciada.** Traducí, guardá y practicá: sesiones con opción múltiple, huecos y recuerdo, calendario de repaso `ladder-v1`, resumen de cada sesión y progreso con días activos, racha opcional e hitos. Sin credenciales de IA funciona en **modo demo identificado** y con ejercicios simples de respaldo; con una API compatible con OpenAI o una IA propia, usa el proveedor configurado ([ADR-0014](docs/architecture/decisions/ADR-0014-proveedor-inicial.md), [ADR-0015](docs/architecture/decisions/ADR-0015-portabilidad-proveedor.md)). Ver el [plan de implementación](docs/development/implementation-plan.md).
 
 ## Arquitectura en 30 segundos
 

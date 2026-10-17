@@ -81,6 +81,18 @@ Además, en cada cierre de fase se recorre la aplicación en Chromium con Playwr
 | Backend integración | `test/translations/translations.e2e-spec.ts` | `POST /translations` contra un servidor HTTP simulado (`test/support/fake-language-service.ts`): caché y su clave, `saveHint`, registro de uso sin texto, salida fuera de contrato, errores tipados, reintento, timeout, servicio caído, límite por usuario, origen verificado al guardar |
 | Frontend | `src/features/dashboard/Translator.test.tsx` | Traducir, Modo demo, guardar (dirección y origen), ya guardada, sugerencias del demo, validación y errores, axe |
 
+## Qué se agregó en la Fase 5
+
+| Suite | Archivo | Cubre |
+|-------|---------|-------|
+| Backend unitario | `src/modules/reviews/scheduler/ladder.spec.ts` | Tests de tabla de `ladder-v1`: cada calificación en cada escalón, topes, estado por escalón, lapsos, escaleras distintas y los ejemplos del documento de dominio |
+| Backend unitario | `src/modules/practice/domain/domain.spec.ts` | Evaluación (opción, huecos normalizados con tolerancia Damerau-Levenshtein, autoevaluación), ejercicios de respaldo con azar determinista, revalidación del contenido generado |
+| Backend integración | `test/practice/practice.e2e-spec.ts` | Sesiones (límite de `sessionSize`, orden por atraso, sin soluciones, lote al servicio lingüístico, reutilización, respaldo cuando falla, práctica extra, archivadas, abandono), respuestas (planificador, lapsos, idempotencia también simultánea, claves reutilizadas, sesión terminada, acceso cruzado, tipeo tolerado, recuerdo), ajuste de calificación y el recorrido traducir → guardar → practicar → próxima revisión |
+| Backend integración | `test/reviews/progress.e2e-spec.ts` | `/reviews/due`, `/reviews/summary` y `/progress`: días locales con zona horaria, racha actual y máxima, rachas desactivadas, hitos, aislamiento |
+| Frontend | `src/features/practice/PracticePage.test.tsx` | Recorrido de práctica con reintento sin duplicar, ajuste "Fácil", recuerdo, retomar, terminar antes, sin pendientes; progreso con y sin rachas; axe |
+
+Soportes nuevos: `test/factories/vocabulary.ts` (palabra con estado de repaso) y `FakeLanguageService.respondWith()` (respuesta calculada a partir de la petición).
+
 ## Comandos
 
 | Acción | Raíz | Componente |

@@ -1,6 +1,6 @@
 # Repetición espaciada — estrategia `ladder-v1`
 
-> Estado: aprobado (Fase 0). Decisión en [ADR-0006](../architecture/decisions/ADR-0006-repeticion-espaciada.md). Implementación en `backend/src/modules/reviews/scheduler/` (Fase 5).
+> Estado: **implementado en la Fase 5**. Decisión en [ADR-0006](../architecture/decisions/ADR-0006-repeticion-espaciada.md). Función pura en `backend/src/modules/reviews/scheduler/ladder.ts`, con tests de tabla en `ladder.spec.ts` (cada calificación en cada escalón, topes, lapsos, escaleras distintas y la tabla de ejemplos de abajo).
 > **Toda esta lógica vive en NestJS.** Ni el frontend ni el servicio lingüístico calculan fechas de repaso.
 
 ## Idea en una frase
