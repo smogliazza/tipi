@@ -6,6 +6,8 @@ import { DemoBadge } from './Feedback';
 
 const NAV = [
   { to: '/app', label: 'Inicio', end: true },
+  { to: '/app/practica', label: 'Practicar', end: false },
+  { to: '/app/progreso', label: 'Progreso', end: false },
   { to: '/app/biblioteca', label: 'Biblioteca', end: false },
   { to: '/app/configuracion', label: 'Configuración', end: false },
 ];

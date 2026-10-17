@@ -1,10 +1,19 @@
 import { api } from './client';
 import type {
+  AdjustGrade,
+  AttemptResult,
   AuthProviders,
+  CreateAttempt,
+  CreatePracticeSession,
   CreateVocabulary,
   LanguageList,
   Me,
+  PracticeSession,
+  PracticeSessionEnvelope,
   Preferences,
+  Progress,
+  ReviewSummaryStats,
+  SessionSummary,
   SessionList,
   Translate,
   Translation,
@@ -42,6 +51,16 @@ export const endpoints = {
   updatePreferences: (body: UpdatePreferences) => api.put<Preferences>('/preferences', body),
   languages: () => api.get<LanguageList>('/languages'),
 
+  startPractice: (body: CreatePracticeSession) => api.post<PracticeSessionEnvelope>('/practice-sessions', body),
+  currentPractice: () => api.get<PracticeSessionEnvelope>('/practice-sessions/current'),
+  finishPractice: (id: string) => api.post<PracticeSession>(`/practice-sessions/${encodeURIComponent(id)}/finish`),
+  practiceSummary: (id: string) => api.get<SessionSummary>(`/practice-sessions/${encodeURIComponent(id)}/summary`),
+  answer: (body: CreateAttempt) => api.post<AttemptResult>('/reviews/attempts', body),
+  adjustGrade: (id: string, body: AdjustGrade) =>
+    api.patch<AttemptResult>(`/reviews/attempts/${encodeURIComponent(id)}`, body),
+  reviewSummary: () => api.get<ReviewSummaryStats>('/reviews/summary'),
+  progress: () => api.get<Progress>('/progress'),
+
   translate: (body: Translate) => api.post<Translation>('/translations', body),
 
   vocabulary: (query: VocabularyQuery) => api.get<VocabularyList>('/vocabulary', { query: { ...query } }),
@@ -61,4 +80,9 @@ export const queryKeys = {
   vocabularyLists: ['vocabulary', 'list'] as const,
   vocabularyList: (query: VocabularyQuery) => ['vocabulary', 'list', query] as const,
   vocabularyItem: (id: string) => ['vocabulary', 'item', id] as const,
+  /** Todo lo que cambia al responder: listas, pendientes, resumen y progreso. */
+  reviews: ['reviews'] as const,
+  reviewSummary: ['reviews', 'summary'] as const,
+  progress: ['reviews', 'progress'] as const,
+  currentPractice: ['practice', 'current'] as const,
 };

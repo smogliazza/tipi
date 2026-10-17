@@ -1,0 +1,277 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type { AttemptResult, PracticeSession, Progress, SessionItem } from '../../lib/api/types';
+import { apiError, mockApi, type MockRequest } from '../../test/api-mock';
+import { expectNoA11yViolations } from '../../test/axe';
+import { makeMe } from '../../test/fixtures';
+import { renderApp } from '../../test/render';
+
+const CHOICE: SessionItem = {
+  id: 'item-1',
+  position: 0,
+  type: 'multiple_choice',
+  origin: 'demo',
+  isExtraPractice: false,
+  vocabulary: { id: 'word-1', term: 'bark', learningLanguage: 'en', nativeLanguage: 'es' },
+  prompt: {
+    instruction: '¿Qué significa «bark» en esta frase?',
+    context: 'The dog started to bark.',
+    options: [
+      { id: 'a', text: 'ladrar' },
+      { id: 'b', text: 'corteza' },
+      { id: 'c', text: 'morder' },
+    ],
+  },
+  reveal: null,
+  answered: false,
+  result: null,
+};
+
+const CLOZE: SessionItem = {
+  ...CHOICE,
+  id: 'item-2',
+  position: 1,
+  type: 'cloze',
+  origin: 'fallback',
+  vocabulary: { id: 'word-2', term: 'cozy', learningLanguage: 'en', nativeLanguage: 'es' },
+  prompt: { instruction: 'Completá con la palabra que falta.', context: 'The cabin was ____.', hint: 'acogedor' },
+};
+
+const RECALL: SessionItem = {
+  ...CHOICE,
+  id: 'item-3',
+  type: 'recall',
+  origin: 'fallback',
+  prompt: { instruction: '¿Te acordás qué significa?', term: 'bark' },
+  reveal: 'ladrar',
+};
+
+function session(items: SessionItem[], overrides: Partial<PracticeSession> = {}): PracticeSession {
+  return {
+    id: 'session-1',
+    status: 'in_progress',
+    plannedCount: items.length,
+    answeredCount: items.filter((item) => item.answered).length,
+    correctCount: 0,
+    startedAt: '2026-10-15T12:00:00.000Z',
+    completedAt: null,
+    items,
+    ...overrides,
+  };
+}
+
+function result(overrides: Partial<AttemptResult> = {}): AttemptResult {
+  return {
+    attemptId: 'attempt-1',
+    isCorrect: true,
+    expected: 'ladrar',
+    explanation: 'Es lo que hace el perro.',
+    feedback: '¡Bien!',
+    grade: 'good',
+    nextReviewAt: '2026-10-15T20:00:00.000Z',
+    canAdjustGrade: true,
+    session: { answered: 1, planned: 2, correct: 1, completed: false },
+    ...overrides,
+  };
+}
+
+const SUMMARY_ITEMS = [
+  {
+    vocabularyId: 'word-1',
+    term: 'bark',
+    answered: true,
+    isCorrect: true,
+    grade: 'easy',
+    isExtraPractice: false,
+    nextReviewAt: '2026-10-18T12:00:00.000Z',
+  },
+  {
+    vocabularyId: 'word-2',
+    term: 'cozy',
+    answered: true,
+    isCorrect: false,
+    grade: 'again',
+    isExtraPractice: false,
+    nextReviewAt: '2026-10-15T12:05:00.000Z',
+  },
+];
+
+const SUMMARY = {
+  id: 'session-1',
+  status: 'completed',
+  plannedCount: 2,
+  answeredCount: 2,
+  correctCount: 1,
+  items: SUMMARY_ITEMS,
+};
+
+describe('Práctica', () => {
+  it('recorrido: empezar, opción múltiple, "Fácil", huecos con reintento sin duplicar y resumen', async () => {
+    let attempts = 0;
+    const mock = mockApi({
+      'GET /me': { body: makeMe() },
+      'GET /practice-sessions/current': { body: { session: null } },
+      'POST /practice-sessions': { body: { session: session([CHOICE, CLOZE]) } },
+      'POST /reviews/attempts': ({ body }: MockRequest) => {
+        attempts += 1;
+        const { sessionItemId } = body as { sessionItemId: string };
+        if (sessionItemId === 'item-1') return { body: result() };
+        // El primer envío del hueco falla; el reintento usa la misma clave.
+        if (attempts === 2) return apiError(503, 'language_service_unavailable', 'No disponible por un momento.');
+        return {
+          body: result({
+            attemptId: 'attempt-2',
+            isCorrect: false,
+            expected: 'cozy',
+            feedback: 'Casi. Era «cozy».',
+            grade: 'again',
+            canAdjustGrade: false,
+            session: { answered: 2, planned: 2, correct: 1, completed: true },
+          }),
+        };
+      },
+      'PATCH /reviews/attempts/attempt-1': {
+        body: result({ grade: 'easy', nextReviewAt: '2026-10-18T12:00:00.000Z' }),
+      },
+      'GET /practice-sessions/session-1/summary': { body: SUMMARY },
+    });
+    renderApp('/app/practica');
+    await userEvent.click(await screen.findByRole('button', { name: 'Empezar' }));
+
+    expect(await screen.findByText('Ejercicio 1 de 2')).toBeInTheDocument();
+    expect(screen.getByText('Modo demo')).toBeInTheDocument();
+    expect(screen.getByText('The dog started to bark.')).toHaveAttribute('lang', 'en');
+    await userEvent.click(screen.getByRole('button', { name: 'Responder' }));
+    expect(screen.getByText('Elegí una opción.')).toBeInTheDocument();
+    await expectNoA11yViolations();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'ladrar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Responder' }));
+    expect(await screen.findByText('¡Bien!')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Fácil' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Fácil' })).toHaveAttribute('aria-pressed', 'true'));
+    expect(mock.callsTo('PATCH', '/reviews/attempts/attempt-1')[0]?.body).toEqual({ grade: 'easy' });
+    await expectNoA11yViolations();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(await screen.findByText('Ejercicio 2 de 2')).toBeInTheDocument();
+    expect(screen.getByText('Ejercicio simple')).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Palabra que falta' }), 'cosy');
+    await userEvent.click(screen.getByRole('button', { name: 'Responder' }));
+    expect(await screen.findByText('No disponible por un momento.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Responder' }));
+    expect(await screen.findByText('Casi. Era «cozy».')).toBeInTheDocument();
+    const clozeCalls = mock.callsTo('POST', '/reviews/attempts').slice(1);
+    expect(clozeCalls).toHaveLength(2);
+    const keys = clozeCalls.map((call) => (call.body as { idempotencyKey: string }).idempotencyKey);
+    expect(keys[0]).toBe(keys[1]);
+    expect(screen.queryByRole('button', { name: 'Fácil' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver el resumen' }));
+    expect(await screen.findByRole('heading', { name: '¡Terminaste la sesión!' })).toBeInTheDocument();
+    expect(screen.getByText('Respondiste 2 de 2', { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'cozy' })).toHaveAttribute('href', '/app/biblioteca/word-2');
+    await expectNoA11yViolations();
+  });
+
+  it('sin nada para repasar avisa cuándo vence la próxima', async () => {
+    const mock = mockApi({
+      'GET /me': { body: makeMe() },
+      'GET /practice-sessions/current': { body: { session: null } },
+      'POST /practice-sessions': {
+        body: { session: null, reason: 'nothing_due', nextDueAt: '2030-01-01T12:00:00.000Z' },
+      },
+    });
+    renderApp('/app/practica');
+    await userEvent.click(await screen.findByRole('checkbox', { name: /completar con palabras que vencen pronto/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Empezar' }));
+    expect(await screen.findByText('No tenés palabras para repasar ahora')).toBeInTheDocument();
+    expect(mock.callsTo('POST', '/practice-sessions')[0]?.body).toEqual({ includeExtra: true });
+  });
+
+  it('retoma la sesión en curso en el primer ítem sin responder y permite terminar antes', async () => {
+    const mock = mockApi({
+      'GET /me': { body: makeMe() },
+      'GET /practice-sessions/current': {
+        body: { session: session([{ ...CHOICE, answered: true }, CLOZE]) },
+      },
+      'POST /practice-sessions/session-1/finish': { body: session([CHOICE, CLOZE], { status: 'abandoned' }) },
+      'GET /practice-sessions/session-1/summary': {
+        body: {
+          ...SUMMARY,
+          status: 'abandoned',
+          answeredCount: 1,
+          items: [SUMMARY_ITEMS[0], { ...SUMMARY_ITEMS[1], answered: false, isCorrect: null, grade: null }],
+        },
+      },
+    });
+    renderApp('/app/practica');
+    expect(await screen.findByText('Ejercicio 2 de 2')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+    expect(await screen.findByRole('heading', { name: 'Terminaste antes' })).toBeInTheDocument();
+    expect(screen.getByText('Sin responder', { exact: false })).toBeInTheDocument();
+    expect(mock.callsTo('POST', '/practice-sessions/session-1/finish')).toHaveLength(1);
+  });
+
+  it('recuerdo: muestra el significado y la persona se autoevalúa', async () => {
+    const mock = mockApi({
+      'GET /me': { body: makeMe() },
+      'GET /practice-sessions/current': { body: { session: session([RECALL]) } },
+      'POST /reviews/attempts': {
+        body: result({ grade: 'hard', session: { answered: 1, planned: 1, correct: 1, completed: true } }),
+      },
+    });
+    renderApp('/app/practica');
+    expect(await screen.findByText('bark')).toBeInTheDocument();
+    expect(screen.queryByText('ladrar')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ver el significado' }));
+    expect(screen.getByText('ladrar').closest('p')).toHaveFocus();
+    await expectNoA11yViolations();
+    await userEvent.click(screen.getByRole('button', { name: 'Me costó' }));
+    await screen.findByText('¡Bien!');
+    expect(mock.callsTo('POST', '/reviews/attempts')[0]?.body).toMatchObject({
+      sessionItemId: 'item-3',
+      answer: 'hard',
+    });
+    // En recuerdo la calificación ya la eligió la persona: no se ofrece ajustarla.
+    expect(screen.queryByRole('button', { name: 'Fácil' })).not.toBeInTheDocument();
+  });
+});
+
+const PROGRESS: Progress = {
+  byStatus: { new: 2, learning: 3, reviewing: 1, mastered: 1 },
+  archived: 1,
+  totalWords: 7,
+  activity: Array.from({ length: 56 }, (_, i) => ({
+    date: new Date(Date.UTC(2026, 7, 21 + i)).toISOString().slice(0, 10),
+    attempts: i === 55 ? 4 : 0,
+    correct: i === 55 ? 3 : 0,
+  })),
+  activeDays: 1,
+  streak: { current: 1, longest: 4 },
+  milestones: [
+    { key: 'first_word', title: 'Guardaste tu primera palabra', achieved: true },
+    { key: 'mastered_10', title: '10 palabras dominadas', achieved: false },
+  ],
+};
+
+describe('Progreso', () => {
+  it('muestra palabras por estado, racha, actividad accesible e hitos', async () => {
+    mockApi({ 'GET /me': { body: makeMe() }, 'GET /progress': { body: PROGRESS } });
+    renderApp('/app/progreso');
+    expect(await screen.findByText('1 día seguido practicando.')).toBeInTheDocument();
+    expect(screen.getByText('Practicaste 1 día en las últimas 8 semanas.')).toBeInTheDocument();
+    expect(screen.getByText(/4 repasos, 3 bien/)).toBeInTheDocument();
+    expect(screen.getByText('Guardaste tu primera palabra')).toBeInTheDocument();
+    expect(screen.getByText('(pendiente)', { exact: false })).toBeInTheDocument();
+    await expectNoA11yViolations();
+  });
+
+  it('sin rachas activadas no se muestran', async () => {
+    mockApi({ 'GET /me': { body: makeMe() }, 'GET /progress': { body: { ...PROGRESS, streak: null } } });
+    renderApp('/app/progreso');
+    await screen.findByText('Tus palabras');
+    expect(screen.queryByRole('heading', { name: 'Racha' })).not.toBeInTheDocument();
+  });
+});
