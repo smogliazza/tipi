@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { LinkButton } from '../../components/Button';
-import { Card, ComingSoon, EmptyState, ErrorState, LoadingState } from '../../components/Feedback';
+import { Card, EmptyState, ErrorState, LoadingState } from '../../components/Feedback';
 import { PageHeading } from '../../components/PageHeading';
 import { errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys, type VocabularyQuery } from '../../lib/api/endpoints';
 import { useMe } from '../session/useMe';
 import { WordListItem } from '../vocabulary/WordListItem';
 import { AddWordForm } from './AddWordForm';
+import { Translator } from './Translator';
 
 const DUE_QUERY: VocabularyQuery = { due: 'overdue', pageSize: 1 };
 const RECENT_QUERY: VocabularyQuery = { pageSize: 5, sort: 'recent' };
@@ -51,7 +52,7 @@ function RecentWords() {
   if (recent.data.data.length === 0) {
     return (
       <EmptyState title="Todavía no guardaste palabras">
-        <p className="text-muted">Agregá la primera con el formulario de arriba.</p>
+        <p className="text-muted">Traducí una palabra y guardala, o agregala a mano.</p>
       </EmptyState>
     );
   }
@@ -83,13 +84,13 @@ export function DashboardPage() {
         <DueSummary />
       </Card>
 
-      <ComingSoon title="Traductor">
-        Vas a poder buscar una palabra, ver sus sentidos y ejemplos y guardarla con un toque. Mientras tanto, podés
-        agregar palabras a mano.
-      </ComingSoon>
+      <Card>
+        <h2 className="mb-3 text-xl font-semibold">Traductor</h2>
+        <Translator me={me} />
+      </Card>
 
       <Card>
-        <h2 className="mb-3 text-xl font-semibold">Agregar una palabra</h2>
+        <h2 className="mb-3 text-xl font-semibold">Agregar una palabra a mano</h2>
         <AddWordForm me={me} />
       </Card>
 

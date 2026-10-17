@@ -12,7 +12,7 @@ function vocabularyHandler(dueTotal: number, recent = [makeItem()]) {
 }
 
 describe('Panel', () => {
-  it('muestra pendientes reales, el traductor como Próximamente y las palabras recientes', async () => {
+  it('muestra pendientes reales, el traductor y las palabras recientes', async () => {
     mockApi({
       'GET /me': { body: makeMe() },
       'GET /languages': { body: LANGUAGES },
@@ -21,9 +21,9 @@ describe('Panel', () => {
     renderApp('/app');
     expect(await screen.findByText('Tenés 7 palabras para repasar.')).toBeInTheDocument();
     const translator = screen.getByRole('heading', { name: 'Traductor' }).closest('section') as HTMLElement;
-    expect(within(translator).getByText('Próximamente')).toBeInTheDocument();
-    expect(within(translator).queryByRole('textbox')).not.toBeInTheDocument();
-    expect(within(translator).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(translator).getByRole('textbox', { name: /Texto a traducir/ })).toBeInTheDocument();
+    expect(within(translator).getByRole('button', { name: 'Traducir' })).toBeInTheDocument();
+    expect(screen.queryByText('Próximamente')).not.toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /bark/ })).toHaveAttribute(
       'href',
       `/app/biblioteca/${makeItem().id}`,

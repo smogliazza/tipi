@@ -22,7 +22,7 @@ const schema = z.object({
 });
 type AddWordValues = z.infer<typeof schema>;
 
-/** Guardar una palabra a mano (origen `manual`) mientras el traductor llega en la Fase 4. */
+/** Guardar una palabra a mano (origen `manual`), sin pasar por el traductor. */
 export function AddWordForm({ me }: { me: Me }) {
   const client = useQueryClient();
   const { notify } = useToast();
