@@ -249,3 +249,28 @@ def test_deadline_header_limits_the_call() -> None:
             "/internal/v1/translations", headers={**HEADERS, "X-Deadline-Ms": "5000"}, json=REQUEST
         )
     assert fake.calls[0]["timeout_s"] < 5
+
+
+def test_provider_label_identifies_the_provider_in_usage_and_health() -> None:
+    from app.main import create_app
+    from tests.conftest import llm_settings
+
+    fake = FakeLLM([VALID])
+    fake.name = "deepseek"
+    settings = llm_settings(llm_provider_label="deepseek")
+    with TestClient(create_app(settings=settings, llm_client=fake)) as client:
+        assert post(client).json()["usage"]["provider"] == "deepseek"
+        assert client.get("/health").json()["translation_adapter"] == "deepseek"
+
+
+def test_registry_builds_the_client_from_settings() -> None:
+    from app.llm.client import OpenAICompatibleClient
+    from app.providers.registry import build_providers
+    from tests.conftest import llm_settings
+
+    providers = build_providers(
+        llm_settings(llm_structured_output="json_object", llm_provider_label="self_hosted")
+    )
+    client = providers.llm_client
+    assert isinstance(client, OpenAICompatibleClient)
+    assert (client.structured_output, client.name) == ("json_object", "self_hosted")

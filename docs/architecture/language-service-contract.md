@@ -35,6 +35,7 @@
 ```
 
 - `mode`: `live` (proveedor real) o `demo` (diccionario demo). En `demo`, `provider = "demo"`, `model` y `prompt_version` nulos, `attempts = 1` y tokens/coste nulos.
+- `provider`: `demo` o la etiqueta configurada en `LLM_PROVIDER_LABEL` (por defecto `openai_compatible`; por ejemplo `openai`, `deepseek`, `self_hosted`). Es lo único que NestJS sabe del proveedor ([ADR-0015](decisions/ADR-0015-portabilidad-proveedor.md)).
 - `attempts`: llamadas al proveedor dentro de esta petición (1 + regeneraciones). `input_tokens`/`output_tokens` suman todos los intentos.
 - `usage.estimated_cost_usd` se calcula con una tabla de precios **configurada** (`LLM_PRICE_INPUT_PER_MTOK`, `LLM_PRICE_OUTPUT_PER_MTOK`); si no se configuró, es `null`. Nunca se asume que un modelo es gratuito.
 

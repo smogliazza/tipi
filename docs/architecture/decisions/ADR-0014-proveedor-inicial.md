@@ -1,6 +1,6 @@
 # ADR-0014 — Proveedor lingüístico inicial y adaptadores
 
-- Estado: Aceptado
+- Estado: Aceptado (complementado por [ADR-0015](ADR-0015-portabilidad-proveedor.md))
 - Fecha: 2026-10-16
 
 ## Contexto

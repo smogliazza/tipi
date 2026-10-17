@@ -401,7 +401,7 @@
     "Usage": {
       "properties": {
         "provider": {
-          "description": "`demo` u `openai_compatible`.",
+          "description": "`demo` o la etiqueta del proveedor LLM (`LLM_PROVIDER_LABEL`).",
           "title": "Provider",
           "type": "string"
         },

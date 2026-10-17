@@ -10,7 +10,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 import httpx2 as httpx
 
@@ -104,8 +104,32 @@ def strict_json_schema(schema: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+StructuredOutputMode = Literal["json_schema", "json_object", "prompt"]
+
+
+def schema_instruction(json_schema: dict[str, Any]) -> str:
+    """Instrucción con el esquema, para proveedores sin `json_schema` en `response_format`."""
+    return (
+        "Respond with a single JSON object (no prose, no code fences) that conforms to "
+        "this JSON Schema:\n" + json.dumps(json_schema, ensure_ascii=False, separators=(",", ":"))
+    )
+
+
 class OpenAICompatibleClient:
-    name = "openai_compatible"
+    """Cualquier servidor con `POST /chat/completions` al estilo OpenAI.
+
+    `structured_output` adapta cómo se pide JSON, porque no todos los proveedores
+    soportan lo mismo (ADR-0015):
+
+    - `json_schema`: `response_format` con el esquema estricto (OpenAI, Ollama ≥ 0.5, vLLM).
+    - `json_object`: `response_format: {"type": "json_object"}` + el esquema en el mensaje de
+      sistema (DeepSeek Chat Completions).
+    - `prompt`: sin `response_format`, solo el esquema en el mensaje de sistema (servidores
+      que no soportan ninguno de los dos).
+
+    En todos los casos la salida se valida después con Pydantic y las reglas de calidad.
+    `name` identifica al proveedor en `usage.provider`, en la caché y en las métricas.
+    """
 
     def __init__(
         self,
@@ -113,7 +137,13 @@ class OpenAICompatibleClient:
         model: str,
         api_key: str | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        structured_output: StructuredOutputMode = "json_schema",
+        name: str = "openai_compatible",
+        reasoning_effort: str | None = None,
     ) -> None:
+        self.name = name
+        self.reasoning_effort = reasoning_effort
+        self.structured_output = structured_output
         self.model = model
         headers = {"Content-Type": "application/json"}
         if api_key:
@@ -129,14 +159,26 @@ class OpenAICompatibleClient:
         json_schema: dict[str, Any],
         timeout_s: float,
     ) -> RawCompletion:
-        body = {
-            "model": self.model,
-            "messages": [{"role": m.role, "content": m.content} for m in messages],
-            "response_format": {
+        wire = [{"role": m.role, "content": m.content} for m in messages]
+        body: dict[str, Any] = {"model": self.model, "messages": wire}
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort
+        if self.structured_output == "json_schema":
+            body["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {"name": schema_name, "strict": True, "schema": json_schema},
-            },
-        }
+            }
+        else:
+            # Un solo mensaje de sistema: algunas plantillas de modelos abiertos no admiten dos.
+            if wire and wire[0]["role"] == "system":
+                wire[0] = {
+                    **wire[0],
+                    "content": wire[0]["content"] + "\n\n" + schema_instruction(json_schema),
+                }
+            else:
+                wire.insert(0, {"role": "system", "content": schema_instruction(json_schema)})
+            if self.structured_output == "json_object":
+                body["response_format"] = {"type": "json_object"}
         try:
             response = await self._http.post("/chat/completions", json=body, timeout=timeout_s)
         except httpx.TimeoutException:

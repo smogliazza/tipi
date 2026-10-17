@@ -112,6 +112,18 @@ Revisá `.env` contra `.env.example` y [environment-variables.md](../operations/
 
 **Solución:** actualizar Ollama, probar un modelo más capaz o subir `GENERATION_MAX_RETRIES` a 2. Los logs de `language-ai` muestran cuántos problemas tuvo cada intento (nunca el texto). Para medir un modelo antes de usarlo: `make eval-language`.
 
+### DeepSeek responde 400 o las traducciones fallan siempre
+
+**Causa:** la API Chat Completions de DeepSeek no admite `response_format` de tipo `json_schema`, solo `json_object`.
+
+**Solución:** `LLM_STRUCTURED_OUTPUT=json_object` (el esquema se envía en el mensaje de sistema y la salida se valida igual). Ver [ADR-0015](../architecture/decisions/ADR-0015-portabilidad-proveedor.md).
+
+### Con Qwen3 (Ollama/vLLM) cada traducción tarda muchísimo
+
+**Causa real (verificada):** Qwen3 "piensa" antes de responder. En CPU, con el modo de pensamiento activo, una consulta mínima tardó 25 s; con `reasoning_effort: none`, 1 s.
+
+**Solución:** `LLM_REASONING_EFFORT=none`. Aun así, un modelo de 8B en CPU tarda del orden de minutos por traducción completa: para producción hace falta GPU.
+
 ### `docker compose` no llega a Ollama en `localhost`
 
 **Causa:** dentro del contenedor, `localhost` es el propio contenedor.

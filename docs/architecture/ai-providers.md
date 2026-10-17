@@ -50,6 +50,24 @@ Código: `services/language-ai/app/providers/` (adaptadores), `app/llm/` (client
 - **Traducción dedicada (DeepL / Google Cloud Translation): descartada por ahora** (ver la evaluación). `TRANSLATION_PROVIDER` solo admite `demo` o `llm`; el valor `deepl` y la variable `DEEPL_API_KEY` previstos en la Fase 0 se eliminaron para no ofrecer una opción que no existe.
 - Los proveedores `demo` usan el diccionario demo versionado ([ADR-0009](decisions/ADR-0009-modo-demo-y-respaldo.md)) y responden `mode: "demo"`; nunca simulan una llamada real.
 
+## Independencia del proveedor ([ADR-0015](decisions/ADR-0015-portabilidad-proveedor.md))
+
+La frontera con cualquier IA es **una sola**: el protocolo `POST /chat/completions` al estilo OpenAI, que hablan OpenAI, DeepSeek y todos los servidores para correr modelos propios (Ollama, vLLM, llama.cpp `llama-server`, SGLang). Detrás de esa frontera:
+
+- **El backend y el frontend no saben qué IA se usa.** Solo hablan con el contrato interno del servicio lingüístico; el proveedor aparece únicamente como una etiqueta (`usage.provider`) en métricas, caché y procedencia del vocabulario.
+- **Los prompts, las reglas de calidad y la validación son nuestros** y no dependen del proveedor: si un modelo responde mal, se rechaza y se regenera igual con cualquiera.
+- **Cambiar de proveedor es configuración**, sin tocar código:
+
+| Destino | `LLM_BASE_URL` | `LLM_MODEL` | `LLM_STRUCTURED_OUTPUT` | `LLM_PROVIDER_LABEL` | Notas |
+|---------|----------------|-------------|-------------------------|----------------------|-------|
+| OpenAI | `https://api.openai.com/v1` | `gpt-5.4-nano` | `json_schema` | `openai` | `LLM_REASONING_EFFORT=minimal` baja la latencia (verificar valores admitidos por el modelo) |
+| DeepSeek | `https://api.deepseek.com` | `deepseek-flash` | `json_object` | `deepseek` | Chat Completions solo admite `json_object`: el esquema va en el mensaje de sistema |
+| IA propia con Ollama | `http://<host>:11434/v1` | `qwen3:8b` | `json_schema` | `self_hosted` | `LLM_REASONING_EFFORT=none` para Qwen3 (si no, "piensa" varios segundos antes de responder) |
+| IA propia con vLLM (GPU) | `http://<host>:8000/v1` | el modelo servido | `json_schema` | `self_hosted` | Para producción con GPU; mismo protocolo |
+| Otro servidor compatible | su URL `/v1` | — | `prompt` si no soporta `response_format` | a elección | La validación propia sigue aplicando |
+
+`LLM_PROVIDER_LABEL` separa la caché por proveedor: al cambiarlo, las traducciones cacheadas del proveedor anterior dejan de servirse (y vencen solas a los 30 días). No puede valer `demo`.
+
 ## Configuración
 
 | Variable | Ejemplo | Descripción |
@@ -60,6 +78,9 @@ Código: `services/language-ai/app/providers/` (adaptadores), `app/llm/` (client
 | `LLM_API_KEY` | (secreto) | Clave del proveedor. Vacía para Ollama local. |
 | `LLM_MODEL` | `gpt-5.4-nano` · `qwen3:8b` | Modelo. |
 | `LLM_TIMEOUT_S` | `12` | Timeout por llamada. |
+| `LLM_STRUCTURED_OUTPUT` | `json_schema` | Cómo se pide JSON: `json_schema` (estricto), `json_object` (DeepSeek) o `prompt` (sin `response_format`). |
+| `LLM_PROVIDER_LABEL` | `openai`, `deepseek`, `self_hosted` | Nombre del proveedor en métricas, caché y procedencia. |
+| `LLM_REASONING_EFFORT` | `none` | Opcional. Se envía como `reasoning_effort`; sin definir, no se envía. |
 | `LLM_PRICE_INPUT_PER_MTOK` / `LLM_PRICE_OUTPUT_PER_MTOK` | `0.20` / `1.25` | Precios **configurados** (USD por millón de tokens) para estimar el coste. Sin configurar → `estimated_cost_usd: null`. Para Ollama local, `0` es una decisión explícita de quien configura. |
 
 Ejemplos completos en [environment-variables.md](../operations/environment-variables.md#servicio-lingüístico).

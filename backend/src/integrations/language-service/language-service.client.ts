@@ -21,7 +21,7 @@ export type LanguageServiceStatus =
 
 export interface ProviderInfo {
   mode: 'demo' | 'live';
-  /** `usage.provider` de las traducciones (`demo`, `openai_compatible`). */
+  /** `usage.provider` de las traducciones: `demo` o la etiqueta del proveedor LLM (`LLM_PROVIDER_LABEL`). */
   translationAdapter: string;
 }
 

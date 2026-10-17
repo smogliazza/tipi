@@ -38,6 +38,15 @@ class Settings(BaseSettings):
     llm_base_url: str | None = None
     llm_api_key: SecretStr | None = None
     llm_model: str | None = None
+    # Cómo pedir JSON al proveedor (ADR-0015): json_schema | json_object | prompt.
+    llm_structured_output: Literal["json_schema", "json_object", "prompt"] = "json_schema"
+    # Nombre del proveedor en `usage.provider`, la caché y las métricas (p. ej. `deepseek`,
+    # `self_hosted`). Cambiarlo separa la caché del proveedor anterior.
+    llm_provider_label: str = Field(default="openai_compatible", pattern=r"^[a-z0-9_]{1,40}$")
+    # `reasoning_effort` que se envía al proveedor (sin definir: no se envía). Con modelos
+    # que "piensan" antes de responder (Qwen3, GPT-5), `none`/`minimal`/`low` bajan mucho
+    # la latencia. Cada proveedor acepta su propio subconjunto de valores.
+    llm_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = None
     llm_timeout_s: float = Field(default=12, gt=0, le=120)
     llm_price_input_per_mtok: float | None = Field(default=None, ge=0)
     llm_price_output_per_mtok: float | None = Field(default=None, ge=0)
@@ -62,6 +71,9 @@ class Settings(BaseSettings):
                 "TRANSLATION_PROVIDER o CONTENT_PROVIDER valen 'llm' pero faltan "
                 "LLM_BASE_URL o LLM_MODEL"
             )
+        if self.llm_provider_label == "demo":
+            # `demo` identifica al diccionario demo en la caché y en la interfaz.
+            raise ValueError("LLM_PROVIDER_LABEL no puede ser 'demo'")
         for task, version in (
             ("translate", self.prompt_version_translate),
             ("scenarios", self.prompt_version_scenarios),
