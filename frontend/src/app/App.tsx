@@ -18,6 +18,8 @@ const WordDetailPage = lazy(() =>
 const OnboardingPage = lazy(() =>
   import('../features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
 );
+const PracticePage = lazy(() => import('../features/practice/PracticePage').then((m) => ({ default: m.PracticePage })));
+const ProgressPage = lazy(() => import('../features/progress/ProgressPage').then((m) => ({ default: m.ProgressPage })));
 const SettingsPage = lazy(() => import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const SystemStatus = lazy(() => import('../features/status/SystemStatus').then((m) => ({ default: m.SystemStatus })));
 
@@ -77,6 +79,22 @@ export function AppRoutes() {
               element={
                 <Page>
                   <DashboardPage />
+                </Page>
+              }
+            />
+            <Route
+              path="practica"
+              element={
+                <Page>
+                  <PracticePage />
+                </Page>
+              }
+            />
+            <Route
+              path="progreso"
+              element={
+                <Page>
+                  <ProgressPage />
                 </Page>
               }
             />

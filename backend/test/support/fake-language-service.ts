@@ -40,6 +40,7 @@ export class FakeLanguageService {
   };
   private readonly scripts = new Map<string, Scripted[]>();
   private readonly fallbacks = new Map<string, Scripted>();
+  private readonly handlers = new Map<string, (body: Record<string, unknown>) => Scripted>();
   private server: Server | null = null;
 
   async start(): Promise<string> {
@@ -66,6 +67,12 @@ export class FakeLanguageService {
     return this;
   }
 
+  /** Respuesta calculada a partir del cuerpo de la petición (tiene prioridad sobre `on`). */
+  respondWith(path: string, handler: (body: Record<string, unknown>) => Scripted): this {
+    this.handlers.set(path, handler);
+    return this;
+  }
+
   /** Próximas respuestas de una ruta, en orden (luego vuelve a `on`). */
   queue(path: string, ...responses: Scripted[]): this {
     this.scripts.set(path, [...(this.scripts.get(path) ?? []), ...responses]);
@@ -76,6 +83,7 @@ export class FakeLanguageService {
     this.requests.length = 0;
     this.scripts.clear();
     this.fallbacks.clear();
+    this.handlers.clear();
     this.health = { ...this.health, mode: 'demo', translation_adapter: 'demo' };
   }
 
@@ -97,7 +105,11 @@ export class FakeLanguageService {
     if (req.method === 'GET' && path === '/health') {
       return this.send(res, { status: 200, body: this.health });
     }
-    const next = this.scripts.get(path)?.shift() ?? this.fallbacks.get(path);
+    const handler = this.handlers.get(path);
+    const next =
+      this.scripts.get(path)?.shift() ??
+      (handler ? handler(this.requests[this.requests.length - 1]?.body ?? {}) : undefined) ??
+      this.fallbacks.get(path);
     if (!next) {
       return this.send(res, {
         status: 404,

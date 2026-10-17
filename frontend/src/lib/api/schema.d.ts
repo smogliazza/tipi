@@ -340,6 +340,185 @@ export interface paths {
         patch: operations["VocabularyController_update"];
         trace?: never;
     };
+    "/api/v1/practice-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arma una sesión con las palabras vencidas (nunca más que sessionSize)
+         * @description Abandona la sesión en curso si había una. Sin nada para practicar: `{ session: null, reason: "nothing_due", nextDueAt }`. Los enunciados no incluyen soluciones.
+         */
+        post: operations["PracticeController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-sessions/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sesión en curso, para retomarla (`session: null` si no hay) */
+        get: operations["PracticeController_current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sesión con sus ítems; los resultados solo en ítems respondidos */
+        get: operations["PracticeController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-sessions/{id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terminar antes (queda `abandoned`, se conserva lo respondido) */
+        post: operations["PracticeController_finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-sessions/{id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resumen: totales y próxima revisión por palabra */
+        get: operations["PracticeController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Palabras vencidas (hasta 50) y la próxima revisión futura */
+        get: operations["ReviewsController_due"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conteos por estado, pendientes de hoy, días activos y racha (zona del usuario) */
+        get: operations["ReviewsController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registra una respuesta y reprograma la palabra
+         * @description Idempotente por `idempotencyKey`: un reintento devuelve el mismo resultado sin duplicar. Errores: 409 session_item_already_answered, 409 practice_session_not_active, 409 idempotency_key_reused.
+         */
+        post: operations["ReviewsController_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/attempts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * "Me costó" o "Fácil" después de una respuesta correcta
+         * @description Solo la última respuesta con efecto para esa palabra, dentro de 10 minutos. Si no: 409 grade_adjustment_not_allowed.
+         */
+        patch: operations["ReviewsController_adjust"];
+        trace?: never;
+    };
+    "/api/v1/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progreso: palabras por estado, actividad de 8 semanas, rachas e hitos */
+        get: operations["ReviewsController_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -797,6 +976,227 @@ export interface components {
             examples?: components["schemas"]["ExampleInputDto"][];
             /** @description Archivar pausa los repasos sin borrar la palabra. */
             archived?: boolean;
+        };
+        CreatePracticeSessionDto: {
+            /** @description Cantidad de palabras. Nunca supera `sessionSize` de las preferencias. */
+            size?: number;
+            /**
+             * @description Si hay menos de 5 vencidas, completar hasta 5 con las próximas a vencer (práctica extra).
+             * @default false
+             */
+            includeExtra: boolean;
+        };
+        SessionVocabularyDto: {
+            /** Format: uuid */
+            id: string;
+            term: string;
+            learningLanguage: string;
+            nativeLanguage: string;
+        };
+        OptionDto: {
+            /** @example a */
+            id: string;
+            /** @example ladrar */
+            text: string;
+        };
+        ExercisePromptDto: {
+            instruction: string;
+            /** @description Frase de contexto (en `cloze`, con el hueco `____`). */
+            context?: string;
+            /** @description Opción múltiple y significado en contexto. */
+            options?: components["schemas"]["OptionDto"][];
+            /** @description Pista (huecos). */
+            hint?: string;
+            /** @description Término a recordar (recuerdo). */
+            term?: string;
+        };
+        ItemResultDto: {
+            /** Format: uuid */
+            attemptId: string;
+            isCorrect: boolean;
+            userAnswer: string | null;
+            expected: string;
+            explanation: string;
+            /** @enum {string} */
+            grade: "again" | "hard" | "good" | "easy";
+            /** Format: date-time */
+            nextReviewAt: string | null;
+        };
+        SessionItemDto: {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            /** @enum {string} */
+            type: "multiple_choice" | "cloze" | "meaning_in_context" | "recall";
+            /**
+             * @description `fallback`: "Ejercicio simple" (sin IA). `demo`: "Modo demo".
+             * @enum {string}
+             */
+            origin: "provider" | "demo" | "fallback" | "manual";
+            /** @description Práctica extra: no cambia la programación de la palabra. */
+            isExtraPractice: boolean;
+            vocabulary: components["schemas"]["SessionVocabularyDto"];
+            prompt: components["schemas"]["ExercisePromptDto"];
+            /** @description Solo en `recall`: el significado, que se muestra antes de autoevaluarse (la evaluación es de la persona). */
+            reveal: string | null;
+            answered: boolean;
+            /** @description Solo en ítems ya respondidos. */
+            result: components["schemas"]["ItemResultDto"] | null;
+        };
+        PracticeSessionDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "in_progress" | "completed" | "abandoned";
+            plannedCount: number;
+            answeredCount: number;
+            correctCount: number;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            completedAt: string | null;
+            items: components["schemas"]["SessionItemDto"][];
+        };
+        PracticeSessionEnvelopeDto: {
+            session: components["schemas"]["PracticeSessionDto"] | null;
+            /**
+             * @description Presente cuando no se creó una sesión porque no hay nada para practicar.
+             * @enum {string}
+             */
+            reason?: "nothing_due";
+            /** Format: date-time */
+            nextDueAt?: string | null;
+        };
+        SummaryItemDto: {
+            /** Format: uuid */
+            vocabularyId: string;
+            term: string;
+            answered: boolean;
+            isCorrect: boolean | null;
+            /** @enum {string|null} */
+            grade: "again" | "hard" | "good" | "easy" | null;
+            isExtraPractice: boolean;
+            /**
+             * Format: date-time
+             * @description Próxima revisión actual.
+             */
+            nextReviewAt: string | null;
+        };
+        SessionSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "in_progress" | "completed" | "abandoned";
+            plannedCount: number;
+            answeredCount: number;
+            correctCount: number;
+            items: components["schemas"]["SummaryItemDto"][];
+        };
+        DueReviewsDto: {
+            /** @description Palabras vencidas ahora (sin archivadas). */
+            dueCount: number;
+            /**
+             * Format: date-time
+             * @description Próxima revisión futura.
+             */
+            nextDueAt: string | null;
+            /** @description Hasta 50, las más atrasadas primero. */
+            items: components["schemas"]["VocabularyItemDto"][];
+        };
+        StatusCountsDto: {
+            new: number;
+            learning: number;
+            reviewing: number;
+            mastered: number;
+        };
+        StreakDto: {
+            /** @description Días seguidos con práctica hasta hoy (o hasta ayer, si hoy todavía no practicaste). */
+            current: number;
+            longest: number;
+        };
+        ReviewSummaryStatsDto: {
+            /** @description Sin contar archivadas. */
+            byStatus: components["schemas"]["StatusCountsDto"];
+            archived: number;
+            totalWords: number;
+            /** @description Vencidas ahora. */
+            dueNow: number;
+            /** @description Vencidas hasta el fin del día en la zona del usuario. */
+            dueToday: number;
+            /** @description Días con al menos una respuesta en los últimos 7 días (incluye hoy). */
+            activeDaysLast7: number;
+            /** @description `null` si la persona desactivó las rachas. */
+            streak: components["schemas"]["StreakDto"] | null;
+        };
+        CreateAttemptDto: {
+            /** Format: uuid */
+            sessionItemId: string;
+            /** @description Opción múltiple: id de la opción (`a`–`d`). Huecos: lo escrito. Recuerdo: la autoevaluación (`again`, `hard`, `good`, `easy`). */
+            answer: string;
+            /** @description Tiempo de respuesta en ms. */
+            responseMs?: number;
+            /**
+             * Format: uuid
+             * @description Generada por el cliente; un reintento con la misma clave no duplica.
+             */
+            idempotencyKey: string;
+        };
+        SessionProgressDto: {
+            answered: number;
+            planned: number;
+            correct: number;
+            completed: boolean;
+        };
+        AttemptResultDto: {
+            /** Format: uuid */
+            attemptId: string;
+            isCorrect: boolean;
+            /** @description Respuesta esperada (texto de la opción correcta, palabra del hueco o significado). */
+            expected: string;
+            explanation: string;
+            /** @example Casi. Era «bark». */
+            feedback: string;
+            /** @enum {string} */
+            grade: "again" | "hard" | "good" | "easy";
+            /**
+             * Format: date-time
+             * @description `null` en práctica extra.
+             */
+            nextReviewAt: string | null;
+            /** @description Se puede cambiar a "Me costó" o "Fácil" (correcta y con efecto en el repaso). */
+            canAdjustGrade: boolean;
+            session: components["schemas"]["SessionProgressDto"] | null;
+        };
+        AdjustGradeDto: {
+            /** @enum {string} */
+            grade: "hard" | "good" | "easy";
+        };
+        ActivityDayDto: {
+            /**
+             * @description Fecha local del usuario.
+             * @example 2026-10-17
+             */
+            date: string;
+            attempts: number;
+            correct: number;
+        };
+        MilestoneDto: {
+            /** @example first_mastered */
+            key: string;
+            /** @example Tu primera palabra dominada */
+            title: string;
+            achieved: boolean;
+        };
+        ProgressDto: {
+            byStatus: components["schemas"]["StatusCountsDto"];
+            archived: number;
+            totalWords: number;
+            /** @description Últimas 8 semanas (56 días), del más antiguo a hoy. */
+            activity: components["schemas"]["ActivityDayDto"][];
+            /** @description Días con práctica dentro de esas 8 semanas. */
+            activeDays: number;
+            streak: components["schemas"]["StreakDto"] | null;
+            milestones: components["schemas"]["MilestoneDto"][];
         };
     };
     responses: never;
@@ -1509,6 +1909,306 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VocabularyDetailDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PracticeController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePracticeSessionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionEnvelopeDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PracticeController_current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionEnvelopeDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PracticeController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PracticeController_finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PracticeController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionSummaryDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ReviewsController_due: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueReviewsDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ReviewsController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSummaryStatsDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ReviewsController_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAttemptDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptResultDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ReviewsController_adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustGradeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptResultDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ReviewsController_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressDto"];
                 };
             };
             /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */

@@ -326,3 +326,76 @@ Evaluación documentada de proveedores de traducción y LLM (calidad, coste, lat
 - Sesiones de práctica que usan `generateExercises` con el plazo de lote (8 s) y respaldo sin IA donde falte, evaluación de respuestas, intentos idempotentes y ajuste de calificación.
 - Pantallas de práctica, resumen y progreso.
 - Antes del despliegue (Fase 7): ejecutar `make eval-language` con el candidato de ADR-0014.
+
+## Fase 5 — Vocabulario, práctica y repetición espaciada (2026-10-17)
+
+> Rama `fase-5-practica`, creada sobre `fase-4-traduccion-ia` (la Fase 4 todavía no estaba fusionada en `main`).
+
+### Entregables
+
+- **Planificador `ladder-v1`** (`backend/src/modules/reviews/scheduler/ladder.ts`):
+  - Función pura, sin base de datos, reloj ni configuración global.
+  - Tests de tabla para cada calificación en cada escalón, los topes, el estado por escalón, los lapsos, escaleras configuradas distintas y la tabla de ejemplos del documento de dominio.
+- **Sesiones de práctica** (`/practice-sessions`):
+  - Toma las vencidas, las más atrasadas primero, y **nunca supera `sessionSize`**.
+  - Práctica extra opcional (hasta 5) que no toca el calendario. Una sesión nueva abandona la anterior.
+  - Se puede retomar, terminar antes y ver el resumen. Las sesiones sin actividad por más de 2 h se cierran solas.
+  - Los enunciados viajan sin soluciones.
+- **Ejercicios:**
+  - Se reutilizan los guardados (el menos servido, sin repetir el último).
+  - Los que faltan se piden al servicio lingüístico en lotes de hasta 10, con plazo de 8 s, y se revalidan antes de guardar.
+  - Si el servicio falla, hay **respaldo sin IA**: opción múltiple con significados de otras palabras (azar con semilla), huecos con un ejemplo guardado y recuerdo con autoevaluación. La interfaz los marca como "Ejercicio simple".
+- **Respuestas** (`POST /reviews/attempts`):
+  - Evaluación en NestJS: opción, huecos normalizados con tolerancia a un error de tipeo en palabras de 6+ letras, y autoevaluación.
+  - El estado de repaso se bloquea (`FOR UPDATE`) mientras se actualiza.
+  - **Idempotente** por clave, también ante envíos simultáneos.
+  - Ajuste "Me costó"/"Fácil" (`PATCH`) dentro de 10 minutos, recalculado desde el escalón anterior.
+- **Pendientes, resumen y progreso** (`/reviews/due`, `/reviews/summary`, `/progress`):
+  - Días locales en la zona horaria del usuario y racha actual y máxima (desactivable; la actual no se "pierde" antes de practicar hoy).
+  - Actividad de 8 semanas e hitos, sin comparaciones con otras personas.
+- **Frontend:**
+  - `/app/practica`: opción múltiple, huecos y recuerdo; feedback; ajuste de calificación; reintento sin duplicar; terminar antes; resumen.
+  - `/app/progreso`, botón "Practicar ahora" en el panel y navegación nueva.
+  - Favicon: faltaba desde la Fase 3 y generaba un 404 en consola.
+- **Documentación:**
+  - `spaced-repetition.md` y `practice-and-exercises.md`, con las decisiones y diferencias de la implementación.
+  - `api-contracts.md`, `testing.md`, READMEs y plan.
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado |
+|---------|-----------|
+| `make contracts` | ✅ OpenAPI y tipos del frontend regenerados, sin diferencias pendientes |
+| `make lint` / `make typecheck` | ✅ sin problemas en los tres componentes |
+| `make test-backend` | ✅ **135 tests** (95 antes): 24 del planificador y 16 de evaluación y respaldo |
+| `make test-backend-e2e` | ✅ **257 tests** (229 antes): 22 de práctica y 6 de pendientes y progreso |
+| `make test-language` | ✅ 181 tests (sin cambios en esta fase) |
+| `make test-frontend` | ✅ **54 tests** (11 archivos; 6 nuevos de práctica y progreso, con axe) |
+| `pnpm build` (frontend) | ✅ chunk principal de 315 kB (99 kB gzip); práctica 10,5 kB y progreso 3,3 kB, cargadas por ruta |
+| `docker compose build` + `up` | ✅ los cuatro servicios `healthy` |
+| Chromium (Playwright, 390 px, claro y oscuro) | ✅ demo → "Practicar ahora" → sesión de 4 ejercicios respondida con teclado → resumen → progreso; axe **0 violaciones** en cada pantalla y tema; sin scroll horizontal; único error de consola, el 401 esperado de `/me` en la portada |
+
+**Criterios de aceptación:**
+- **Recorrido traducir → guardar → practicar → próxima revisión correcta:** lo cubre un test e2e. Antes de los 5 minutos no hay nada que practicar; a los 5, la sesión incluye la palabra y la respuesta correcta la reprograma a +8 h, que es lo que informa `/reviews/due`.
+- **La sesión nunca supera el límite:** test con `sessionSize = 3`, 5 vencidas y `size: 20`.
+- **Los reintentos no duplican:** tests de reintento secuencial y simultáneo con la misma clave; el frontend reusa la clave por ítem.
+
+### Problemas encontrados y corregidos
+
+1. **Contexto de opción múltiple de respaldo:** elegía un ejemplo donde la palabra aparecía dos veces, con otro sentido («The bark of this tree… a bark»). Ahora se prefieren ejemplos con una sola aparición.
+2. **Orden de los errores al responder:** un ítem ya respondido en una sesión de un solo ejercicio devolvía "la sesión terminó" en lugar de "ya respondiste". Se invirtió el orden de las comprobaciones.
+3. **Pantalla de práctica:** al terminar, la recarga de "sesión en curso" desmontaba el resumen. La sesión activa ahora queda fijada en la página.
+4. **Favicon ausente** (404 en consola desde la Fase 3).
+
+### Limitaciones
+
+- **Sin generación en segundo plano al guardar:** los ejercicios se piden al armar la sesión. La primera sesión de una palabra puede tardar hasta el plazo de lote si el proveedor es lento; después se reutilizan. Pasa a la Fase 6.
+- **Si el servicio lingüístico está caído,** cada sesión vuelve a intentar generar los ejercicios faltantes antes de usar el respaldo (falla rápido si la conexión se rechaza; como mucho espera el plazo de lote).
+- **Con la cuenta demo,** el recorrido en navegador solo mostró opción múltiple (sus palabras vencidas están en escalones bajos). Huecos y recuerdo se probaron en los tests e2e y del frontend, no en el navegador.
+- **Lector de pantalla real (NVDA/VoiceOver):** sigue sin probarse (ver Fase 3).
+- **El botón "Este ejercicio está mal"** es de la Fase 6, según el diseño.
+
+### Próximos pasos (Fase 6, a confirmar)
+
+- Integración y calidad: E2E versionado con Playwright, generación de ejercicios al guardar, reporte de ejercicios defectuosos.
+- Revisión de seguridad y rendimiento de las consultas de práctica.

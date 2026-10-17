@@ -20,3 +20,17 @@ export function endOfLocalDay(now: Date, timeZone: string): Date {
   const localEndOfDayAsUtc = Date.UTC(get('year'), get('month') - 1, get('day'), 23, 59, 59, 999);
   return new Date(localEndOfDayAsUtc - offsetMs);
 }
+
+/** Fecha local `AAAA-MM-DD` de un instante en una zona IANA. */
+export function localDate(instant: Date, timeZone: string): string {
+  // en-CA formatea como AAAA-MM-DD.
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    instant,
+  );
+}
+
+/** Suma días a una fecha `AAAA-MM-DD` (calendario, sin zona). */
+export function addDays(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}

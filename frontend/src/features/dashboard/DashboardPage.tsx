@@ -30,14 +30,20 @@ function DueSummary() {
             ? 'Tenés 1 palabra para repasar.'
             : `Tenés ${count} palabras para repasar.`}
       </p>
-      {count > 0 && (
-        <p>
-          <Link to="/app/biblioteca?due=overdue" className="text-accent underline">
-            Ver cuáles son
-          </Link>
-          <span className="text-muted"> · Las sesiones de práctica llegan en una próxima etapa.</span>
-        </p>
-      )}
+      <div className="flex flex-wrap items-center gap-3">
+        {count > 0 ? (
+          <>
+            <LinkButton to="/app/practica">Practicar ahora</LinkButton>
+            <Link to="/app/biblioteca?due=overdue" className="text-accent underline">
+              Ver cuáles son
+            </Link>
+          </>
+        ) : (
+          <LinkButton to="/app/practica" variant="secondary">
+            Practicar igual
+          </LinkButton>
+        )}
+      </div>
     </div>
   );
 }

@@ -20,6 +20,7 @@ describe('Panel', () => {
     });
     renderApp('/app');
     expect(await screen.findByText('Tenés 7 palabras para repasar.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Practicar ahora' })).toHaveAttribute('href', '/app/practica');
     const translator = screen.getByRole('heading', { name: 'Traductor' }).closest('section') as HTMLElement;
     expect(within(translator).getByRole('textbox', { name: /Texto a traducir/ })).toBeInTheDocument();
     expect(within(translator).getByRole('button', { name: 'Traducir' })).toBeInTheDocument();

@@ -212,12 +212,14 @@ Respuesta `200`:
 
 ### Repasos
 
+**Implementado en la Fase 5.**
+
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| GET | `/reviews/due` | `{ "dueCount": 7, "nextDueAt": "…", "items": [ … hasta 50 ] }`. |
-| GET | `/reviews/summary` | Conteos por estado, pendientes hoy, días activos y racha (calculados en la zona del usuario). |
-| POST | `/reviews/attempts` | Registrar respuesta (ver [práctica](../domain/practice-and-exercises.md#responder-post-apiv1reviewsattempts)). Idempotente por `idempotencyKey`. |
-| PATCH | `/reviews/attempts/{id}` | `{ "grade": "hard" | "good" | "easy" }`. Reglas en [spaced-repetition.md](../domain/spaced-repetition.md#ajustar-la-calificación-después). |
+| GET | `/reviews/due` | `{ "dueCount": 7, "nextDueAt": "…", "items": [ … hasta 50 ] }`. Sin archivadas; las más atrasadas primero; `nextDueAt` es la próxima revisión **futura**. |
+| GET | `/reviews/summary` | `{ byStatus: { new, learning, reviewing, mastered }, archived, totalWords, dueNow, dueToday, activeDaysLast7, streak: { current, longest } \| null }`. `dueToday` llega hasta el fin del día en la zona del usuario; `streak` es `null` si desactivó las rachas. La racha actual cuenta hasta hoy, o hasta ayer si hoy todavía no practicó (no se "pierde" a la mañana). |
+| POST | `/reviews/attempts` | `{ sessionItemId, answer, responseMs?, idempotencyKey }` → `200` (ver [práctica](../domain/practice-and-exercises.md#responder-post-apiv1reviewsattempts)). `answer`: id de opción, texto del hueco o, en recuerdo, la calificación. Idempotente por `idempotencyKey`. Errores: `404` (ítem ajeno o inexistente), `409 session_item_already_answered`, `409 practice_session_not_active`, `409 idempotency_key_reused`, `400` (respuesta inválida para el tipo). |
+| PATCH | `/reviews/attempts/{id}` | `{ "grade": "hard" \| "good" \| "easy" }` → el mismo cuerpo que `POST`. Reglas en [spaced-repetition.md](../domain/spaced-repetition.md#ajustar-la-calificación-después); si no se cumplen, `409 grade_adjustment_not_allowed`. |
 
 Ejemplo `POST /reviews/attempts` → `200`:
 
@@ -230,16 +232,21 @@ Ejemplo `POST /reviews/attempts` → `200`:
   "feedback": "Casi. Era «bark».",
   "grade": "again",
   "nextReviewAt": "2026-10-15T19:35:00.000Z",
+  "canAdjustGrade": false,
   "session": { "answered": 3, "planned": 10, "correct": 2, "completed": false }
 }
 ```
 
+`nextReviewAt` es `null` en práctica extra. `canAdjustGrade` es `true` si la respuesta fue correcta y cambia la programación.
+
 ### Sesiones de práctica
+
+**Implementado en la Fase 5.**
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| POST | `/practice-sessions` | `{ "size"?: number, "includeExtra"?: boolean }`. Crea la sesión con sus ítems (enunciados sin soluciones). |
-| GET | `/practice-sessions/current` | Sesión en curso, si existe (para retomar). |
+| POST | `/practice-sessions` | `{ "size"?: 1–20, "includeExtra"?: boolean }` → `200 { session }` o `200 { session: null, reason: "nothing_due", nextDueAt }`. Nunca más que `sessionSize`. Abandona la sesión en curso. Dos creaciones simultáneas → una recibe `409 practice_session_conflict`. |
+| GET | `/practice-sessions/current` | `{ session }` en curso (`null` si no hay), para retomar. |
 | GET | `/practice-sessions/{id}` | Sesión con ítems; las soluciones solo aparecen en ítems ya respondidos. |
 | POST | `/practice-sessions/{id}/finish` | Terminar antes. |
 | GET | `/practice-sessions/{id}/summary` | Resumen final: totales y próxima revisión por palabra. |
@@ -259,15 +266,21 @@ Ejemplo `POST /reviews/attempts` → `200`:
     "context": "The dog started to bark at the mailman.",
     "options": [ { "id": "a", "text": "ladrar" }, { "id": "b", "text": "corteza" }, { "id": "c", "text": "morder" }, { "id": "d", "text": "correr" } ]
   },
-  "answered": false
+  "reveal": null,
+  "answered": false,
+  "result": null
 }
 ```
 
+`origin`: `provider`, `demo` (la interfaz muestra "Modo demo") o `fallback` ("Ejercicio simple"). `reveal` solo tiene valor en `recall` (el significado, porque la persona se autoevalúa). `result` aparece en ítems respondidos: `{ attemptId, isCorrect, userAnswer, expected, explanation, grade, nextReviewAt }`.
+
 ### Progreso
+
+**Implementado en la Fase 5.**
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| GET | `/progress` | Palabras por estado, actividad de las últimas 8 semanas por día local, racha actual y máxima (si están activadas), hitos alcanzados. |
+| GET | `/progress` | `{ byStatus, archived, totalWords, activity: [{ date, attempts, correct }] (56 días locales, del más antiguo a hoy), activeDays, streak \| null, milestones: [{ key, title, achieved }] }`. Hitos: primera palabra, 10 y 50 guardadas, primera y 10 dominadas, 100 repasos y (con rachas) 7 días seguidos. Sin comparaciones con otras personas. |
 
 ### Notificaciones (Fase 7)
 

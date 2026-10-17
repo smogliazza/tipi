@@ -1,6 +1,6 @@
 # Práctica, ejercicios y evaluación
 
-> Estado: aprobado (Fase 0). Implementación en `backend/src/modules/practice` y `reviews` (Fase 5), con contenido generado por `services/language-ai` (Fase 4).
+> Estado: **implementado en la Fase 5** en `backend/src/modules/practice` (sesiones, armado, respuestas) y `reviews` (planificador, pendientes, progreso), con contenido generado por `services/language-ai` (Fase 4). Diferencias con el diseño original, al final del documento.
 
 ## Ciclo de vida del contenido de práctica
 
@@ -93,3 +93,14 @@ Reglas que el servicio lingüístico valida **y** NestJS revalida antes de guard
 - Sin contenido ofensivo ni datos personales inventados de personas reales.
 
 Si un usuario reporta un ejercicio ("Este ejercicio está mal"), se retira (`retired_at`) y se registra para revisión. *(Botón de reporte: Fase 6.)*
+
+## Implementación (Fase 5): decisiones y diferencias con el diseño
+
+- **Sin generación en segundo plano al guardar (todavía).** Los ejercicios se piden al armar la sesión, en un solo lote por par de idiomas (de a 10 palabras, en paralelo, con el plazo de lote `LANGUAGE_SERVICE_BATCH_TIMEOUT_MS`), y se guardan para reutilizarse. Generar al guardar queda para la Fase 6: una promesa suelta en el mismo proceso complica los tests y el cierre ordenado, y el armado ya cubre el caso.
+- **Qué se pide:** `multiple_choice` y `cloze` para cada palabra sin ejercicios generados de su tipo preferido. Antes de guardar, NestJS revalida las reglas de negocio (opciones únicas, una correcta, un solo hueco) y convierte el formato a camelCase (`exercises.prompt/solution`, [schema.md](../database/schema.md)).
+- **Elección:** dentro de los tipos preferidos se prefieren los generados sobre los de respaldo, después el menos servido, y se evita el ejercicio del último intento de esa palabra si hay otro.
+- **Respaldo:** escalón ≥ 2 → huecos (con un ejemplo guardado donde el término aparece una sola vez como palabra completa) → opción múltiple → recuerdo; escalones 0–1 → opción múltiple → recuerdo. Los ejercicios de respaldo también se guardan (`origin = fallback`) porque cada ítem de sesión apunta a un ejercicio.
+- **Recuerdo:** como la evaluación la hace la persona, el ítem incluye el significado (`reveal`) para mostrarlo antes de autoevaluarse. Es la única excepción a "la solución no viaja antes de responder". La respuesta es la calificación (`again`, `hard`, `good`, `easy`) y no se ofrece ajustarla después.
+- **Respuestas:** el estado de repaso se bloquea con `SELECT … FOR UPDATE` dentro de la transacción. Con la misma `idempotencyKey` se devuelve el resultado original (también ante envíos simultáneos). Con otra clave para un ítem ya respondido → `409 session_item_already_answered`; una clave reutilizada para otro ítem → `409 idempotency_key_reused`.
+- **Práctica extra:** no toca `review_states` (ni contadores), solo queda el intento con `affects_schedule = false`.
+- **Abandono:** una tarea cada 10 minutos marca `abandoned` las sesiones sin actividad por más de 2 horas.

@@ -15,7 +15,9 @@ import { CsrfGuard } from './modules/auth/csrf.guard';
 import { IS_LOGIN_ROUTE } from './modules/auth/decorators';
 import { HealthModule } from './modules/health/health.module';
 import { LanguagesModule } from './modules/languages/languages.module';
+import { PracticeModule } from './modules/practice/practice.module';
 import { PreferencesModule } from './modules/preferences/preferences.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
 import { TranslationsModule } from './modules/translations/translations.module';
 import { UsersModule } from './modules/users/users.module';
 import { VocabularyModule } from './modules/vocabulary/vocabulary.module';
@@ -76,6 +78,8 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
     LanguagesModule,
     TranslationsModule,
     VocabularyModule,
+    PracticeModule,
+    ReviewsModule,
   ],
   providers: [
     // Orden: autenticar → CSRF → rate limit (por usuario si hay sesión).

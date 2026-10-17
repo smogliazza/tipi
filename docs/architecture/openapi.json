@@ -1077,6 +1077,475 @@
           "vocabulary"
         ]
       }
+    },
+    "/api/v1/practice-sessions": {
+      "post": {
+        "description": "Abandona la sesión en curso si había una. Sin nada para practicar: `{ session: null, reason: \"nothing_due\", nextDueAt }`. Los enunciados no incluyen soluciones.",
+        "operationId": "PracticeController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePracticeSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeSessionEnvelopeDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Arma una sesión con las palabras vencidas (nunca más que sessionSize)",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/practice-sessions/current": {
+      "get": {
+        "operationId": "PracticeController_current",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeSessionEnvelopeDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sesión en curso, para retomarla (`session: null` si no hay)",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/practice-sessions/{id}": {
+      "get": {
+        "operationId": "PracticeController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeSessionDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sesión con sus ítems; los resultados solo en ítems respondidos",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/practice-sessions/{id}/finish": {
+      "post": {
+        "operationId": "PracticeController_finish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeSessionDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Terminar antes (queda `abandoned`, se conserva lo respondido)",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/practice-sessions/{id}/summary": {
+      "get": {
+        "operationId": "PracticeController_summary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionSummaryDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resumen: totales y próxima revisión por palabra",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/reviews/due": {
+      "get": {
+        "operationId": "ReviewsController_due",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DueReviewsDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Palabras vencidas (hasta 50) y la próxima revisión futura",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/summary": {
+      "get": {
+        "operationId": "ReviewsController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSummaryStatsDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Conteos por estado, pendientes de hoy, días activos y racha (zona del usuario)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/attempts": {
+      "post": {
+        "description": "Idempotente por `idempotencyKey`: un reintento devuelve el mismo resultado sin duplicar. Errores: 409 session_item_already_answered, 409 practice_session_not_active, 409 idempotency_key_reused.",
+        "operationId": "ReviewsController_answer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAttemptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptResultDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registra una respuesta y reprograma la palabra",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/attempts/{id}": {
+      "patch": {
+        "description": "Solo la última respuesta con efecto para esa palabra, dentro de 10 minutos. Si no: 409 grade_adjustment_not_allowed.",
+        "operationId": "ReviewsController_adjust",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustGradeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptResultDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "\"Me costó\" o \"Fácil\" después de una respuesta correcta",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/progress": {
+      "get": {
+        "operationId": "ReviewsController_progress",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Progreso: palabras por estado, actividad de 8 semanas, rachas e hitos",
+        "tags": [
+          "reviews"
+        ]
+      }
     }
   },
   "info": {
@@ -2487,6 +2956,714 @@
             "description": "Archivar pausa los repasos sin borrar la palabra."
           }
         }
+      },
+      "CreatePracticeSessionDto": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Cantidad de palabras. Nunca supera `sessionSize` de las preferencias."
+          },
+          "includeExtra": {
+            "type": "boolean",
+            "default": false,
+            "description": "Si hay menos de 5 vencidas, completar hasta 5 con las próximas a vencer (práctica extra)."
+          }
+        }
+      },
+      "SessionVocabularyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term": {
+            "type": "string"
+          },
+          "learningLanguage": {
+            "type": "string"
+          },
+          "nativeLanguage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "term",
+          "learningLanguage",
+          "nativeLanguage"
+        ]
+      },
+      "OptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "a"
+          },
+          "text": {
+            "type": "string",
+            "example": "ladrar"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ]
+      },
+      "ExercisePromptDto": {
+        "type": "object",
+        "properties": {
+          "instruction": {
+            "type": "string"
+          },
+          "context": {
+            "type": "string",
+            "description": "Frase de contexto (en `cloze`, con el hueco `____`)."
+          },
+          "options": {
+            "description": "Opción múltiple y significado en contexto.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionDto"
+            }
+          },
+          "hint": {
+            "type": "string",
+            "description": "Pista (huecos)."
+          },
+          "term": {
+            "type": "string",
+            "description": "Término a recordar (recuerdo)."
+          }
+        },
+        "required": [
+          "instruction"
+        ]
+      },
+      "ItemResultDto": {
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "userAnswer": {
+            "type": "string",
+            "nullable": true
+          },
+          "expected": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ]
+          },
+          "nextReviewAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "attemptId",
+          "isCorrect",
+          "userAnswer",
+          "expected",
+          "explanation",
+          "grade",
+          "nextReviewAt"
+        ]
+      },
+      "SessionItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "type": "number"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "multiple_choice",
+              "cloze",
+              "meaning_in_context",
+              "recall"
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "provider",
+              "demo",
+              "fallback",
+              "manual"
+            ],
+            "description": "`fallback`: \"Ejercicio simple\" (sin IA). `demo`: \"Modo demo\"."
+          },
+          "isExtraPractice": {
+            "type": "boolean",
+            "description": "Práctica extra: no cambia la programación de la palabra."
+          },
+          "vocabulary": {
+            "$ref": "#/components/schemas/SessionVocabularyDto"
+          },
+          "prompt": {
+            "$ref": "#/components/schemas/ExercisePromptDto"
+          },
+          "reveal": {
+            "type": "string",
+            "nullable": true,
+            "description": "Solo en `recall`: el significado, que se muestra antes de autoevaluarse (la evaluación es de la persona)."
+          },
+          "answered": {
+            "type": "boolean"
+          },
+          "result": {
+            "nullable": true,
+            "description": "Solo en ítems ya respondidos.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ItemResultDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "type",
+          "origin",
+          "isExtraPractice",
+          "vocabulary",
+          "prompt",
+          "reveal",
+          "answered",
+          "result"
+        ]
+      },
+      "PracticeSessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "completed",
+              "abandoned"
+            ]
+          },
+          "plannedCount": {
+            "type": "number"
+          },
+          "answeredCount": {
+            "type": "number"
+          },
+          "correctCount": {
+            "type": "number"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionItemDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "plannedCount",
+          "answeredCount",
+          "correctCount",
+          "startedAt",
+          "completedAt",
+          "items"
+        ]
+      },
+      "PracticeSessionEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PracticeSessionDto"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "nothing_due"
+            ],
+            "description": "Presente cuando no se creó una sesión porque no hay nada para practicar."
+          },
+          "nextDueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "session"
+        ]
+      },
+      "SummaryItemDto": {
+        "type": "object",
+        "properties": {
+          "vocabularyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term": {
+            "type": "string"
+          },
+          "answered": {
+            "type": "boolean"
+          },
+          "isCorrect": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ],
+            "nullable": true
+          },
+          "isExtraPractice": {
+            "type": "boolean"
+          },
+          "nextReviewAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Próxima revisión actual."
+          }
+        },
+        "required": [
+          "vocabularyId",
+          "term",
+          "answered",
+          "isCorrect",
+          "grade",
+          "isExtraPractice",
+          "nextReviewAt"
+        ]
+      },
+      "SessionSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "completed",
+              "abandoned"
+            ]
+          },
+          "plannedCount": {
+            "type": "number"
+          },
+          "answeredCount": {
+            "type": "number"
+          },
+          "correctCount": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryItemDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "plannedCount",
+          "answeredCount",
+          "correctCount",
+          "items"
+        ]
+      },
+      "DueReviewsDto": {
+        "type": "object",
+        "properties": {
+          "dueCount": {
+            "type": "number",
+            "description": "Palabras vencidas ahora (sin archivadas)."
+          },
+          "nextDueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Próxima revisión futura."
+          },
+          "items": {
+            "description": "Hasta 50, las más atrasadas primero.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VocabularyItemDto"
+            }
+          }
+        },
+        "required": [
+          "dueCount",
+          "nextDueAt",
+          "items"
+        ]
+      },
+      "StatusCountsDto": {
+        "type": "object",
+        "properties": {
+          "new": {
+            "type": "number"
+          },
+          "learning": {
+            "type": "number"
+          },
+          "reviewing": {
+            "type": "number"
+          },
+          "mastered": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "new",
+          "learning",
+          "reviewing",
+          "mastered"
+        ]
+      },
+      "StreakDto": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "number",
+            "description": "Días seguidos con práctica hasta hoy (o hasta ayer, si hoy todavía no practicaste)."
+          },
+          "longest": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "current",
+          "longest"
+        ]
+      },
+      "ReviewSummaryStatsDto": {
+        "type": "object",
+        "properties": {
+          "byStatus": {
+            "description": "Sin contar archivadas.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusCountsDto"
+              }
+            ]
+          },
+          "archived": {
+            "type": "number"
+          },
+          "totalWords": {
+            "type": "number"
+          },
+          "dueNow": {
+            "type": "number",
+            "description": "Vencidas ahora."
+          },
+          "dueToday": {
+            "type": "number",
+            "description": "Vencidas hasta el fin del día en la zona del usuario."
+          },
+          "activeDaysLast7": {
+            "type": "number",
+            "description": "Días con al menos una respuesta en los últimos 7 días (incluye hoy)."
+          },
+          "streak": {
+            "nullable": true,
+            "description": "`null` si la persona desactivó las rachas.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StreakDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "byStatus",
+          "archived",
+          "totalWords",
+          "dueNow",
+          "dueToday",
+          "activeDaysLast7",
+          "streak"
+        ]
+      },
+      "CreateAttemptDto": {
+        "type": "object",
+        "properties": {
+          "sessionItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Opción múltiple: id de la opción (`a`–`d`). Huecos: lo escrito. Recuerdo: la autoevaluación (`again`, `hard`, `good`, `easy`)."
+          },
+          "responseMs": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3600000,
+            "description": "Tiempo de respuesta en ms."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generada por el cliente; un reintento con la misma clave no duplica."
+          }
+        },
+        "required": [
+          "sessionItemId",
+          "answer",
+          "idempotencyKey"
+        ]
+      },
+      "SessionProgressDto": {
+        "type": "object",
+        "properties": {
+          "answered": {
+            "type": "number"
+          },
+          "planned": {
+            "type": "number"
+          },
+          "correct": {
+            "type": "number"
+          },
+          "completed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "answered",
+          "planned",
+          "correct",
+          "completed"
+        ]
+      },
+      "AttemptResultDto": {
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "expected": {
+            "type": "string",
+            "description": "Respuesta esperada (texto de la opción correcta, palabra del hueco o significado)."
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "feedback": {
+            "type": "string",
+            "example": "Casi. Era «bark»."
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ]
+          },
+          "nextReviewAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "`null` en práctica extra."
+          },
+          "canAdjustGrade": {
+            "type": "boolean",
+            "description": "Se puede cambiar a \"Me costó\" o \"Fácil\" (correcta y con efecto en el repaso)."
+          },
+          "session": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionProgressDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "attemptId",
+          "isCorrect",
+          "expected",
+          "explanation",
+          "feedback",
+          "grade",
+          "nextReviewAt",
+          "canAdjustGrade",
+          "session"
+        ]
+      },
+      "AdjustGradeDto": {
+        "type": "object",
+        "properties": {
+          "grade": {
+            "type": "string",
+            "enum": [
+              "hard",
+              "good",
+              "easy"
+            ]
+          }
+        },
+        "required": [
+          "grade"
+        ]
+      },
+      "ActivityDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-10-17",
+            "description": "Fecha local del usuario."
+          },
+          "attempts": {
+            "type": "number"
+          },
+          "correct": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "attempts",
+          "correct"
+        ]
+      },
+      "MilestoneDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "first_mastered"
+          },
+          "title": {
+            "type": "string",
+            "example": "Tu primera palabra dominada"
+          },
+          "achieved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "achieved"
+        ]
+      },
+      "ProgressDto": {
+        "type": "object",
+        "properties": {
+          "byStatus": {
+            "$ref": "#/components/schemas/StatusCountsDto"
+          },
+          "archived": {
+            "type": "number"
+          },
+          "totalWords": {
+            "type": "number"
+          },
+          "activity": {
+            "description": "Últimas 8 semanas (56 días), del más antiguo a hoy.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityDayDto"
+            }
+          },
+          "activeDays": {
+            "type": "number",
+            "description": "Días con práctica dentro de esas 8 semanas."
+          },
+          "streak": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StreakDto"
+              }
+            ]
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MilestoneDto"
+            }
+          }
+        },
+        "required": [
+          "byStatus",
+          "archived",
+          "totalWords",
+          "activity",
+          "activeDays",
+          "streak",
+          "milestones"
+        ]
       }
     }
   }
