@@ -83,7 +83,7 @@
     "provider": "demo",
     "model": null,
     "prompt_version": null,
-    "attempts": 0,
+    "attempts": 1,
     "latency_ms": 3,
     "input_tokens": null,
     "output_tokens": null,

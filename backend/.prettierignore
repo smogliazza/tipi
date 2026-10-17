@@ -4,3 +4,4 @@ src/generated
 prisma/migrations
 pnpm-lock.yaml
 prisma/seed-data/demo-dictionary.json
+src/integrations/language-service/contracts

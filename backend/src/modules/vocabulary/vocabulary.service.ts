@@ -5,7 +5,9 @@ import { normalizeTerm } from '../../common/text/normalize-term';
 import { endOfLocalDay } from '../../common/time/time-zone';
 import { AppConfig } from '../../config/app-config';
 import { Prisma, type User } from '../../generated/prisma/client';
+import type { ContentOrigin } from '../../generated/prisma/enums';
 import { PrismaService } from '../../prisma/prisma.service';
+import { TRANSLATION_SCHEMA_VERSION } from '../translations/translations.service';
 import type {
   CreateVocabularyDto,
   ExampleInputDto,
@@ -24,13 +26,32 @@ function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
-function examplesData(examples: ExampleInputDto[]): Prisma.VocabularyExampleCreateManyVocabularyItemInput[] {
-  return examples.map((example, position) => ({
-    sentence: example.sentence.trim(),
-    translation: example.translation?.trim() || null,
-    position,
-    origin: 'manual',
-  }));
+interface VerifiedOrigin {
+  origin: ContentOrigin;
+  provider: string | null;
+  model: string | null;
+  /** Frases de ejemplo que devolvió esa traducción (solo esas heredan el origen). */
+  sentences: Set<string>;
+}
+
+const MANUAL: VerifiedOrigin = { origin: 'manual', provider: null, model: null, sentences: new Set() };
+
+function examplesData(
+  examples: ExampleInputDto[],
+  verified: VerifiedOrigin = MANUAL,
+): Prisma.VocabularyExampleCreateManyVocabularyItemInput[] {
+  return examples.map((example, position) => {
+    const sentence = example.sentence.trim();
+    const fromTranslation = verified.origin !== 'manual' && verified.sentences.has(sentence);
+    return {
+      sentence,
+      translation: example.translation?.trim() || null,
+      position,
+      origin: fromTranslation ? verified.origin : 'manual',
+      provider: fromTranslation ? verified.provider : null,
+      model: fromTranslation ? verified.model : null,
+    };
+  });
 }
 
 /**
@@ -49,6 +70,7 @@ export class VocabularyService {
     await this.assertLanguages(input.learningLanguage, input.nativeLanguage);
     const now = this.clock.now();
     const termNormalized = normalizeTerm(input.term, input.learningLanguage);
+    const verified = input.origin === 'manual' ? MANUAL : await this.verifyOrigin(input, now);
     const firstInterval = this.config.env.SRS_LADDER[0] ?? 0;
 
     try {
@@ -66,8 +88,10 @@ export class VocabularyService {
             senses: sensesToJson(input.senses ?? []),
             notes: input.notes?.trim() || null,
             lookupDirection: input.lookupDirection,
-            origin: input.origin,
-            examples: { createMany: { data: examplesData(input.examples ?? []) } },
+            origin: verified.origin,
+            provider: verified.provider,
+            model: verified.model,
+            examples: { createMany: { data: examplesData(input.examples ?? [], verified) } },
           },
         });
         // Al guardar: escalón 0, estado `new`, primera revisión tras el primer intervalo
@@ -199,6 +223,50 @@ export class VocabularyService {
     if (result.count === 0) {
       throw Errors.notFound('No encontramos esa palabra.');
     }
+  }
+
+  /**
+   * Origen real de una palabra que dice venir de una traducción: busca en la caché la
+   * traducción que la produjo (misma dirección, término y significado). Sin coincidencia
+   * (consulta larga no cacheada, entrada vencida o contenido editado), es `manual`.
+   */
+  private async verifyOrigin(input: CreateVocabularyDto, now: Date): Promise<VerifiedOrigin> {
+    const toNative = input.lookupDirection === 'to_native';
+    const [source, target] = toNative
+      ? [input.learningLanguage, input.nativeLanguage]
+      : [input.nativeLanguage, input.learningLanguage];
+    const [queried, translated] = toNative ? [input.term, input.meaning] : [input.meaning, input.term];
+    const entries = await this.prisma.translationCache.findMany({
+      where: {
+        sourceLanguageCode: source,
+        targetLanguageCode: target,
+        examplesLanguageCode: input.learningLanguage,
+        queryNormalized: normalizeTerm(queried, source),
+        schemaVersion: TRANSLATION_SCHEMA_VERSION,
+        expiresAt: { gt: now },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    const expected = normalizeTerm(translated, target);
+    for (const entry of entries) {
+      const result = entry.result as { primaryTranslation?: unknown; examples?: Array<{ sentence?: unknown }> };
+      if (
+        typeof result.primaryTranslation !== 'string' ||
+        normalizeTerm(result.primaryTranslation, target) !== expected
+      ) {
+        continue;
+      }
+      const sentences = new Set(
+        (result.examples ?? []).map((example) => example.sentence).filter((s): s is string => typeof s === 'string'),
+      );
+      return {
+        origin: entry.provider === 'demo' ? 'demo' : 'provider',
+        provider: entry.provider,
+        model: entry.model,
+        sentences,
+      };
+    }
+    return MANUAL;
   }
 
   private async assertLanguages(learning: string, native: string): Promise<void> {

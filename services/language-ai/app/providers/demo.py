@@ -69,7 +69,7 @@ def _usage(started: float) -> Usage:
         provider="demo",
         model=None,
         prompt_version=None,
-        attempts=0,
+        attempts=1,
         latency_ms=round((time.monotonic() - started) * 1000),
         input_tokens=None,
         output_tokens=None,

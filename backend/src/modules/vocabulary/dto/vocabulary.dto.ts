@@ -137,13 +137,14 @@ export class CreateVocabularyDto {
   notes?: string | null;
 
   @ApiProperty({
-    enum: ['manual'],
+    enum: ['manual', 'provider', 'demo'],
     description:
-      'Procedencia. Hasta la Fase 4 solo `manual`: `provider` y `demo` los asignará el backend a partir de una ' +
-      'traducción real, nunca el cliente.',
+      '`manual`: escrita a mano. `provider` o `demo`: viene de una traducción. El backend **no** confía en este ' +
+      'valor: lo verifica contra la caché de traducciones (mismo término y significado) y toma de ahí el origen, ' +
+      'el proveedor y el modelo; si no puede verificarlo, la guarda como `manual`.',
   })
-  @IsIn(['manual'])
-  origin!: 'manual';
+  @IsIn(['manual', 'provider', 'demo'])
+  origin!: 'manual' | 'provider' | 'demo';
 }
 
 export class UpdateVocabularyDto {
