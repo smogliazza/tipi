@@ -100,3 +100,23 @@ def test_invalid_settings_error_never_shows_values(monkeypatch: pytest.MonkeyPat
     message = str(raised.value)
     assert "INTERNAL_SERVICE_TOKEN" in message
     assert secret not in message
+
+
+def test_provider_label_and_structured_output() -> None:
+    settings = build(
+        translation_provider="llm",
+        llm_base_url="https://api.deepseek.com",
+        llm_model="deepseek-flash",
+        llm_structured_output="json_object",
+        llm_provider_label="deepseek",
+    )
+    assert (settings.llm_structured_output, settings.llm_provider_label) == (
+        "json_object",
+        "deepseek",
+    )
+    with pytest.raises(ValidationError):
+        build(llm_structured_output="xml")
+    with pytest.raises(ValidationError):
+        build(llm_provider_label="DeepSeek!")
+    with pytest.raises(ValidationError, match="demo"):
+        build(llm_provider_label="demo")

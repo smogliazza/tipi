@@ -31,6 +31,9 @@ def build_providers(settings: Settings, llm_client: LLMClient | None = None) -> 
             base_url=settings.llm_base_url or "",
             model=settings.llm_model or "",
             api_key=settings.llm_api_key.get_secret_value() if settings.llm_api_key else None,
+            structured_output=settings.llm_structured_output,
+            name=settings.llm_provider_label,
+            reasoning_effort=settings.llm_reasoning_effort,
         )
     options = GenerationOptions(
         max_retries=settings.generation_max_retries,

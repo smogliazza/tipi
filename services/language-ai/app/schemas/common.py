@@ -60,7 +60,9 @@ class OutputModel(BaseModel):
 
 
 class Usage(OutputModel):
-    provider: str = Field(description="`demo` u `openai_compatible`.")
+    provider: str = Field(
+        description="`demo` o la etiqueta del proveedor LLM (`LLM_PROVIDER_LABEL`)."
+    )
     model: str | None
     prompt_version: str | None = Field(description="Por ejemplo `translate/v1`.")
     attempts: int = Field(ge=0, le=3)

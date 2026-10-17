@@ -70,6 +70,9 @@ Leyenda: **Oblig.** = obligatoria siempre; **Prod.** = obligatoria en producció
 | `LLM_API_KEY` | (secreto) | Si `llm` remoto | Vacío para Ollama local. |
 | `LLM_MODEL` | `nombre-del-modelo` | Si `llm` | Modelo. |
 | `LLM_TIMEOUT_S` | `12` | Opc. | Timeout por llamada al proveedor. |
+| `LLM_STRUCTURED_OUTPUT` | `json_schema` | Opc. | `json_schema` (OpenAI, Ollama, vLLM), `json_object` (DeepSeek) o `prompt`. Ver [ADR-0015](../architecture/decisions/ADR-0015-portabilidad-proveedor.md). |
+| `LLM_PROVIDER_LABEL` | `openai_compatible` | Opc. | Nombre del proveedor en métricas, caché y procedencia (`[a-z0-9_]`, no `demo`). |
+| `LLM_REASONING_EFFORT` | (vacío) | Opc. | `none`, `minimal`, `low`, `medium` o `high`; se envía tal cual. Útil con modelos que "piensan" (Qwen3, GPT-5). |
 | `LLM_PRICE_INPUT_PER_MTOK` | `0.20` | Opc. | USD por millón de tokens de entrada (para estimar coste). Sin configurar, `estimated_cost_usd` es `null`. |
 | `LLM_PRICE_OUTPUT_PER_MTOK` | — | Opc. | USD por millón de tokens de salida. |
 | `GENERATION_MAX_RETRIES` | `1` | Opc. | Regeneraciones si la salida no valida (máx. 2). |
@@ -87,13 +90,26 @@ CONTENT_PROVIDER=llm
 LLM_BASE_URL=https://api.openai.com/v1
 LLM_API_KEY=sk-...
 LLM_MODEL=gpt-5.4-nano
+LLM_PROVIDER_LABEL=openai
 LLM_PRICE_INPUT_PER_MTOK=0.20
 LLM_PRICE_OUTPUT_PER_MTOK=1.25
+
+# DeepSeek (solo admite json_object). Precio de tarifa valle; en horario pico es el doble.
+LLM_BASE_URL=https://api.deepseek.com
+LLM_API_KEY=sk-...
+LLM_MODEL=deepseek-flash
+LLM_STRUCTURED_OUTPUT=json_object
+LLM_PROVIDER_LABEL=deepseek
+LLM_PRICE_INPUT_PER_MTOK=0.15
+LLM_PRICE_OUTPUT_PER_MTOK=0.60
 
 # Ollama local (desarrollo, sin coste por token). Desde Docker, el host es host.docker.internal.
 LLM_BASE_URL=http://localhost:11434/v1
 LLM_API_KEY=
 LLM_MODEL=qwen3:8b
+LLM_PROVIDER_LABEL=self_hosted
+LLM_REASONING_EFFORT=none
+LLM_TIMEOUT_S=60
 LLM_PRICE_INPUT_PER_MTOK=0
 LLM_PRICE_OUTPUT_PER_MTOK=0
 ```

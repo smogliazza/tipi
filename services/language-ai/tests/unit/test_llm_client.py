@@ -145,3 +145,63 @@ def test_strict_schema_turns_discriminated_union_into_any_of() -> None:
     text = json.dumps(strict_json_schema(GeneratedBatch.model_json_schema()))
     assert "oneOf" not in text and "anyOf" in text
     assert '"const"' not in text and "discriminator" not in text
+
+
+def run_mode(
+    mode: str, messages: list[Message] | None = None, reasoning_effort: str | None = None
+) -> dict[str, Any]:
+    seen: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(request.content))
+        return ok('{"a": 1}')
+
+    async def go() -> None:
+        client = OpenAICompatibleClient(
+            base_url="https://llm.example/v1",
+            model="m",
+            transport=httpx.MockTransport(handler),
+            structured_output=mode,  # type: ignore[arg-type]
+            name="deepseek",
+            reasoning_effort=reasoning_effort,
+        )
+        try:
+            await client.complete_structured(
+                messages or [Message("system", "s"), Message("user", "u")],
+                "Out",
+                {"type": "object", "properties": {"a": {"type": "integer"}}},
+                3.0,
+            )
+        finally:
+            await client.aclose()
+
+    asyncio.run(go())
+    return seen
+
+
+def test_json_object_mode_for_deepseek() -> None:
+    body = run_mode("json_object")
+    assert body["response_format"] == {"type": "json_object"}
+    # Un solo mensaje de sistema, con el esquema agregado (DeepSeek exige pedir JSON).
+    roles = [m["role"] for m in body["messages"]]
+    assert roles == ["system", "user"]
+    system = body["messages"][0]["content"]
+    assert system.startswith("s\n\n") and "JSON Schema" in system and '"a"' in system
+
+
+def test_prompt_mode_sends_no_response_format() -> None:
+    body = run_mode("prompt", [Message("user", "u")])
+    assert "response_format" not in body
+    assert body["messages"][0]["role"] == "system"
+    assert "JSON Schema" in body["messages"][0]["content"]
+
+
+def test_json_schema_mode_keeps_messages_untouched() -> None:
+    body = run_mode("json_schema")
+    assert body["response_format"]["type"] == "json_schema"
+    assert body["messages"][0]["content"] == "s"
+
+
+def test_reasoning_effort_is_sent_only_when_configured() -> None:
+    assert "reasoning_effort" not in run_mode("json_schema")
+    assert run_mode("json_schema", reasoning_effort="none")["reasoning_effort"] == "none"
