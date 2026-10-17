@@ -52,6 +52,12 @@ Sin claves de ningún proveedor, se verificó con una **IA propia** corriendo en
   - Tardó **109 s** por traducción en esta CPU.
 - **Modo de pensamiento de Qwen3:** con una consulta mínima, 25 s con pensamiento activo frente a 1 s con `none`.
 
+- **Evaluación completa con Qwen3 8B en CPU** (`make eval-language`, [informe](../ai-evaluations/2026-10-17-qwen3-8b.md)):
+  - 6 de 14 casos pasan las comprobaciones automáticas.
+  - Latencia p50 de 102 s y p95 de 231 s.
+  - 4 fallos son timeouts.
+  - Errores de calidad en palabras comunes («bark» → «ronquido») y en modismos.
+
 **Conclusión:** la independencia del proveedor está comprobada de punta a punta con un modelo propio. Un modelo de 8B traduce con calidad razonable, pero en CPU es inviable para uso interactivo: **una IA propia en producción necesita GPU**, con los costos estimados en [ai-providers.md](../ai-providers.md).
 
 ## Consecuencias

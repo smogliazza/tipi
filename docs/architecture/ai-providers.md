@@ -113,7 +113,7 @@ Hardware local (biblioteca de Ollama): `qwen3:4b` ≈ 2,5 GB y `qwen3:8b` ≈ 5,
 
 ### Latencia
 
-No se midió: no había credenciales ni GPU en el entorno de la Fase 4. El campo `usage.latency_ms` de cada respuesta y `provider_usage_logs.latency_ms` permiten medir p50/p95 reales en cuanto se configure un proveedor; `make eval-language` informa la latencia por caso.
+Por API no se midió: no había credenciales. Con una IA propia en **CPU** (Qwen3 8B en Ollama, 4 núcleos, sin GPU) sí se midió: p50 de 102 s y p95 de 231 s por caso, y solo 6 de 14 casos pasaron las comprobaciones automáticas ([informe](ai-evaluations/2026-10-17-qwen3-8b.md), [ADR-0015](decisions/ADR-0015-portabilidad-proveedor.md)). Una IA propia en producción necesita GPU. El campo `usage.latency_ms` de cada respuesta y `provider_usage_logs.latency_ms` permiten medir p50/p95 reales en cuanto se configure un proveedor; `make eval-language` informa la latencia por caso.
 
 ### Conclusiones
 
