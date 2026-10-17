@@ -32,7 +32,9 @@ describe('contrato interno (JSON Schema)', () => {
     const exported = readdirSync(SERVICE_CONTRACTS).filter((name) => name.endsWith('.schema.json'));
     expect(exported.length).toBeGreaterThanOrEqual(7);
     for (const name of exported) {
-      expect(readFileSync(join(LOCAL_CONTRACTS, name), 'utf8')).toBe(readFileSync(join(SERVICE_CONTRACTS, name), 'utf8'));
+      expect(readFileSync(join(LOCAL_CONTRACTS, name), 'utf8')).toBe(
+        readFileSync(join(SERVICE_CONTRACTS, name), 'utf8'),
+      );
     }
   });
 

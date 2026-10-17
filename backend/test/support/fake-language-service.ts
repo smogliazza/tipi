@@ -53,8 +53,11 @@ export class FakeLanguageService {
     const server = this.server;
     this.server = null;
     if (!server) return;
+    // Primero dejar de aceptar conexiones y después cortar las abiertas (keep-alive del
+    // fetch de Node); en el otro orden, una conexión nueva puede dejar el servidor vivo.
+    const closed = new Promise<void>((resolve) => server.close(() => resolve()));
     server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await closed;
   }
 
   /** Respuesta por defecto de una ruta. */

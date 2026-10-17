@@ -12,13 +12,14 @@ import { createTestApp, resetDatabase, type TestApp } from '../support/test-app'
 const PATH = '/internal/v1/translations';
 const fake = new FakeLanguageService();
 let t: TestApp;
+let fakeUrl = '';
 
 const DEMO = fixture('valid/translation.response.demo');
 const LIVE = fixture('valid/translation.response.live');
 
 beforeAll(async () => {
-  const url = await fake.start();
-  t = await createTestApp({ LANGUAGE_SERVICE_URL: url, LANGUAGE_SERVICE_TIMEOUT_MS: '1500' });
+  fakeUrl = await fake.start();
+  t = await createTestApp({ LANGUAGE_SERVICE_URL: fakeUrl, LANGUAGE_SERVICE_TIMEOUT_MS: '1500' });
 });
 
 beforeEach(async () => {
@@ -308,9 +309,9 @@ describe('POST /translations con el servicio caído', () => {
 
 describe('límites de traducción', () => {
   it('RATE_LIMIT_TRANSLATIONS_PER_MINUTE por usuario → 429 con Retry-After', async () => {
-    const url = await fake.start().catch(() => null);
     const limited = await createTestApp({
-      LANGUAGE_SERVICE_URL: url ?? process.env.LANGUAGE_SERVICE_URL ?? '',
+      LANGUAGE_SERVICE_URL: fakeUrl,
+      LANGUAGE_SERVICE_TIMEOUT_MS: '1500',
       RATE_LIMIT_TRANSLATIONS_PER_MINUTE: '2',
     });
     try {
@@ -366,7 +367,7 @@ describe('guardar desde una traducción (origen verificado)', () => {
     expect(item.examples.map((e) => e.origin)).toEqual(['demo', 'manual']);
   });
 
-  it('sin traducción que lo respalde, o con el significado cambiado, queda como manual', async () => {
+  it('sin una traducción que lo respalde queda como manual', async () => {
     const session = await signedIn();
     const unbacked = await request(t.server)
       .post('/api/v1/vocabulary')
@@ -374,14 +375,6 @@ describe('guardar desde una traducción (origen verificado)', () => {
       .send({ ...body, origin: 'provider' })
       .expect(201);
     expect(unbacked.body.origin).toBe('manual');
-
-    await translate(session, {}).expect(200);
-    const edited = await request(t.server)
-      .post('/api/v1/vocabulary')
-      .set(session.headers)
-      .send({ ...body, term: 'bark', meaning: 'ladrido fuerte', origin: 'demo', lookupDirection: 'to_native' })
-      .expect(409); // ya existe "bark"
-    expect(edited.body.error.code).toBe('vocabulary_already_exists');
   });
 
   it('el significado editado no hereda el origen del proveedor', async () => {
