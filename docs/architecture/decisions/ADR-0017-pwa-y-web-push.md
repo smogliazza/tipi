@@ -13,7 +13,7 @@ La Fase 7 pide evaluar la PWA (P1-01: instalable y "revisión offline limitada",
 
 - **Manifest** (`frontend/public/manifest.webmanifest`) e íconos PNG 192/512, *maskable* y de Apple, generados del favicon.
 - **Service worker escrito a mano** (`frontend/public/sw.js`, ~150 líneas, sin dependencias) en lugar de Workbox o `vite-plugin-pwa`. Lo que hace es poco y así se puede auditar entero: menos superficie y ninguna dependencia de build más.
-  - Páginas: primero la red; sin conexión, la última copia de `index.html`. `/assets/*` (con hash) se guardan al usarse.
+  - Páginas: primero la red; sin conexión, la última copia de `index.html`. `/assets/*` (con hash) se guardan al usarse; dentro de la app se descargan en segundo plano todas las pantallas privadas, para que abran sin conexión aunque nunca se hayan visitado.
   - Datos: **solo lecturas** de una lista fija (`/me`, `/preferences`, `/languages`, `/progress`, `/reviews/summary`, `/reviews/due`, `/vocabulary` y `/vocabulary/{id}`), primero a la red y, sin conexión, la última respuesta guardada. Nunca escrituras, login, traducciones, práctica ni exportación.
   - **Privacidad:** la copia de datos (`tipi-data`) se borra al cerrar sesión, al cerrar todas las sesiones, al eliminar la cuenta y cuando la API responde 401. Así, en un dispositivo compartido, la siguiente persona no ve el vocabulario de la anterior.
   - En desarrollo se registra con `?cache=off`: no intercepta nada (no interfiere con Vite) y sirve para probar las notificaciones.

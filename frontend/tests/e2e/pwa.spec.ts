@@ -23,6 +23,19 @@ test('instalable, biblioteca sin conexión y copia borrada al salir', async ({ p
   await page.getByRole('link', { name: /Guardadas recientemente/ }).click();
   await expect(page.getByRole('link', { name: /bark/ })).toBeVisible();
 
+  // Las pantallas principales ya quedaron guardadas, aunque todavía no se hayan abierto.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const shell = (await caches.keys()).find((name) => name.startsWith('tipi-shell-'));
+        const urls = shell ? (await (await caches.open(shell)).keys()).map((request) => request.url) : [];
+        return ['PracticePage', 'ProgressPage', 'SettingsPage'].filter(
+          (screen) => !urls.some((url) => url.includes(`/assets/${screen}-`)),
+        );
+      }),
+    )
+    .toEqual([]);
+
   // Sin conexión: la página se abre igual, con la biblioteca guardada y el aviso.
   await context.setOffline(true);
   await page.reload();

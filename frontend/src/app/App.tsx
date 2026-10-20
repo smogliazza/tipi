@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router';
 import { AppLayout } from '../components/AppLayout';
 import { LoadingState } from '../components/Feedback';
@@ -8,22 +8,41 @@ import { LandingPage } from '../features/landing/LandingPage';
 import { RequireAuth } from '../features/session/RequireAuth';
 
 // Las pantallas privadas se cargan por ruta: la landing no descarga formularios ni validación.
-const DashboardPage = lazy(() =>
-  import('../features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
-);
-const AddWordPage = lazy(() => import('../features/dashboard/AddWordPage').then((m) => ({ default: m.AddWordPage })));
-const MorePage = lazy(() => import('../features/more/MorePage').then((m) => ({ default: m.MorePage })));
-const LibraryPage = lazy(() => import('../features/library/LibraryPage').then((m) => ({ default: m.LibraryPage })));
-const WordDetailPage = lazy(() =>
-  import('../features/library/WordDetailPage').then((m) => ({ default: m.WordDetailPage })),
-);
+const screens = {
+  dashboard: () => import('../features/dashboard/DashboardPage'),
+  addWord: () => import('../features/dashboard/AddWordPage'),
+  more: () => import('../features/more/MorePage'),
+  library: () => import('../features/library/LibraryPage'),
+  wordDetail: () => import('../features/library/WordDetailPage'),
+  practice: () => import('../features/practice/PracticePage'),
+  progress: () => import('../features/progress/ProgressPage'),
+  settings: () => import('../features/settings/SettingsPage'),
+};
+const DashboardPage = lazy(() => screens.dashboard().then((m) => ({ default: m.DashboardPage })));
+const AddWordPage = lazy(() => screens.addWord().then((m) => ({ default: m.AddWordPage })));
+const MorePage = lazy(() => screens.more().then((m) => ({ default: m.MorePage })));
+const LibraryPage = lazy(() => screens.library().then((m) => ({ default: m.LibraryPage })));
+const WordDetailPage = lazy(() => screens.wordDetail().then((m) => ({ default: m.WordDetailPage })));
 const OnboardingPage = lazy(() =>
   import('../features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
 );
-const PracticePage = lazy(() => import('../features/practice/PracticePage').then((m) => ({ default: m.PracticePage })));
-const ProgressPage = lazy(() => import('../features/progress/ProgressPage').then((m) => ({ default: m.ProgressPage })));
-const SettingsPage = lazy(() => import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const PracticePage = lazy(() => screens.practice().then((m) => ({ default: m.PracticePage })));
+const ProgressPage = lazy(() => screens.progress().then((m) => ({ default: m.ProgressPage })));
+const SettingsPage = lazy(() => screens.settings().then((m) => ({ default: m.SettingsPage })));
 const SystemStatus = lazy(() => import('../features/status/SystemStatus').then((m) => ({ default: m.SystemStatus })));
+
+/**
+ * Dentro de la app, descarga en segundo plano el resto de las pantallas: así el service worker
+ * las guarda y abren sin conexión aunque nunca se hayan visitado (ADR-0017).
+ */
+function AppShell() {
+  useEffect(() => {
+    const preload = () => Object.values(screens).forEach((load) => void load().catch(() => undefined));
+    const timer = window.setTimeout(preload, 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return <AppLayout />;
+}
 
 function Page({ children }: { children: ReactNode }) {
   return <Suspense fallback={<LoadingState />}>{children}</Suspense>;
@@ -75,7 +94,7 @@ export function AppRoutes() {
               </Page>
             }
           />
-          <Route element={<AppLayout />}>
+          <Route element={<AppShell />}>
             <Route
               index
               element={
