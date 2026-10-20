@@ -97,6 +97,9 @@ describe('validateEnv', () => {
     expect(issuesOf({ ...BASE, ...push })).toEqual([]);
     expect(issuesOf({ ...BASE, VAPID_PUBLIC_KEY: 'BPub' }).join()).toContain('se configuran juntas');
     expect(issuesOf({ ...BASE, ...push, VAPID_SUBJECT: 'hola@example.com' }).join()).toContain('mailto:');
+    // El valor de ejemplo que imprimía `pnpm push:keys` no es un sujeto válido.
+    expect(issuesOf({ ...BASE, ...push, VAPID_SUBJECT: 'mailto:<un email de contacto>' }).join()).toContain('mailto:');
+    expect(issuesOf({ ...BASE, ...push, VAPID_SUBJECT: 'https://tipi.example.com' })).toEqual([]);
     const short = issuesOf({ ...BASE, ...push, PUSH_SUBSCRIPTION_ENCRYPTION_KEY: Buffer.alloc(16).toString('base64') });
     expect(short.join()).toContain('32 bytes');
     // El valor de la clave nunca aparece en el mensaje.

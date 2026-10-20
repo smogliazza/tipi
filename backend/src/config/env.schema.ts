@@ -116,7 +116,11 @@ export const envSchema = z
       (value) => (value === '' ? undefined : value),
       z
         .string()
-        .regex(/^(mailto:|https:\/\/)/, 'debe empezar con mailto: o https://')
+        // Los servicios de push (sobre todo Apple) rechazan un sujeto mal formado.
+        .regex(
+          /^(mailto:[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+|https:\/\/[^\s<>]+)$/,
+          'debe ser mailto:<email válido> o una URL https://',
+        )
         .optional(),
     ),
     PUSH_SUBSCRIPTION_ENCRYPTION_KEY: z.preprocess(

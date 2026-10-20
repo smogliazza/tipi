@@ -63,7 +63,25 @@ export class PushSubscriptionDto {
   createdAt!: string;
 }
 
+export const PUSH_PROBLEMS = ['credentials', 'network', 'rejected'] as const;
+export type PushProblem = (typeof PUSH_PROBLEMS)[number];
+
 export class PushTestResultDto {
-  @ApiProperty({ description: 'Navegadores a los que se envió la notificación de prueba.' })
+  @ApiProperty({ description: 'Navegadores que aceptaron la notificación de prueba.' })
   sent!: number;
+
+  @ApiProperty({ description: 'Envíos que fallaron (la suscripción se conserva).' })
+  failed!: number;
+
+  @ApiProperty({ description: 'Suscripciones anuladas por el navegador, que se borraron.' })
+  removed!: number;
+
+  @ApiProperty({
+    enum: PUSH_PROBLEMS,
+    nullable: true,
+    description:
+      'Si algún envío falló: `credentials` (el servicio de push rechazó las claves VAPID; suele pasar si se ' +
+      'regeneraron después de suscribirse), `network` (el servidor no pudo conectarse) o `rejected` (otro rechazo).',
+  })
+  problem!: PushProblem | null;
 }

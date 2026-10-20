@@ -1,5 +1,10 @@
 import type { SubscriptionKeys } from '../../src/modules/notifications/push-crypto';
-import { PushSender, type PushPayload, type PushResult } from '../../src/modules/notifications/push-sender';
+import {
+  PushSender,
+  type PushOutcome,
+  type PushPayload,
+  type PushResult,
+} from '../../src/modules/notifications/push-sender';
 
 export interface SentPush {
   endpoint: string;
@@ -10,11 +15,12 @@ export interface SentPush {
 /** Emisor de Web Push simulado: registra los envíos y responde según `results` (por defecto `ok`). */
 export class FakePushSender extends PushSender {
   readonly sent: SentPush[] = [];
-  readonly results = new Map<string, PushResult>();
+  readonly results = new Map<string, PushResult | PushOutcome>();
 
-  send(endpoint: string, keys: SubscriptionKeys, payload: PushPayload): Promise<PushResult> {
+  send(endpoint: string, keys: SubscriptionKeys, payload: PushPayload): Promise<PushOutcome> {
     this.sent.push({ endpoint, keys, payload });
-    return Promise.resolve(this.results.get(endpoint) ?? 'ok');
+    const scripted = this.results.get(endpoint) ?? 'ok';
+    return Promise.resolve(typeof scripted === 'string' ? { result: scripted } : scripted);
   }
 
   reset(): void {
