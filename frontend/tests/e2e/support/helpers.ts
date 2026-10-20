@@ -22,6 +22,10 @@ export const MEANINGS: Record<string, string> = Object.fromEntries(
 
 /** Auditoría axe (WCAG 2.1 AA) de la página actual; falla con la lista de problemas. */
 export async function expectAccessible(page: Page): Promise<void> {
+  // Las entradas animadas (ADR-0019) arrancan transparentes: auditar el estado final, no un cuadro intermedio.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))),
+  );
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(
     results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(' | ')}`),
@@ -41,7 +45,7 @@ export async function answerCorrectly(page: Page, meanings: Record<string, strin
   await expect(reveal.or(gap).or(radios.first())).toBeVisible();
 
   if (await reveal.isVisible()) {
-    const term = (await page.locator('p.text-3xl').innerText()).trim();
+    const term = (await page.getByTestId('recall-term').innerText()).trim();
     await reveal.click();
     await page.getByRole('button', { name: 'Bien', exact: true }).click();
     return term;
@@ -59,7 +63,11 @@ export async function answerCorrectly(page: Page, meanings: Record<string, strin
   const legend = await page.locator('legend').first().innerText();
   const term = /«(.+?)»/.exec(legend)?.[1];
   if (!term || !meanings[term]) throw new Error(`No se reconoce el término en «${legend}».`);
-  await page.getByRole('radio', { name: meanings[term], exact: true }).check();
+  // Las opciones son fichas: el radio está oculto visualmente y se elige tocando la ficha.
+  await page
+    .locator('label')
+    .filter({ has: page.getByRole('radio', { name: meanings[term], exact: true }) })
+    .click();
   await page.getByRole('button', { name: 'Responder' }).click();
   return term;
 }

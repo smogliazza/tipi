@@ -11,6 +11,8 @@ import { RequireAuth } from '../features/session/RequireAuth';
 const DashboardPage = lazy(() =>
   import('../features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 );
+const AddWordPage = lazy(() => import('../features/dashboard/AddWordPage').then((m) => ({ default: m.AddWordPage })));
+const MorePage = lazy(() => import('../features/more/MorePage').then((m) => ({ default: m.MorePage })));
 const LibraryPage = lazy(() => import('../features/library/LibraryPage').then((m) => ({ default: m.LibraryPage })));
 const WordDetailPage = lazy(() =>
   import('../features/library/WordDetailPage').then((m) => ({ default: m.WordDetailPage })),
@@ -32,7 +34,7 @@ function NotFoundPage() {
     <main id="main" className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-16">
       <PageHeading title="No encontramos esta página" />
       <p className="text-muted">Puede que el enlace esté mal escrito o que la página ya no exista.</p>
-      <Link to="/" className="text-accent underline">
+      <Link to="/" className="text-accent-text underline">
         Ir al inicio
       </Link>
     </main>
@@ -87,6 +89,22 @@ export function AppRoutes() {
               element={
                 <Page>
                   <PracticePage />
+                </Page>
+              }
+            />
+            <Route
+              path="mas"
+              element={
+                <Page>
+                  <MorePage />
+                </Page>
+              }
+            />
+            <Route
+              path="agregar"
+              element={
+                <Page>
+                  <AddWordPage />
                 </Page>
               }
             />

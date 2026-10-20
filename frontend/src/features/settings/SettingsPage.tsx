@@ -262,10 +262,7 @@ function ExportSection() {
   return (
     <Card>
       <h2 className="text-xl font-semibold">Descargar tus datos</h2>
-      <p className="mt-2 text-muted">
-        Una copia de todo lo que guardaste: cuenta, preferencias, vocabulario con ejemplos, historial de práctica y
-        reportes. El CSV tiene solo el vocabulario, para abrirlo en una planilla.
-      </p>
+      <p className="mt-2 text-muted">Una copia de todo lo tuyo. El CSV trae solo las palabras, para una planilla.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <a className={buttonClass('secondary')} href={`${API_BASE_URL}/me/export?format=json`} download>
           Descargar todo (JSON)
@@ -295,9 +292,7 @@ function DeleteAccountSection({ me }: { me: Me }) {
   return (
     <Card>
       <h2 className="text-xl font-semibold">Eliminar cuenta</h2>
-      <p className="mt-2 text-muted">
-        Borra tu cuenta y todos tus datos: vocabulario, ejemplos, historial y preferencias. No se puede deshacer.
-      </p>
+      <p className="mt-2 text-muted">Borra tu cuenta y todo lo que guardaste. No se puede deshacer.</p>
       <div className="mt-4">
         <Button variant="danger" onClick={() => setOpen(true)}>
           Eliminar mi cuenta
@@ -348,11 +343,11 @@ export function SettingsPage() {
       <SessionsSection me={me} />
       <Card>
         <h2 className="text-xl font-semibold">Privacidad</h2>
-        <p className="mt-2 text-muted">
-          Guardamos tu nombre y email de Google, tus preferencias, tu vocabulario y tus respuestas para programar los
-          repasos. No guardamos contraseñas ni tu dirección IP. Las palabras que traduzcas se envían al proveedor de
-          traducción sin tus datos personales.
-        </p>
+        <ul className="mt-2 flex flex-col gap-1 text-muted">
+          <li>Guardamos tu nombre, email, preferencias, palabras y respuestas.</li>
+          <li>Nada de contraseñas ni tu dirección IP.</li>
+          <li>Lo que traducís viaja al proveedor sin tus datos.</li>
+        </ul>
       </Card>
       <ExportSection />
       <DeleteAccountSection me={me} />

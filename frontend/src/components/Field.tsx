@@ -7,8 +7,8 @@ import {
 } from 'react';
 
 const CONTROL =
-  'w-full rounded-xl border border-line bg-surface px-3 py-2 text-ink placeholder:text-muted ' +
-  'aria-[invalid=true]:border-error min-h-11';
+  'w-full rounded-2xl border-2 border-line bg-surface px-4 py-2.5 text-ink placeholder:text-muted min-h-12 ' +
+  'transition-colors focus:border-accent aria-[invalid=true]:border-error';
 
 interface FieldShellProps {
   id: string;
@@ -21,7 +21,7 @@ interface FieldShellProps {
 function FieldShell({ id, label, hint, error, children }: FieldShellProps) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+      <label htmlFor={id} className="font-semibold">
         {label}
       </label>
       {children}
@@ -52,15 +52,16 @@ export function TextField({
   hint,
   error,
   id: givenId,
+  large = false,
   ...rest
-}: Common & InputHTMLAttributes<HTMLInputElement>) {
+}: Common & InputHTMLAttributes<HTMLInputElement> & { large?: boolean }) {
   const generated = useId();
   const id = givenId ?? generated;
   return (
     <FieldShell id={id} label={label} hint={hint} error={error}>
       <input
         id={id}
-        className={CONTROL}
+        className={large ? `${CONTROL} min-h-16 text-2xl font-semibold` : CONTROL}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         {...rest}

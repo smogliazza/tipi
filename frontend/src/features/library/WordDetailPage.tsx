@@ -90,8 +90,8 @@ function Detail({ word, timezone }: { word: VocabularyDetail; timezone: string }
   return (
     <>
       <div className="flex flex-col gap-2">
-        <Link to="/app/biblioteca" className="text-accent underline">
-          ← Volver a la biblioteca
+        <Link to="/app/biblioteca" className="text-accent-text underline">
+          ← Volver a mis palabras
         </Link>
         <PageHeading title={word.term}>
           <span lang={word.learningLanguage}>{word.term}</span>
@@ -229,8 +229,8 @@ export function WordDetailPage() {
           <PageHeading title="Palabra no encontrada" />
           <EmptyState title="No encontramos esa palabra">
             <p className="text-muted">Puede que la hayas eliminado.</p>
-            <Link to="/app/biblioteca" className="text-accent underline">
-              Volver a la biblioteca
+            <Link to="/app/biblioteca" className="text-accent-text underline">
+              Volver a mis palabras
             </Link>
           </EmptyState>
         </>

@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeftRight, BookmarkPlus, CheckCircle2, Languages, Target } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { Button } from '../../components/Button';
+import { Button, LinkButton } from '../../components/Button';
 import { Alert, Badge, DemoBadge } from '../../components/Feedback';
 import { TextField } from '../../components/Field';
 import { useToast } from '../../components/Toasts';
@@ -39,12 +40,15 @@ function Result({ result }: { result: Translation }) {
   const { notify } = useToast();
   const body = toVocabulary(result);
   const [savedId, setSavedId] = useState<string | null>(result.saveHint?.alreadySavedId ?? null);
+  const [justSaved, setJustSaved] = useState(false);
   const save = useMutation({
     mutationFn: (input: CreateVocabulary) => endpoints.createVocabulary(input),
     onSuccess: (item) => {
       notify(`Guardaste «${item.term}». La vas a repasar en unos minutos.`);
       setSavedId(item.id);
+      setJustSaved(true);
       void client.invalidateQueries({ queryKey: queryKeys.vocabularyLists });
+      void client.invalidateQueries({ queryKey: queryKeys.reviews });
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'vocabulary_already_exists') {
@@ -56,22 +60,31 @@ function Result({ result }: { result: Translation }) {
   const target = result.targetLanguage;
   const learning = result.saveHint?.learningLanguage;
   return (
-    <div className="flex flex-col gap-4 border-t border-line pt-4" aria-live="polite">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-        <p className="text-2xl font-semibold" lang={target}>
+    <section
+      aria-live="polite"
+      aria-label="Resultado"
+      className="animate-rise flex flex-col gap-5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
+    >
+      <div className="flex flex-col gap-2">
+        <p className="text-muted" lang={result.sourceLanguage}>
+          {result.sourceText}
+        </p>
+        <p className="font-display text-4xl font-semibold text-accent-text" lang={target}>
           {result.primaryTranslation}
         </p>
-        {result.partOfSpeech && <span className="text-muted">{PART_OF_SPEECH_LABELS[result.partOfSpeech]}</span>}
-        {result.register && result.register !== 'neutral' && <Badge>{REGISTER_LABELS[result.register]}</Badge>}
-        {result.mode === 'demo' && <DemoBadge />}
+        <div className="flex flex-wrap gap-2">
+          {result.partOfSpeech && <Badge>{PART_OF_SPEECH_LABELS[result.partOfSpeech]}</Badge>}
+          {result.register && result.register !== 'neutral' && <Badge>{REGISTER_LABELS[result.register]}</Badge>}
+          {result.mode === 'demo' && <DemoBadge />}
+        </div>
       </div>
 
       {result.senses.length > 0 && (
         <div>
-          <h3 className="font-semibold">Otros sentidos</h3>
-          <ul className="mt-1 list-disc ps-6">
+          <h2 className="mb-2 font-sans text-base font-bold">Otros sentidos</h2>
+          <ul className="flex flex-wrap gap-2">
             {result.senses.map((sense) => (
-              <li key={sense.meaning} lang={target}>
+              <li key={sense.meaning} lang={target} className="rounded-2xl bg-surface-muted px-3 py-1.5">
                 {sense.meaning}
                 {sense.partOfSpeech && (
                   <span className="text-muted"> · {PART_OF_SPEECH_LABELS[sense.partOfSpeech]}</span>
@@ -85,12 +98,12 @@ function Result({ result }: { result: Translation }) {
 
       {result.examples.length > 0 && (
         <div>
-          <h3 className="font-semibold">Ejemplos</h3>
-          <ul className="mt-1 flex flex-col gap-2">
+          <h2 className="mb-2 font-sans text-base font-bold">Ejemplos</h2>
+          <ul className="flex flex-col gap-2">
             {result.examples.map((example) => (
-              <li key={example.sentence}>
+              <li key={example.sentence} className="rounded-2xl border-l-4 border-vivid bg-surface-muted px-4 py-2">
                 <p lang={learning}>{example.sentence}</p>
-                <p className="text-muted">{example.translation}</p>
+                <p className="text-sm text-muted">{example.translation}</p>
               </li>
             ))}
           </ul>
@@ -99,33 +112,42 @@ function Result({ result }: { result: Translation }) {
 
       {body ? (
         savedId ? (
-          <Alert tone="ok">
-            Ya está en tu biblioteca.{' '}
-            <Link to={`/app/biblioteca/${savedId}`} className="underline">
-              Verla
-            </Link>
-          </Alert>
+          <div className={`flex flex-col gap-3 rounded-2xl bg-ok-bg p-4 text-ok ${justSaved ? 'animate-pop' : ''}`}>
+            <p className="flex items-center gap-2 font-display text-lg font-semibold">
+              <CheckCircle2 className="size-6" aria-hidden />
+              {justSaved ? '¡Guardada!' : 'Ya está en tu biblioteca.'}
+            </p>
+            {justSaved && <p>La vas a poder practicar en unos minutos.</p>}
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to={`/app/biblioteca/${savedId}`} className="font-bold underline">
+                Verla
+              </Link>
+              <LinkButton to="/app/practica" variant="secondary">
+                <Target className="size-5" aria-hidden />
+                Ir a practicar
+              </LinkButton>
+            </div>
+          </div>
         ) : (
           <div className="flex flex-col gap-2">
-            <p className="text-muted">
+            {save.isError && <Alert tone="error">{errorMessage(save.error)}</Alert>}
+            <Button onClick={() => save.mutate(body)} busy={save.isPending} className="w-full">
+              <BookmarkPlus className="size-6" aria-hidden />
+              Guardar para practicar
+            </Button>
+            <p className="text-center text-sm text-muted">
               Se guarda como «{body.term}» = «{body.meaning}».
             </p>
-            {save.isError && <Alert tone="error">{errorMessage(save.error)}</Alert>}
-            <div>
-              <Button onClick={() => save.mutate(body)} busy={save.isPending}>
-                Guardar para practicar
-              </Button>
-            </div>
           </div>
         )
       ) : (
         <p className="text-muted">Para guardarla, traducí desde o hacia tu idioma.</p>
       )}
-    </div>
+    </section>
   );
 }
 
-/** Traductor del panel: `POST /api/v1/translations` y guardar con un toque. */
+/** Traductor del inicio (ADR-0019): `POST /api/v1/translations` y guardar con un toque. */
 export function Translator({ me }: { me: Me }) {
   const names = useLanguages().data?.data;
   const { learningLanguage, nativeLanguage } = me.preferences;
@@ -155,42 +177,51 @@ export function Translator({ me }: { me: Me }) {
     translate.error instanceof ApiError && translate.error.code === 'demo_term_not_available'
       ? ((translate.error.details[0]?.suggestions as string[] | undefined) ?? [])
       : null;
+  const sourceName = languageName(names, source);
+  const targetName = languageName(names, target);
 
   return (
-    <div className="flex flex-col gap-4">
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <p id="translator-direction">
-            De <strong>{languageName(names, source)}</strong> a <strong>{languageName(names, target)}</strong>
-          </p>
+    <div className="flex flex-col gap-5">
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
+      >
+        <div className="flex items-center justify-center gap-2">
+          <span className="flex-1 rounded-2xl bg-accent-soft px-3 py-2 text-center font-display font-semibold text-accent-text capitalize">
+            {sourceName}
+          </span>
           <Button
             type="button"
             variant="secondary"
-            aria-describedby="translator-direction"
+            aria-label={`Invertir: ahora de ${sourceName} a ${targetName}`}
+            size="sm"
             onClick={() => {
               setToNative((value) => !value);
               translate.reset();
             }}
           >
-            Invertir
+            <ArrowLeftRight className="size-5" aria-hidden />
           </Button>
+          <span className="flex-1 rounded-2xl bg-surface-muted px-3 py-2 text-center font-display font-semibold capitalize">
+            {targetName}
+          </span>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="grow">
-            <TextField
-              label={`Texto a traducir (${languageName(names, source)})`}
-              autoComplete="off"
-              lang={source}
-              maxLength={MAX_CHARS}
-              value={text}
-              error={fieldError}
-              onChange={(event) => setText(event.target.value)}
-            />
-          </div>
-          <Button type="submit" busy={translate.isPending}>
-            Traducir
-          </Button>
-        </div>
+        <TextField
+          large
+          label={`Texto a traducir (${sourceName})`}
+          placeholder={toNative ? 'Ej.: bark' : 'Ej.: ladrar'}
+          autoComplete="off"
+          lang={source}
+          maxLength={MAX_CHARS}
+          value={text}
+          error={fieldError}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <Button type="submit" busy={translate.isPending} className="w-full">
+          <Languages className="size-6" aria-hidden />
+          Traducir
+        </Button>
       </form>
 
       {translate.isError &&
@@ -205,6 +236,7 @@ export function Translator({ me }: { me: Me }) {
                       <Button
                         type="button"
                         variant="secondary"
+                        size="sm"
                         onClick={() => {
                           setText(word);
                           run(word);

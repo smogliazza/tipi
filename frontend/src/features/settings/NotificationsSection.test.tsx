@@ -86,7 +86,7 @@ describe('Notificaciones', () => {
     const browser = fakeBrowser();
     const mock = api();
     renderApp('/app/configuracion');
-    expect(await screen.findByText(/Un aviso por día, a la hora que elijas/)).toBeInTheDocument();
+    expect(await screen.findByText(/Un aviso por día, a tu hora/)).toBeInTheDocument();
     expect(browser.requestPermission).not.toHaveBeenCalled();
     await expectNoA11yViolations();
 

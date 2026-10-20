@@ -14,12 +14,13 @@ test('instalable, biblioteca sin conexión y copia borrada al salir', async ({ p
   }
 
   await page.getByRole('button', { name: 'Probar la demo' }).click();
-  await expect(page.getByRole('heading', { name: 'Para repasar' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '¿Qué querés aprender hoy?' })).toBeVisible();
   // El service worker toma el control y guarda lo que se ve.
   await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-  await page.getByRole('link', { name: 'Biblioteca' }).first().click();
+  await page.getByRole('link', { name: 'Más' }).click();
+  await page.getByRole('link', { name: /Guardadas recientemente/ }).click();
   await expect(page.getByRole('link', { name: /bark/ })).toBeVisible();
 
   // Sin conexión: la página se abre igual, con la biblioteca guardada y el aviso.
@@ -30,12 +31,13 @@ test('instalable, biblioteca sin conexión y copia borrada al salir', async ({ p
   await expectAccessible(page);
 
   // Practicar sin conexión: no deja empezar y explica por qué.
-  await page.getByRole('link', { name: 'Practicar' }).first().click();
+  await page.getByRole('link', { name: /^Practicar/ }).click();
   await expect(page.getByText('Para practicar necesitás conexión')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Empezar' })).toBeDisabled();
 
   // Al volver la conexión, cerrar sesión borra la copia de datos (no la de la interfaz).
   await context.setOffline(false);
+  await page.getByRole('link', { name: 'Más' }).click();
   await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Probar la demo' })).toBeVisible();
   const cacheNames = await page.evaluate(() => caches.keys());

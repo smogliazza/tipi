@@ -1,15 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
+import { Award, Flame, Lock } from 'lucide-react';
 import { Link } from 'react-router';
 import { Card, ErrorState, LoadingState } from '../../components/Feedback';
 import { PageHeading } from '../../components/PageHeading';
 import { errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { Progress } from '../../lib/api/types';
+
 const STATUSES = [
-  ['new', 'Nuevas'],
-  ['learning', 'Aprendiendo'],
-  ['reviewing', 'Repasando'],
-  ['mastered', 'Dominadas'],
+  ['new', 'Nuevas', 'bg-info-bg text-info'],
+  ['learning', 'Aprendiendo', 'bg-orange-soft text-orange-text'],
+  ['reviewing', 'Repasando', 'bg-sun-soft text-ink'],
+  ['mastered', 'Dominadas', 'bg-ok-bg text-ok'],
 ] as const;
 
 function days(count: number): string {
@@ -25,9 +27,9 @@ function dayLabel(date: string): string {
 
 function intensity(attempts: number): string {
   if (attempts === 0) return 'bg-surface-muted';
-  if (attempts < 5) return 'bg-accent/40';
-  if (attempts < 15) return 'bg-accent/70';
-  return 'bg-accent';
+  if (attempts < 5) return 'bg-vivid/40';
+  if (attempts < 15) return 'bg-vivid/70';
+  return 'bg-vivid';
 }
 
 /** Actividad de 8 semanas: cuadrícula visual con el detalle de cada día para lectores de pantalla. */
@@ -75,17 +77,17 @@ export function ProgressPage() {
             {progress.data.totalWords === 0 ? (
               <p>
                 Todavía no guardaste palabras.{' '}
-                <Link to="/app" className="text-accent underline">
+                <Link to="/app" className="text-accent-text underline">
                   Traducí una y guardala
                 </Link>
                 .
               </p>
             ) : (
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {STATUSES.map(([status, label]) => (
-                  <div key={status} className="rounded-xl bg-surface-muted px-4 py-3">
-                    <dt className="text-muted">{label}</dt>
-                    <dd className="text-2xl font-semibold">{progress.data.byStatus[status]}</dd>
+                {STATUSES.map(([status, label, tone]) => (
+                  <div key={status} className={`rounded-2xl px-4 py-3 ${tone}`}>
+                    <dt className="font-semibold">{label}</dt>
+                    <dd className="font-display text-3xl font-semibold">{progress.data.byStatus[status]}</dd>
                   </div>
                 ))}
               </dl>
@@ -96,21 +98,26 @@ export function ProgressPage() {
           </Card>
 
           {progress.data.streak && (
-            <Card>
-              <h2 className="mb-2 text-xl font-semibold">Racha</h2>
-              <p className="text-lg">
-                {progress.data.streak.current === 0
-                  ? 'Hoy es un buen día para empezar una racha.'
-                  : `${progress.data.streak.current} ${progress.data.streak.current === 1 ? 'día seguido' : 'días seguidos'} practicando.`}
-              </p>
-              <p className="text-muted">Tu mejor racha: {days(progress.data.streak.longest)}.</p>
-              <p className="mt-2 text-sm text-muted">
-                Podés desactivar las rachas en{' '}
-                <Link to="/app/configuracion" className="underline">
-                  Configuración
-                </Link>
-                .
-              </p>
+            <Card className="flex items-center gap-4">
+              <span className="grid size-16 shrink-0 place-items-center rounded-full bg-orange-soft text-orange-text">
+                <Flame className="size-9" aria-hidden />
+              </span>
+              <div>
+                <h2 className="mb-1 text-xl font-semibold">Racha</h2>
+                <p className="text-lg">
+                  {progress.data.streak.current === 0
+                    ? 'Hoy es un buen día para empezar una racha.'
+                    : `${progress.data.streak.current} ${progress.data.streak.current === 1 ? 'día seguido' : 'días seguidos'} practicando.`}
+                </p>
+                <p className="text-muted">Tu mejor racha: {days(progress.data.streak.longest)}.</p>
+                <p className="mt-2 text-sm text-muted">
+                  Podés desactivar las rachas en{' '}
+                  <Link to="/app/configuracion" className="underline">
+                    Configuración
+                  </Link>
+                  .
+                </p>
+              </div>
             </Card>
           )}
 
@@ -118,12 +125,25 @@ export function ProgressPage() {
 
           <Card>
             <h2 className="mb-3 text-xl font-semibold">Hitos</h2>
-            <ul className="flex flex-col gap-2">
+            <ul className="grid gap-3 sm:grid-cols-2">
               {progress.data.milestones.map((milestone) => (
-                <li key={milestone.key} className={milestone.achieved ? '' : 'text-muted'}>
-                  <span aria-hidden="true">{milestone.achieved ? '★ ' : '☆ '}</span>
-                  {milestone.title}
-                  <span className="sr-only">{milestone.achieved ? ' (logrado)' : ' (pendiente)'}</span>
+                <li
+                  key={milestone.key}
+                  className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${milestone.achieved ? 'bg-sun-soft' : 'bg-surface-muted text-muted'}`}
+                >
+                  <span
+                    className={`grid size-10 shrink-0 place-items-center rounded-full ${milestone.achieved ? 'bg-sun text-on-bright' : 'bg-surface text-muted'}`}
+                  >
+                    {milestone.achieved ? (
+                      <Award className="size-6" aria-hidden />
+                    ) : (
+                      <Lock className="size-5" aria-hidden />
+                    )}
+                  </span>
+                  <span className="font-semibold">
+                    {milestone.title}
+                    <span className="sr-only">{milestone.achieved ? ' (logrado)' : ' (pendiente)'}</span>
+                  </span>
                 </li>
               ))}
             </ul>

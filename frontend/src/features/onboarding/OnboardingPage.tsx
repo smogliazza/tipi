@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { Button } from '../../components/Button';
+import { Wordmark } from '../../components/Logo';
 import { Alert, Card, ErrorState, LoadingState } from '../../components/Feedback';
 import { SelectField } from '../../components/Field';
 import { PageHeading } from '../../components/PageHeading';
@@ -90,13 +91,22 @@ function ReviewStep({
         Vas a aprender <strong>{languageName(names, languages.learningLanguage)}</strong> desde{' '}
         <strong>{languageName(names, languages.nativeLanguage)}</strong>.
       </p>
-      <p>
-        Vas a ver cada palabra de nuevo justo antes de que se te olvide: primero a los pocos minutos, después a las
-        horas, a los días… Podés practicar cuando quieras; si un día no practicás, no pasa nada.
+      <ol className="flex flex-col gap-2">
+        {['A los 5 minutos', 'A las 8 horas', 'Al día siguiente… y cada vez más espaciado'].map((step, index) => (
+          <li key={step} className="flex items-center gap-3 rounded-2xl bg-surface-muted px-4 py-2">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent font-display font-bold text-accent-contrast">
+              {index + 1}
+            </span>
+            {step}
+          </li>
+        ))}
+      </ol>
+      <p className="text-muted">
+        Cada palabra vuelve justo antes de que se te olvide. Si un día no practicás, no pasa nada.
       </p>
       <SelectField
         label="Tu zona horaria"
-        hint="La detectamos con tu navegador. La usamos para mostrarte fechas y horarios de repaso."
+        hint="La detectamos con tu navegador."
         value={timezone}
         onChange={(event) => setTimezone(event.target.value)}
       >
@@ -111,7 +121,7 @@ function ReviewStep({
         <Button variant="secondary" onClick={onBack} disabled={busy}>
           Volver
         </Button>
-        <Button onClick={() => onFinish(timezone)} busy={busy}>
+        <Button onClick={() => onFinish(timezone)} busy={busy} className="flex-1">
           Empezar
         </Button>
       </div>
@@ -144,7 +154,7 @@ export function OnboardingPage() {
 
   return (
     <main id="main" className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-10">
-      <p className="text-lg font-extrabold tracking-widest text-accent">TIPI</p>
+      <Wordmark />
       <PageHeading title={`¡Hola, ${me.displayName}!`} />
       <Card>
         {languages ? (

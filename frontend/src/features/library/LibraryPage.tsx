@@ -67,7 +67,7 @@ export function LibraryPage() {
 
   return (
     <>
-      <PageHeading title="Biblioteca" />
+      <PageHeading title="Mis palabras" />
 
       <Card>
         <form
@@ -160,7 +160,7 @@ export function LibraryPage() {
               {total === 1 ? '1 palabra' : `${total} palabras`}
               {list.isFetching && ' · actualizando…'}
             </p>
-            <ul aria-label="Palabras">
+            <ul aria-label="Palabras" className="flex flex-col gap-1">
               {list.data.data.map((item) => (
                 <WordListItem key={item.id} item={item} />
               ))}
