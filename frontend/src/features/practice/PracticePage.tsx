@@ -7,10 +7,12 @@ import { Alert, Badge, Card, DemoBadge, ErrorState, LoadingState } from '../../c
 import { TextField } from '../../components/Field';
 import { useOnline } from '../../components/OfflineBanner';
 import { PageHeading } from '../../components/PageHeading';
+import { SoundToggle } from '../../components/SoundToggle';
 import { errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { AttemptResult, Me, PracticeSession, SessionItem } from '../../lib/api/types';
 import { formatDateTime, formatRelative } from '../../lib/format/dates';
+import { playSound } from '../../lib/sound/sounds';
 import { useMe } from '../session/useMe';
 import { LanguageChips } from '../shared/LanguageChips';
 import { ReportExercise } from './ReportExercise';
@@ -288,6 +290,13 @@ function Summary({ sessionId, me, onRestart }: { sessionId: string; me: Me; onRe
   });
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
+  const celebrated = useRef(false);
+  const completed = summary.data?.status === 'completed';
+  useEffect(() => {
+    if (!completed || celebrated.current) return;
+    celebrated.current = true;
+    playSound('complete');
+  }, [completed]);
   if (summary.isPending) return <LoadingState label="Armando el resumen…" />;
   if (summary.isError)
     return <ErrorState message={errorMessage(summary.error)} onRetry={() => void summary.refetch()} />;
@@ -377,6 +386,7 @@ function Runner({ initial, me, onRestart }: { initial: PracticeSession; me: Me; 
       return endpoints.answer({ sessionItemId: current.id, answer: value, idempotencyKey: key });
     },
     onSuccess: (res) => {
+      playSound(res.isCorrect ? 'correct' : 'incorrect');
       setResult(res);
       void client.invalidateQueries({ queryKey: queryKeys.reviews });
       void client.invalidateQueries({ queryKey: queryKeys.vocabularyLists });
@@ -432,6 +442,7 @@ function Runner({ initial, me, onRestart }: { initial: PracticeSession; me: Me; 
             style={{ width: `${(doneCount / session.items.length) * 100}%` }}
           />
         </div>
+        <SoundToggle />
       </div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-bold text-muted">
@@ -481,7 +492,10 @@ function StartPanel({ me, onStarted }: { me: Me; onStarted: (session: PracticeSe
   const start = useMutation({
     mutationFn: () => endpoints.startPractice({ includeExtra, learningLanguage: chosen ?? undefined }),
     onSuccess: (envelope) => {
-      if (envelope.session) onStarted(envelope.session);
+      if (envelope.session) {
+        playSound('start');
+        onStarted(envelope.session);
+      }
     },
   });
   const nothing = start.data && !start.data.session ? start.data : null;

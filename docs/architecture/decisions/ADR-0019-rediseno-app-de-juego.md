@@ -55,6 +55,13 @@ Blanco y verde césped, como pidió el fundador, pero corrida del verde lima ama
 - **Sin puntos inventados:** solo se muestra lo que el backend ya calcula (aciertos, racha, hitos, estados). AGENTS.md: nada que aparente funcionar sin hacerlo.
 - Textos cortos. Configuración en grupos con títulos breves.
 
+### Sonidos (agregado el 2026-10-20)
+
+- Cinco sonidos cortos: **guardar** (pop), **empezar** la práctica (barrido), **acierto** (ding-ding), **error** (tono grave y suave, sin retar) y **sesión completa** (arpegio; solo si se terminó, no al cortar antes).
+- Se **sintetizan con Web Audio** (`frontend/src/lib/sound/sounds.ts`): sin archivos de audio, sin licencias, sin red ni dependencias. Si el navegador no tiene Web Audio, simplemente no suenan.
+- Activados por defecto. Se apagan en **Configuración → Sonidos** o con el botón de parlante en la práctica (útil en clase). Es una preferencia **del dispositivo** (`localStorage`, clave `tipi.sounds`): no viaja al servidor, no necesita migración y no es un dato personal.
+- Nunca suenan con la pestaña oculta. El sonido acompaña a lo visual; ninguna información depende solo del sonido.
+
 ### Lo que no cambia
 
 La API, los contratos, la lógica (el frontend sigue sin calcular repasos), la accesibilidad (axe sin violaciones en claro y oscuro, teclado, foco), el soporte offline y la PWA. **No hay logo ni mascota definitivos** (sigue fuera del MVP): la marca es la palabra TIPI con la tipografía nueva y el ícono "T" con los colores nuevos.

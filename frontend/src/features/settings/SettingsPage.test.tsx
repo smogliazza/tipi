@@ -37,6 +37,18 @@ const base = {
 };
 
 describe('Configuración', () => {
+  it('sonidos: se apagan en este dispositivo sin llamar al servidor', async () => {
+    const mock = mockApi(base);
+    renderApp('/app/configuracion');
+    const toggle = await screen.findByRole('checkbox', { name: 'Sonidos al guardar y al practicar' });
+    expect(toggle).toBeChecked();
+    await userEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(localStorage.getItem('tipi.sounds')).toBe('off');
+    expect(mock.callsTo('PUT', '/preferences')).toHaveLength(0);
+    localStorage.clear();
+  });
+
   it('guarda preferencias y valida idiomas distintos', async () => {
     const mock = mockApi({ ...base, 'PUT /preferences': ({ body }) => ({ body }) });
     renderApp('/app/configuracion');

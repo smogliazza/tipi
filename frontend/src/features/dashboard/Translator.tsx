@@ -8,6 +8,7 @@ import { TextField } from '../../components/Field';
 import { useToast } from '../../components/Toasts';
 import { ApiError, errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
+import { playSound } from '../../lib/sound/sounds';
 import type { CreateVocabulary, Me, Translation } from '../../lib/api/types';
 import { PART_OF_SPEECH_LABELS, REGISTER_LABELS } from '../../lib/labels';
 import { languageName, useLanguages } from '../shared/useLanguages';
@@ -45,6 +46,7 @@ function Result({ result }: { result: Translation }) {
   const save = useMutation({
     mutationFn: (input: CreateVocabulary) => endpoints.createVocabulary(input),
     onSuccess: (item) => {
+      playSound('save');
       notify(`Guardaste «${item.term}». La vas a repasar en unos minutos.`);
       setSavedId(item.id);
       setJustSaved(true);

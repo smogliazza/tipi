@@ -22,7 +22,7 @@ src/
   components/   UI accesible: Button (variantes y tamaños), Field, Feedback (Alert, Badge, estados), ConfirmDialog, Toasts, PageHeading,
                 AppLayout (Traducir · Practicar · Más), Logo, OfflineBanner
   lib/          api/ (client con CSRF, endpoints, types desde schema.d.ts generado), format/dates (zona del usuario), labels,
-                pwa/ (registro del service worker, copia offline, Web Push)
+                pwa/ (registro del service worker, copia offline, Web Push), sound/ (sonidos con Web Audio, ADR-0019)
   styles/       tokens.css (identidad, claro/oscuro) · index.css (Tailwind + @theme)
   test/         api-mock (fetch simulado por ruta), render (app completa en una URL), axe, fixtures
 public/         sw.js (service worker escrito a mano, ADR-0017), manifest.webmanifest, íconos
