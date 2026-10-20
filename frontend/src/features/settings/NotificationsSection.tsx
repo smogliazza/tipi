@@ -197,8 +197,7 @@ export function NotificationsSection({ me }: { me: Me }) {
     <Card>
       {heading}
       <p className="text-muted">
-        Un aviso por día, a la hora que elijas y solo si tenés palabras para repasar. Nunca en tu horario silencioso. El
-        aviso no muestra tus palabras.
+        Un aviso por día, a tu hora, solo si tenés palabras para repasar. No muestra tus palabras.
       </p>
       {active && (
         <p className="mt-3">

@@ -76,7 +76,7 @@ describe('Detalle de palabra', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Eliminar definitivamente' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Biblioteca' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mis palabras' })).toBeInTheDocument();
     expect(mock.callsTo('DELETE', `/vocabulary/${ID}`)).toHaveLength(1);
   });
 

@@ -33,7 +33,7 @@ describe('Onboarding', () => {
     await userEvent.selectOptions(screen.getByLabelText('Tu zona horaria'), 'America/Montevideo');
     await userEvent.click(screen.getByRole('button', { name: 'Empezar' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Hola, Ana' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: '¿Qué querés aprender hoy?' })).toBeInTheDocument();
     expect(mock.callsTo('PUT', '/preferences')[0]?.body).toMatchObject({
       nativeLanguage: 'es',
       learningLanguage: 'pt',

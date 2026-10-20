@@ -17,8 +17,10 @@ Interfaz web de TIPI: landing, login, onboarding, traductor, biblioteca, prácti
 ```
 src/
   app/          App.tsx (rutas, carga por ruta), providers.tsx (TanStack Query, avisos)
-  features/     landing · session (useMe, RequireAuth) · onboarding · dashboard · library · settings · status · vocabulary · shared
-  components/   UI accesible: Button, Field, Feedback (Alert, Badge, estados), ConfirmDialog, Toasts, PageHeading, AppLayout, OfflineBanner
+  features/     landing · session (useMe, RequireAuth) · onboarding · dashboard (Traducir, Agregar) · practice · more (menú Más) ·
+                library · progress · settings · status · vocabulary · shared
+  components/   UI accesible: Button (variantes y tamaños), Field, Feedback (Alert, Badge, estados), ConfirmDialog, Toasts, PageHeading,
+                AppLayout (Traducir · Practicar · Más), Logo, OfflineBanner
   lib/          api/ (client con CSRF, endpoints, types desde schema.d.ts generado), format/dates (zona del usuario), labels,
                 pwa/ (registro del service worker, copia offline, Web Push)
   styles/       tokens.css (identidad, claro/oscuro) · index.css (Tailwind + @theme)
@@ -28,6 +30,8 @@ tests/          e2e (Playwright, Fase 6; PWA en Fase 7) · smoke (verificación 
 ```
 
 Convenciones:
+
+- Navegación y estilo según [ADR-0019](../docs/architecture/decisions/ADR-0019-rediseno-app-de-juego.md): el inicio es solo el traductor; lo secundario va en **Más**. Textos cortos. Texto verde siempre con `text-accent-text` (`accent` es para fondos). Íconos de `lucide-react` con `aria-hidden`.
 
 - Toda página usa `PageHeading` (título del documento + foco al navegar) y contempla carga, vacío, error (con reintento) y éxito; "sin conexión" lo muestra `OfflineBanner`.
 - Datos del servidor solo con TanStack Query y `endpoints`/`queryKeys` de `lib/api/endpoints.ts`. Tipos desde `lib/api/types.ts` (generados), nunca escritos a mano.

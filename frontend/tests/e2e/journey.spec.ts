@@ -42,30 +42,34 @@ test('Google simulado: entrar, configurar, traducir, guardar, practicar, reporta
   await page.getByRole('button', { name: 'Empezar' }).click();
 
   // Traducir (demo identificado) y guardar.
-  await expect(page.getByRole('heading', { name: 'Traductor' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '¿Qué querés aprender hoy?' })).toBeVisible();
   await page.getByLabel('Texto a traducir (Inglés)').fill('bark');
   await page.getByRole('button', { name: 'Traducir' }).click();
   await expect(page.getByText('Modo demo').first()).toBeVisible();
   await expect(page.getByText('ladrar').first()).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Guardar para practicar' }).first().click();
-  await expect(page.getByText('Ya está en tu biblioteca.')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar para practicar' }).click();
+  await expect(page.getByText('¡Guardada!')).toBeVisible();
 
-  // Una palabra a mano que el demo no conoce: sus ejercicios salen del respaldo sin IA.
+  // Una palabra a mano (desde "Más") que el demo no conoce: sus ejercicios salen del respaldo sin IA.
+  await page.getByRole('link', { name: 'Más' }).click();
+  await expectAccessible(page);
+  await page.getByRole('link', { name: /Agregar una palabra/ }).click();
   await page.getByLabel('Palabra o expresión (Inglés)').fill(MANUAL.term);
   await page.getByLabel('Significado (Español)').fill(MANUAL.meaning);
-  await page.getByRole('button', { name: 'Guardar para practicar' }).last().click();
-  await expect(page.getByRole('heading', { name: 'Guardadas recientemente' })).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar para practicar' }).click();
+  await expect(page.getByText(`Guardaste «${MANUAL.term}»`, { exact: false })).toBeVisible();
 
   // Biblioteca: las dos, con el primer repaso a los 5 minutos.
-  await page.getByRole('link', { name: 'Biblioteca' }).first().click();
+  await page.getByRole('link', { name: 'Más' }).click();
+  await page.getByRole('link', { name: /Guardadas recientemente/ }).click();
   await expect(page.getByRole('link', { name: /bark/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /serendipity/ })).toBeVisible();
   await expect(page.getByText(/Próximo repaso dentro de 5 minutos/).first()).toBeVisible();
   await expectAccessible(page);
 
   // Practicar ya, como práctica extra (todavía no vencen): no cambia el calendario.
-  await page.getByRole('link', { name: 'Practicar' }).first().click();
+  await page.getByRole('link', { name: /^Practicar/ }).click();
   await page.getByLabel(/completar con palabras que vencen pronto/).check();
   await page.getByRole('button', { name: 'Empezar' }).click();
   await expect(page.getByText('Práctica extra: no cambia tu calendario')).toBeVisible();
@@ -89,7 +93,8 @@ test('Google simulado: entrar, configurar, traducir, guardar, practicar, reporta
   await expectAccessible(page);
 
   // Exportar: el JSON trae la cuenta, las dos palabras, las respuestas y el reporte.
-  await page.getByRole('link', { name: 'Configuración' }).first().click();
+  await page.getByRole('link', { name: 'Más' }).click();
+  await page.getByRole('link', { name: /Configuración/ }).click();
   await expect(page.getByRole('heading', { name: 'Descargar tus datos' })).toBeVisible();
   await expectAccessible(page);
   const [jsonDownload] = await Promise.all([
@@ -116,6 +121,7 @@ test('Google simulado: entrar, configurar, traducir, guardar, practicar, reporta
   expect(csv).toContain('serendipity,serendipia');
 
   // Salir: vuelve a la portada y la API ya no reconoce la sesión.
+  await page.getByRole('link', { name: 'Más' }).click();
   await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Continuar con Google' })).toBeVisible();
   expect((await page.request.get('/api/v1/me')).status()).toBe(401);
@@ -124,7 +130,7 @@ test('Google simulado: entrar, configurar, traducir, guardar, practicar, reporta
 test('cuenta demo: repasar las vencidas, ver la próxima revisión y el progreso', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Probar la demo' }).click();
-  await expect(page.getByRole('heading', { name: 'Para repasar' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '¿Qué querés aprender hoy?' })).toBeVisible();
   await expect(page.getByText('Modo demo').first()).toBeVisible();
 
   // Una palabra fuera del diccionario demo: aviso honesto y sugerencias, no una traducción inventada.
@@ -134,7 +140,7 @@ test('cuenta demo: repasar las vencidas, ver la próxima revisión y el progreso
   await expectAccessible(page);
 
   // Las 4 vencidas de la demo, respondidas bien: cada una pasa al escalón de 8 horas.
-  await page.getByRole('link', { name: 'Practicar' }).first().click();
+  await page.getByRole('link', { name: /^Practicar/ }).click();
   await page.getByRole('button', { name: 'Empezar' }).click();
   await expect(page.getByText('Ejercicio 1 de 4')).toBeVisible();
   await finishSession(page, MEANINGS, async (term) => {
@@ -147,8 +153,9 @@ test('cuenta demo: repasar las vencidas, ver la próxima revisión y el progreso
   await page.getByRole('button', { name: 'Empezar' }).click();
   await expect(page.getByText('No tenés palabras para repasar ahora')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Progreso' }).first().click();
-  await expect(page.getByRole('heading', { name: 'Progreso' })).toBeVisible();
+  await page.getByRole('link', { name: 'Más' }).click();
+  await page.getByRole('link', { name: /Progreso/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tu progreso' })).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -172,14 +179,14 @@ test('solo con teclado: entrar a la demo, traducir y responder un ejercicio', as
   await page.goto('/');
   await tabTo(page, 'Probar la demo');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Traductor' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '¿Qué querés aprender hoy?' })).toBeVisible();
 
   await tabTo(page, /^Texto a traducir/);
   await page.keyboard.type('borrow');
   await page.keyboard.press('Enter');
   await expect(page.getByText('pedir prestado').first()).toBeVisible();
 
-  await tabTo(page, 'Practicar');
+  await tabTo(page, /^Practicar/);
   await page.keyboard.press('Enter');
   await tabTo(page, 'Empezar');
   await page.keyboard.press('Enter');
@@ -190,7 +197,7 @@ test('solo con teclado: entrar a la demo, traducir y responder un ejercicio', as
   const term = /«(.+?)»/.exec(legend)?.[1] ?? '';
   const meaning = MEANINGS[term] ?? '';
   const options = await page.getByRole('radio').count();
-  await tabTo(page, (await page.getByRole('radio').first().locator('xpath=..').innerText()).trim());
+  await tabTo(page, ((await page.getByRole('radio').first().locator('xpath=..').textContent()) ?? '').trim());
   await page.keyboard.press('Space');
   for (let i = 0; i < options && !(await page.getByRole('radio', { name: meaning, exact: true }).isChecked()); i += 1) {
     await page.keyboard.press('ArrowDown');

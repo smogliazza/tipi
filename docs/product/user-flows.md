@@ -2,6 +2,18 @@
 
 > Estado: aprobado (Fase 0). Describe qué hace la persona y qué responde el sistema. Los endpoints mencionados están detallados en [api-contracts.md](../architecture/api-contracts.md).
 
+## Navegación (ADR-0019)
+
+La app tiene tres destinos, siempre visibles (barra inferior en el teléfono, columna lateral en pantallas anchas):
+
+| Destino | Ruta | Qué hay |
+|---------|------|---------|
+| **Traducir** (inicio) | `/app` | Solo el traductor: idiomas con botón de intercambio, texto, resultado y **Guardar para practicar**. |
+| **Practicar** | `/app/practica` | Empezar una sesión con las palabras que tocan. La pestaña muestra cuántas hay. |
+| **Más** | `/app/mas` | Agregar una palabra a mano, Guardadas recientemente (mis palabras), Progreso, Configuración y Cerrar sesión. |
+
+La cabecera muestra la racha solo si es mayor que cero (sin culpas por cortarla).
+
 ## Conceptos previos
 
 - **Idioma nativo**: el idioma en el que la persona entiende las explicaciones (por defecto, español).
@@ -18,7 +30,7 @@
 4. Al volver del login por primera vez, ve un **onboarding de dos pasos**:
    1. Idioma nativo e idioma que aprende (preseleccionados: español → inglés; cambiables).
    2. Cómo funciona el repaso: "Vas a ver cada palabra de nuevo justo antes de que se te olvide; podés practicar cuando quieras". Se confirma la zona horaria detectada por el navegador.
-5. Llega al **inicio** (dashboard) con el traductor enfocado.
+5. Llega al **inicio** (Traducir) con el traductor enfocado.
 
 Errores contemplados: la persona cancela en Google → vuelve a la landing con el aviso "Cancelaste el inicio de sesión"; el `state` OAuth no coincide o expiró → "No pudimos verificar el inicio de sesión, probá de nuevo"; Google no está configurado → el botón se reemplaza por un aviso explícito (no hay botón falso).
 
@@ -36,13 +48,14 @@ Errores contemplados: la persona cancela en Google → vuelve a la landing con e
    - se crea el elemento de vocabulario con sus sentidos y ejemplos;
    - se crea su estado de repaso con la **primera práctica en 5 minutos**;
    - si ya existía la misma palabra para ese par de idiomas, se avisa "Ya la tenés guardada" con un enlace al detalle (no se duplica).
-6. Microinteracción sutil de confirmación ("Guardada · primer repaso en 5 min").
+6. Confirmación breve ("¡Guardada!") con dos atajos: ver la palabra o **Ir a practicar**.
+7. Agregar una palabra a mano (sin traducir) vive en **Más → Agregar una palabra**.
 
 Errores contemplados: proveedor caído o timeout → "No pudimos traducir ahora. Probá en unos segundos" con botón de reintento; límite de uso alcanzado → mensaje con el tiempo de espera; texto vacío o demasiado largo → validación en el formulario y en el servidor; modo demo con una palabra fuera del diccionario demo → "En modo demo solo hay un conjunto limitado de palabras" con la lista sugerida.
 
 ## Flujo C — Practicar
 
-1. El inicio muestra cuántas palabras están **pendientes** ("Tenés 7 palabras para repasar").
+1. La pestaña **Practicar** muestra cuántas palabras están **pendientes**, y su pantalla lo dice en grande ("Tenés 7 palabras para practicar").
 2. **Practicar** crea una sesión con hasta N ejercicios (N = preferencia del usuario, 10 por defecto, entre 3 y 20):
    - primero las palabras vencidas, de la más atrasada a la menos;
    - si hay menos de 5 vencidas, se ofrece completar con **práctica extra** (las próximas a vencer). La práctica extra queda registrada pero **no adelanta** la programación.
@@ -52,7 +65,7 @@ Errores contemplados: proveedor caído o timeout → "No pudimos traducir ahora.
    - **Significado en contexto**: elegir qué sentido tiene la palabra en un escenario breve.
 4. Al responder, el servidor evalúa y devuelve si fue correcta, la respuesta esperada y una explicación breve. Si fue incorrecta, la corrección es amable ("Casi: era *bark*. En esta frase significa ladrar").
 5. Si fue correcta, la persona puede indicar opcionalmente cómo le resultó: **Me costó** / **Bien** (predeterminado) / **Fácil**. Si no elige nada, se toma "Bien".
-6. Al terminar se muestra el **resumen**: palabras practicadas, aciertos, y cuándo es la próxima revisión de cada una (en la zona horaria del usuario). No hay rankings.
+6. Al terminar se muestra el **resumen**: de una a tres estrellas según la proporción de aciertos, palabras practicadas y cuándo es la próxima revisión de cada una (en la zona horaria del usuario). No hay puntos inventados ni rankings.
 7. Si la persona abandona la sesión a la mitad, lo respondido queda guardado y la sesión se marca como abandonada; nada se pierde.
 
 Errores contemplados: no hay palabras guardadas → estado vacío con invitación a traducir; el servicio lingüístico no está disponible → se usan ejercicios de respaldo generados de forma determinista a partir del propio vocabulario (sin IA, identificados como tales); conexión perdida a mitad de respuesta → reintento seguro gracias a la clave de idempotencia.

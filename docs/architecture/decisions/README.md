@@ -24,6 +24,7 @@ Estados posibles: `Propuesto`, `Aceptado`, `Reemplazado por ADR-NNNN`, `Descarta
 | [0016](ADR-0016-e2e-google-simulado.md) | E2E con la aplicación real y Google simulado | Aceptado |
 | [0017](ADR-0017-pwa-y-web-push.md) | PWA con lectura sin conexión y Web Push con resumen diario | Aceptado |
 | [0018](ADR-0018-despliegue-un-servidor.md) | Despliegue inicial en un solo servidor con Docker Compose y Caddy | Aceptado |
+| [0019](ADR-0019-rediseno-app-de-juego.md) | Rediseño: una app con objetivo claro y aire de juego | Aceptado |
 
 ## Plantilla
 

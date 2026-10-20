@@ -37,9 +37,10 @@ test('el despliegue responde con HTTPS, cabeceras de seguridad, API lista y PWA'
 
   if (providers.demo) {
     await page.getByRole('button', { name: 'Probar la demo' }).click();
-    await expect(page.getByRole('heading', { name: 'Para repasar' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: '¿Qué querés aprender hoy?' })).toBeVisible();
     const cookies = await page.context().cookies();
     expect(cookies.find((cookie) => cookie.name === 'tipi_session')).toMatchObject({ httpOnly: true, secure: true });
+    await page.getByRole('link', { name: 'Más' }).click();
     await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Probar la demo' })).toBeVisible();
   }

@@ -1,56 +1,79 @@
 /*
- * Tokens de diseño de TIPI (ADR-0007). Identidad provisoria: cambiar la paleta o la
- * tipografía es editar este archivo. Tailwind los expone como utilidades (index.css).
- * Contrastes de texto verificados ≥ 4.5:1 sobre su fondo (axe, ver phase-reports.md).
+ * Tokens de diseño de TIPI — paleta "Pasto y mandarina" (ADR-0019). Cambiar la identidad es
+ * editar este archivo; Tailwind los expone como utilidades (index.css).
+ * Contrastes de texto ≥ 4,5:1 sobre su fondo (medidos al definirlos y verificados con axe).
+ * `accent` es para FONDOS (botón principal, con texto blanco); para TEXTO verde, `accent-text`.
  */
 :root {
   color-scheme: light;
-  --tipi-bg: #fbf8f3;
+  --tipi-bg: #f6fbf7;
   --tipi-surface: #ffffff;
-  --tipi-surface-muted: #f3eee6;
-  --tipi-text: #1f2430;
-  --tipi-text-muted: #545a68;
-  --tipi-border: #ddd6ca;
-  --tipi-accent: #2f5d50;
-  --tipi-accent-hover: #244a40;
+  --tipi-surface-muted: #eef8f1;
+  --tipi-text: #13261c;
+  --tipi-text-muted: #4d5f55;
+  --tipi-border: #d5e6da;
+  --tipi-accent: #14853f;
+  --tipi-accent-hover: #0f6e33;
+  --tipi-accent-shadow: #0b5a29;
   --tipi-accent-contrast: #ffffff;
-  --tipi-accent-soft: #e2efe9;
-  --tipi-focus: #c2410c;
-  --tipi-ok-bg: #e3f1e8;
-  --tipi-ok-text: #1d5a34;
-  --tipi-warn-bg: #fdf0d5;
-  --tipi-warn-text: #6e4300;
-  --tipi-error-bg: #fbe3e1;
-  --tipi-error-text: #8a1c14;
-  --tipi-info-bg: #ece9f6;
-  --tipi-info-text: #433a78;
-  --tipi-danger: #a3271c;
-  --tipi-danger-hover: #861f16;
+  --tipi-accent-soft: #dcf3e3;
+  --tipi-accent-text: #0f6e33;
+  --tipi-vivid: #22b35a;
+  --tipi-orange: #ff8a3d;
+  --tipi-orange-shadow: #d9661c;
+  --tipi-orange-soft: #ffe9da;
+  --tipi-orange-text: #b5470a;
+  --tipi-sun: #ffc83d;
+  --tipi-sun-soft: #fff4d1;
+  --tipi-on-bright: #13261c;
+  --tipi-focus: #1d4ed8;
+  --tipi-ok-bg: #dcf3e3;
+  --tipi-ok-text: #0f5a2b;
+  --tipi-warn-bg: #ffe9da;
+  --tipi-warn-text: #8a3a06;
+  --tipi-error-bg: #fde4e4;
+  --tipi-error-text: #9b1c22;
+  --tipi-info-bg: #e0ecff;
+  --tipi-info-text: #1e3a8a;
+  --tipi-danger: #c0262d;
+  --tipi-danger-hover: #9b1c22;
+  --tipi-shadow: 0 1px 2px rgb(19 38 28 / 0.06), 0 4px 16px rgb(19 38 28 / 0.06);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --tipi-bg: #15171c;
-    --tipi-surface: #1e2129;
-    --tipi-surface-muted: #262a33;
-    --tipi-text: #ecebe7;
-    --tipi-text-muted: #a8acb6;
-    --tipi-border: #343945;
-    --tipi-accent: #7fbfa9;
-    --tipi-accent-hover: #9ad0bd;
-    --tipi-accent-contrast: #10221c;
-    --tipi-accent-soft: #1f3a31;
-    --tipi-focus: #fb923c;
-    --tipi-ok-bg: #173323;
-    --tipi-ok-text: #9fdcb6;
-    --tipi-warn-bg: #3a2c0d;
-    --tipi-warn-text: #f5cf87;
-    --tipi-error-bg: #3d1714;
-    --tipi-error-text: #f5aaa3;
-    --tipi-info-bg: #26223f;
-    --tipi-info-text: #c9c1f5;
-    --tipi-danger: #f08a80;
-    --tipi-danger-hover: #f5aaa3;
+    --tipi-bg: #0f1a14;
+    --tipi-surface: #16241c;
+    --tipi-surface-muted: #1f2f26;
+    --tipi-text: #e8f3ec;
+    --tipi-text-muted: #9fb3a7;
+    --tipi-border: #2c4035;
+    --tipi-accent: #4ade80;
+    --tipi-accent-hover: #86efac;
+    --tipi-accent-shadow: #15803d;
+    --tipi-accent-contrast: #06210f;
+    --tipi-accent-soft: #173a26;
+    --tipi-accent-text: #4ade80;
+    --tipi-vivid: #22c55e;
+    --tipi-orange: #ffa366;
+    --tipi-orange-shadow: #c2662b;
+    --tipi-orange-soft: #3a2414;
+    --tipi-orange-text: #ffa366;
+    --tipi-sun: #ffd166;
+    --tipi-sun-soft: #3a3214;
+    --tipi-on-bright: #13261c;
+    --tipi-focus: #93c5fd;
+    --tipi-ok-bg: #173a26;
+    --tipi-ok-text: #9fe8b8;
+    --tipi-warn-bg: #3a2414;
+    --tipi-warn-text: #ffc29a;
+    --tipi-error-bg: #3d1719;
+    --tipi-error-text: #f8a9ad;
+    --tipi-info-bg: #172554;
+    --tipi-info-text: #bfd3ff;
+    --tipi-danger: #f87171;
+    --tipi-danger-hover: #fca5a5;
+    --tipi-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
   }
 }

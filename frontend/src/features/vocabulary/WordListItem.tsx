@@ -9,13 +9,13 @@ export function WordListItem({ item }: { item: VocabularyItem }) {
   const status = item.archived ? 'archived' : (item.review?.status ?? 'new');
   const due = !item.archived && item.review ? new Date(item.review.nextReviewAt) <= new Date() : false;
   return (
-    <li className="border-b border-line last:border-b-0">
+    <li>
       <Link
         to={`/app/biblioteca/${item.id}`}
-        className="flex flex-wrap items-center justify-between gap-2 px-1 py-3 hover:bg-surface-muted"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-3 transition-colors hover:bg-surface-muted"
       >
         <span className="flex min-w-0 flex-col">
-          <span lang={item.learningLanguage} className="font-semibold">
+          <span lang={item.learningLanguage} className="font-display text-lg font-semibold">
             {item.term}
           </span>
           <span lang={item.nativeLanguage} className="text-muted">
@@ -28,7 +28,7 @@ export function WordListItem({ item }: { item: VocabularyItem }) {
             {STATUS_LABELS[status]}
           </Badge>
           {item.review && !item.archived && (
-            <span className={due ? 'font-semibold text-warn' : 'text-muted'}>
+            <span className={due ? 'rounded-full bg-orange-soft px-2 py-0.5 font-bold text-orange-text' : 'text-muted'}>
               {due ? 'Para repasar' : `Próximo repaso ${formatRelative(item.review.nextReviewAt)}`}
             </span>
           )}

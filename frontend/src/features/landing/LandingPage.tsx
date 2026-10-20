@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BookmarkPlus, Flame, Languages, Star, Target } from 'lucide-react';
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Button, buttonClass, LinkButton } from '../../components/Button';
 import { Alert, Card, ErrorState, LoadingState } from '../../components/Feedback';
+import { Wordmark } from '../../components/Logo';
 import { API_BASE_URL, errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import { detectTimeZone } from '../../lib/format/dates';
@@ -10,10 +12,19 @@ import { AUTH_ERROR_MESSAGES } from '../../lib/labels';
 import { useMe } from '../session/useMe';
 
 const STEPS = [
-  { title: 'Traducí', text: 'Buscá una palabra o expresión que te cruzaste hoy.' },
-  { title: 'Entendé', text: 'Mirá sus sentidos y ejemplos en contexto.' },
-  { title: 'Guardá', text: 'Sumala a tu biblioteca con un toque.' },
-  { title: 'Practicá', text: 'Ejercicios breves justo antes de que se te olvide.' },
+  {
+    title: 'Traducí',
+    text: 'La palabra que te cruzaste hoy, con ejemplos.',
+    icon: Languages,
+    tone: 'bg-accent-soft text-accent-text',
+  },
+  { title: 'Guardá', text: 'Un toque y queda en tus palabras.', icon: BookmarkPlus, tone: 'bg-info-bg text-info' },
+  {
+    title: 'Practicá',
+    text: 'Ejercicios cortos, justo a tiempo.',
+    icon: Target,
+    tone: 'bg-orange-soft text-orange-text',
+  },
 ];
 
 function SignIn() {
@@ -65,8 +76,7 @@ function SignIn() {
       )}
       {demoEnabled && (
         <p className="text-sm text-muted">
-          La demo crea una cuenta temporal con palabras de ejemplo, marcada como «Modo demo». Se borra a las 24 horas y
-          sus datos no pasan a una cuenta real.
+          La demo usa palabras de ejemplo, se marca como «Modo demo» y se borra a las 24 horas.
         </p>
       )}
       {demo.isError && <Alert tone="error">{errorMessage(demo.error)}</Alert>}
@@ -86,65 +96,88 @@ export function LandingPage() {
 
   return (
     <>
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <p className="text-lg font-extrabold tracking-widest text-accent">TIPI</p>
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
+        <Wordmark />
       </header>
-      <main id="main" className="mx-auto flex max-w-5xl flex-col gap-10 px-4 pb-16">
-        <section className="flex flex-col gap-6 pt-6 sm:pt-12" aria-labelledby="hero-title">
-          <h1 id="hero-title" className="max-w-3xl text-4xl leading-tight font-extrabold sm:text-5xl">
-            Traducí algo hoy. Practicalo para recordarlo.
-          </h1>
-          <p className="max-w-2xl text-lg text-muted">
-            TIPI une el traductor con la práctica: guardás las palabras que buscás y las repasás con ejercicios breves,
-            justo antes de olvidarlas.
-          </p>
-          {authErrorMessage && <Alert tone="error">{authErrorMessage}</Alert>}
-          {me.isPending ? (
-            <LoadingState />
-          ) : me.data ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <LinkButton to="/app">Ir a mi panel</LinkButton>
-              <span className="text-muted">Sesión iniciada como {me.data.displayName}.</span>
-            </div>
-          ) : (
-            <SignIn />
-          )}
+      <main id="main" className="mx-auto flex max-w-5xl flex-col gap-12 px-4 pb-16">
+        <section
+          className="grid items-center gap-8 pt-4 sm:pt-10 md:grid-cols-[1.2fr_1fr]"
+          aria-labelledby="hero-title"
+        >
+          <div className="flex flex-col gap-5">
+            <h1 id="hero-title" className="font-display text-4xl leading-tight font-semibold sm:text-5xl">
+              Traducí algo hoy. <span className="text-accent-text">Practicalo para recordarlo.</span>
+            </h1>
+            <p className="max-w-xl text-lg text-muted">
+              Guardá las palabras que buscás y repasalas con ejercicios cortos, justo antes de olvidarlas.
+            </p>
+            {authErrorMessage && <Alert tone="error">{authErrorMessage}</Alert>}
+            {me.isPending ? (
+              <LoadingState />
+            ) : me.data ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <LinkButton to="/app">Abrir TIPI</LinkButton>
+                <span className="text-muted">Sesión iniciada como {me.data.displayName}.</span>
+              </div>
+            ) : (
+              <SignIn />
+            )}
+          </div>
+          <HeroIllustration />
         </section>
 
         <section aria-labelledby="how-title" className="flex flex-col gap-4">
-          <h2 id="how-title" className="text-2xl font-bold">
-            Cómo funciona
+          <h2 id="how-title" className="font-display text-2xl font-semibold">
+            Así de simple
           </h2>
-          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((step, index) => (
-              <li key={step.title}>
-                <Card className="h-full">
-                  <p className="text-sm font-semibold text-accent">Paso {index + 1}</p>
-                  <h3 className="mt-1 text-xl font-bold">{step.title}</h3>
-                  <p className="mt-2 text-muted">{step.text}</p>
+          <ol className="grid gap-4 sm:grid-cols-3">
+            {STEPS.map(({ title, text, icon: Icon, tone }, index) => (
+              <li key={title}>
+                <Card className="flex h-full flex-col gap-3">
+                  <span className={`grid size-14 place-items-center rounded-2xl ${tone}`}>
+                    <Icon className="size-7" aria-hidden />
+                  </span>
+                  <h3 className="font-display text-xl font-semibold">
+                    <span className="sr-only">Paso {index + 1}: </span>
+                    {title}
+                  </h3>
+                  <p className="text-muted">{text}</p>
                 </Card>
               </li>
             ))}
           </ol>
         </section>
-
-        <section aria-labelledby="example-title">
-          <Card>
-            <h2 id="example-title" className="text-xl font-bold">
-              Un ejemplo
-            </h2>
-            <p className="mt-3">
-              Lees <strong lang="en">«The dog started to bark at the mailman»</strong> y no conocés{' '}
-              <strong lang="en">bark</strong>. Lo traducís (<em>ladrar</em>), lo guardás, y TIPI te lo vuelve a mostrar
-              a los 5 minutos, después a las 8 horas, al día siguiente… cada vez más espaciado mientras lo recuerdes.
-            </p>
-          </Card>
-        </section>
       </main>
       <footer className="mx-auto max-w-5xl px-4 pb-8 text-sm text-muted">
-        TIPI guarda tu vocabulario y tu progreso para programar los repasos. No guardamos contraseñas: el ingreso es con
-        Google.
+        Sin contraseñas: entrás con Google. Guardamos tu vocabulario y tu progreso para programar los repasos.
       </footer>
     </>
+  );
+}
+
+/** Ilustración (decorativa, sin controles): una palabra traducida que se repasa. */
+function HeroIllustration() {
+  return (
+    <div aria-hidden="true" className="relative mx-auto w-full max-w-sm select-none">
+      <div className="absolute -top-4 -right-2 rotate-6 rounded-[var(--radius-card)] bg-orange-soft px-5 py-4 shadow-[var(--shadow-card)]">
+        <p className="flex items-center gap-1 font-display text-lg font-semibold text-orange-text">
+          <Flame className="size-5" /> 3 días
+        </p>
+      </div>
+      <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
+        <p className="text-muted" lang="en">
+          bark
+        </p>
+        <p className="font-display text-4xl font-semibold text-accent-text">ladrar</p>
+        <p className="mt-3 rounded-2xl border-l-4 border-vivid bg-surface-muted px-4 py-2" lang="en">
+          The dog started to bark.
+        </p>
+        <div className="mt-4 flex gap-1">
+          {[0, 1, 2].map((value) => (
+            <Star key={value} className="size-8 fill-sun text-sun" />
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

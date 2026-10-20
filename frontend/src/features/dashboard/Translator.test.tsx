@@ -37,9 +37,10 @@ const BASE = {
   'GET /vocabulary': { body: page([]) },
 };
 
+/** El traductor es todo el inicio (ADR-0019). */
 async function translatorSection() {
-  const heading = await screen.findByRole('heading', { name: 'Traductor' });
-  return heading.closest('section') as HTMLElement;
+  await screen.findByRole('heading', { level: 1, name: '¿Qué querés aprender hoy?' });
+  return screen.getByRole('main');
 }
 
 describe('Traductor', () => {
@@ -67,7 +68,8 @@ describe('Traductor', () => {
     await expectNoA11yViolations();
 
     await userEvent.click(within(section).getByRole('button', { name: 'Guardar para practicar' }));
-    expect(await within(section).findByText(/Ya está en tu biblioteca/)).toBeInTheDocument();
+    expect(await within(section).findByText('¡Guardada!')).toBeInTheDocument();
+    expect(within(section).getByRole('link', { name: 'Ir a practicar' })).toHaveAttribute('href', '/app/practica');
     expect(mock.callsTo('POST', '/vocabulary')[0]?.body).toMatchObject({
       term: 'bark',
       meaning: 'ladrar',
@@ -94,7 +96,7 @@ describe('Traductor', () => {
     });
     renderApp('/app');
     const section = await translatorSection();
-    await userEvent.click(within(section).getByRole('button', { name: 'Invertir' }));
+    await userEvent.click(within(section).getByRole('button', { name: /^Invertir/ }));
     await userEvent.type(within(section).getByRole('textbox', { name: /Texto a traducir/ }), 'ladrar');
     await userEvent.click(within(section).getByRole('button', { name: 'Traducir' }));
     expect(await within(section).findByText('bark')).toBeInTheDocument();

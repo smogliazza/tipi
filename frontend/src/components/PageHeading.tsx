@@ -11,7 +11,7 @@ export function PageHeading({ title, children }: { title: string; children?: Rea
     ref.current?.focus();
   }, [title]);
   return (
-    <h1 ref={ref} tabIndex={-1} className="text-2xl font-bold outline-none sm:text-3xl">
+    <h1 ref={ref} tabIndex={-1} className="font-display text-3xl font-semibold outline-none">
       {children ?? title}
     </h1>
   );

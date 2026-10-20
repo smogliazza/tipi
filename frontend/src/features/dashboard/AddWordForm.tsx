@@ -60,7 +60,7 @@ export function AddWordForm({ me }: { me: Me }) {
     <form onSubmit={form.handleSubmit((values) => save.mutate(values))} noValidate className="flex flex-col gap-4">
       <p className="text-muted">
         De {languageName(names, learningLanguage)} a {languageName(names, nativeLanguage)}. Podés cambiar los idiomas en{' '}
-        <Link to="/app/configuracion" className="text-accent underline">
+        <Link to="/app/configuracion" className="text-accent-text underline">
           Configuración
         </Link>
         .

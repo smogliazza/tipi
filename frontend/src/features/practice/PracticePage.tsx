@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, Eye, PartyPopper, Sparkles, Star, Target, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Button, LinkButton } from '../../components/Button';
@@ -48,17 +49,20 @@ function ChoiceExercise({ item, busy, onAnswer }: { item: SessionItem; busy: boo
   };
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <fieldset aria-describedby={error ? `${name}-error` : undefined} className="flex flex-col gap-2">
-        <legend className="mb-2 text-lg font-semibold">{item.prompt.instruction}</legend>
+      <fieldset aria-describedby={error ? `${name}-error` : undefined} className="flex flex-col gap-3">
+        <legend className="mb-3 font-display text-xl font-semibold">{item.prompt.instruction}</legend>
         {item.prompt.context && (
-          <p lang={item.vocabulary.learningLanguage} className="mb-2 rounded-xl bg-surface-muted px-4 py-3 text-lg">
+          <p
+            lang={item.vocabulary.learningLanguage}
+            className="mb-1 rounded-2xl rounded-tl-sm bg-surface-muted px-4 py-3 text-xl"
+          >
             {item.prompt.context}
           </p>
         )}
-        {(item.prompt.options ?? []).map((option) => (
+        {(item.prompt.options ?? []).map((option, index) => (
           <label
             key={option.id}
-            className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line px-4 py-2 has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
+            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 border-b-4 border-line bg-surface px-4 py-2 text-lg transition-colors hover:bg-surface-muted has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
           >
             <input
               type="radio"
@@ -69,22 +73,28 @@ function ChoiceExercise({ item, busy, onAnswer }: { item: SessionItem; busy: boo
                 setSelected(option.id);
                 setError(undefined);
               }}
-              className="size-5 accent-[var(--tipi-accent)]"
+              className="sr-only"
             />
-            <span lang={item.vocabulary.nativeLanguage}>{option.text}</span>
+            <span
+              aria-hidden="true"
+              className="grid size-8 shrink-0 place-items-center rounded-xl border-2 border-line font-display text-sm font-bold text-muted"
+            >
+              {String.fromCharCode(65 + index)}
+            </span>
+            <span lang={item.vocabulary.nativeLanguage} className="font-semibold">
+              {option.text}
+            </span>
           </label>
         ))}
         {error && (
-          <p id={`${name}-error`} className="text-error">
+          <p id={`${name}-error`} className="font-semibold text-error">
             {error}
           </p>
         )}
       </fieldset>
-      <div>
-        <Button type="submit" busy={busy}>
-          Responder
-        </Button>
-      </div>
+      <Button type="submit" busy={busy} className="w-full">
+        Responder
+      </Button>
     </form>
   );
 }
@@ -99,12 +109,16 @@ function ClozeExercise({ item, busy, onAnswer }: { item: SessionItem; busy: bool
   };
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <p className="text-lg font-semibold">{item.prompt.instruction}</p>
-      <p lang={item.vocabulary.learningLanguage} className="rounded-xl bg-surface-muted px-4 py-3 text-lg">
+      <p className="font-display text-xl font-semibold">{item.prompt.instruction}</p>
+      <p
+        lang={item.vocabulary.learningLanguage}
+        className="rounded-2xl rounded-tl-sm bg-surface-muted px-4 py-3 text-xl"
+      >
         {item.prompt.context}
       </p>
       {item.prompt.hint && <p className="text-muted">Pista: {item.prompt.hint}</p>}
       <TextField
+        large
         label="Palabra que falta"
         autoComplete="off"
         autoCapitalize="none"
@@ -117,11 +131,9 @@ function ClozeExercise({ item, busy, onAnswer }: { item: SessionItem; busy: bool
           setError(undefined);
         }}
       />
-      <div>
-        <Button type="submit" busy={busy}>
-          Responder
-        </Button>
-      </div>
+      <Button type="submit" busy={busy} className="w-full">
+        Responder
+      </Button>
     </form>
   );
 }
@@ -135,35 +147,47 @@ function RecallExercise({ item, busy, onAnswer }: { item: SessionItem; busy: boo
   }, [revealed]);
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-lg font-semibold">{item.prompt.instruction}</p>
-      <p lang={item.vocabulary.learningLanguage} className="text-3xl font-semibold">
-        {item.prompt.term}
-      </p>
-      {!revealed ? (
-        <div>
-          <Button onClick={() => setRevealed(true)}>Ver el significado</Button>
-        </div>
-      ) : (
-        <>
-          <p ref={meaningRef} tabIndex={-1} lang={item.vocabulary.nativeLanguage} className="text-xl">
+      <p className="font-display text-xl font-semibold">{item.prompt.instruction}</p>
+      <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border-2 border-b-4 border-line bg-surface-muted px-4 py-6 text-center">
+        <p
+          lang={item.vocabulary.learningLanguage}
+          data-testid="recall-term"
+          className="font-display text-4xl font-semibold"
+        >
+          {item.prompt.term}
+        </p>
+        {revealed && (
+          <p
+            ref={meaningRef}
+            tabIndex={-1}
+            lang={item.vocabulary.nativeLanguage}
+            className="animate-pop text-2xl text-accent-text"
+          >
             Significa: <strong>{item.reveal}</strong>
           </p>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 font-semibold">¿Te acordabas?</legend>
-            <div className="flex flex-wrap gap-2">
-              {(Object.keys(GRADE_LABELS) as Grade[]).map((grade) => (
-                <Button
-                  key={grade}
-                  variant={grade === 'good' ? 'primary' : 'secondary'}
-                  busy={busy}
-                  onClick={() => onAnswer(grade)}
-                >
-                  {GRADE_LABELS[grade]}
-                </Button>
-              ))}
-            </div>
-          </fieldset>
-        </>
+        )}
+      </div>
+      {!revealed ? (
+        <Button onClick={() => setRevealed(true)} className="w-full">
+          <Eye className="size-6" aria-hidden />
+          Ver el significado
+        </Button>
+      ) : (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 font-display text-lg font-semibold">¿Te acordabas?</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(Object.keys(GRADE_LABELS) as Grade[]).map((grade) => (
+              <Button
+                key={grade}
+                variant={grade === 'good' ? 'primary' : grade === 'easy' ? 'reward' : 'secondary'}
+                busy={busy}
+                onClick={() => onAnswer(grade)}
+              >
+                {GRADE_LABELS[grade]}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
       )}
     </div>
   );
@@ -195,10 +219,20 @@ function ResultPanel({
   });
   return (
     <div className="flex flex-col gap-4" aria-live="polite">
-      <Alert tone={current.isCorrect ? 'ok' : 'warn'}>
-        <p ref={headingRef} tabIndex={-1} className="font-semibold">
-          {result.feedback}
-        </p>
+      <div
+        role="status"
+        className={`animate-pop rounded-[var(--radius-card)] px-5 py-4 ${current.isCorrect ? 'bg-ok-bg text-ok' : 'bg-warn-bg text-warn'}`}
+      >
+        <div className="flex items-center gap-3">
+          {current.isCorrect ? (
+            <PartyPopper className="size-8 shrink-0" aria-hidden />
+          ) : (
+            <Sparkles className="size-8 shrink-0" aria-hidden />
+          )}
+          <p ref={headingRef} tabIndex={-1} className="font-display text-2xl font-semibold">
+            {result.feedback}
+          </p>
+        </div>
         {!current.isCorrect && item.type !== 'recall' && (
           <p>
             La respuesta era{' '}
@@ -208,8 +242,8 @@ function ResultPanel({
             .
           </p>
         )}
-        {current.explanation && <p className="mt-1">{current.explanation}</p>}
-      </Alert>
+        {current.explanation && <p className="mt-2">{current.explanation}</p>}
+      </div>
       {current.nextReviewAt && (
         <p className="text-muted">
           Próximo repaso de «{item.vocabulary.term}»: {formatRelative(current.nextReviewAt)} (
@@ -217,8 +251,8 @@ function ResultPanel({
         </p>
       )}
       {current.canAdjustGrade && item.type !== 'recall' && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span>¿Cómo te resultó?</span>
+        <div className="grid grid-cols-2 items-center gap-2 sm:flex">
+          <span className="col-span-2 font-semibold sm:mr-2">¿Cómo te resultó?</span>
           <Button
             variant="secondary"
             aria-pressed={current.grade === 'hard'}
@@ -238,9 +272,9 @@ function ResultPanel({
         </div>
       )}
       {adjust.isError && <Alert tone="error">{errorMessage(adjust.error)}</Alert>}
-      <div>
-        <Button onClick={onNext}>{isLast ? 'Ver el resumen' : 'Siguiente'}</Button>
-      </div>
+      <Button onClick={onNext} className="w-full">
+        {isLast ? 'Ver el resumen' : 'Siguiente'}
+      </Button>
       <ReportExercise key={item.id} sessionItemId={item.id} alreadyReported={item.reported} />
     </div>
   );
@@ -257,19 +291,41 @@ function Summary({ sessionId, me, onRestart }: { sessionId: string; me: Me; onRe
   if (summary.isError)
     return <ErrorState message={errorMessage(summary.error)} onRetry={() => void summary.refetch()} />;
   const data = summary.data;
+  // Estrellas según los aciertos de lo respondido (solo con lo que informa el backend).
+  const ratio = data.answeredCount > 0 ? data.correctCount / data.answeredCount : 0;
+  const stars = data.answeredCount === 0 ? 0 : ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1;
   return (
     <Card>
-      <h2 ref={headingRef} tabIndex={-1} className="mb-2 text-xl font-semibold">
-        {data.status === 'completed' ? '¡Terminaste la sesión!' : 'Terminaste antes'}
-      </h2>
-      <p className="mb-4 text-lg">
-        Respondiste {data.answeredCount} de {data.plannedCount}
-        {data.answeredCount > 0 && <> · {data.correctCount} bien</>}.
-      </p>
-      <ul className="flex flex-col divide-y divide-line">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <div className="flex gap-1" role="img" aria-label={`${stars} de 3 estrellas`}>
+          {[1, 2, 3].map((value) => (
+            <Star
+              key={value}
+              aria-hidden
+              className={`size-12 ${value <= stars ? 'animate-pop fill-sun text-sun' : 'text-line'}`}
+              style={{ animationDelay: `${value * 120}ms` }}
+            />
+          ))}
+        </div>
+        <h2 ref={headingRef} tabIndex={-1} className="font-display text-3xl font-semibold outline-none">
+          {data.status === 'completed' ? '¡Terminaste la sesión!' : 'Terminaste antes'}
+        </h2>
+        <p className="text-lg">
+          Respondiste {data.answeredCount} de {data.plannedCount}
+          {data.answeredCount > 0 && <> · {data.correctCount} bien</>}.
+        </p>
+      </div>
+      <ul className="mt-5 flex flex-col gap-2">
         {data.items.map((item) => (
-          <li key={item.vocabularyId} className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <Link to={`/app/biblioteca/${item.vocabularyId}`} className="font-semibold underline">
+          <li
+            key={item.vocabularyId}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface-muted px-4 py-3"
+          >
+            <Link
+              to={`/app/biblioteca/${item.vocabularyId}`}
+              className="flex items-center gap-2 font-display text-lg font-semibold"
+            >
+              {item.answered && item.isCorrect && <CheckCircle2 className="size-5 text-accent-text" aria-hidden />}
               {item.term}
             </Link>
             <span className="text-muted">
@@ -286,10 +342,10 @@ function Summary({ sessionId, me, onRestart }: { sessionId: string; me: Me; onRe
           </li>
         ))}
       </ul>
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button onClick={onRestart}>Practicar otra vez</Button>
         <LinkButton to="/app" variant="secondary">
-          Volver al inicio
+          Volver a traducir
         </LinkButton>
         <LinkButton to="/app/progreso" variant="secondary">
           Ver tu progreso
@@ -348,20 +404,40 @@ function Runner({ initial, me, onRestart }: { initial: PracticeSession; me: Me; 
   };
 
   const Exercise = item.type === 'cloze' ? ClozeExercise : item.type === 'recall' ? RecallExercise : ChoiceExercise;
+  const doneCount = index + (result ? 1 : 0);
   return (
     <Card>
+      <div className="mb-4 flex items-center gap-3">
+        <Button
+          variant="ghost"
+          busy={finish.isPending}
+          onClick={() => finish.mutate()}
+          aria-label="Terminar ahora"
+          title="Terminar ahora"
+          className="text-muted"
+        >
+          <X className="size-6" aria-hidden />
+        </Button>
+        <div
+          role="progressbar"
+          aria-label="Avance de la sesión"
+          aria-valuemin={0}
+          aria-valuemax={session.items.length}
+          aria-valuenow={doneCount}
+          className="h-4 flex-1 overflow-hidden rounded-full bg-surface-muted"
+        >
+          <div
+            className="h-full rounded-full bg-vivid transition-[width] duration-500"
+            style={{ width: `${(doneCount / session.items.length) * 100}%` }}
+          />
+        </div>
+      </div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold">
+        <p className="text-sm font-bold text-muted">
           Ejercicio {index + 1} de {session.items.length}
         </p>
         <ItemBadges item={item} />
       </div>
-      <progress
-        className="mb-6 h-2 w-full accent-[var(--tipi-accent)]"
-        max={session.items.length}
-        value={index + (result ? 1 : 0)}
-        aria-label="Avance de la sesión"
-      />
       {result ? (
         <ResultPanel
           key={item.id}
@@ -381,17 +457,14 @@ function Runner({ initial, me, onRestart }: { initial: PracticeSession; me: Me; 
           )}
         </>
       )}
-      <div className="mt-6 border-t border-line pt-4">
-        <Button variant="ghost" busy={finish.isPending} onClick={() => finish.mutate()}>
-          Terminar ahora
-        </Button>
-      </div>
     </Card>
   );
 }
 
 function StartPanel({ me, onStarted }: { me: Me; onStarted: (session: PracticeSession) => void }) {
   const online = useOnline();
+  const summary = useQuery({ queryKey: queryKeys.reviewSummary, queryFn: endpoints.reviewSummary });
+  const due = summary.data?.dueNow;
   const [includeExtra, setIncludeExtra] = useState(false);
   const start = useMutation({
     mutationFn: () => endpoints.startPractice({ includeExtra }),
@@ -402,23 +475,37 @@ function StartPanel({ me, onStarted }: { me: Me; onStarted: (session: PracticeSe
   const nothing = start.data && !start.data.session ? start.data : null;
   return (
     <Card>
-      <h2 className="mb-2 text-xl font-semibold">Practicar</h2>
-      <p className="mb-4 text-muted">
-        Hasta {me.preferences.sessionSize} palabras de las que te tocan repasar, las más atrasadas primero. Podés
-        cambiar la cantidad en{' '}
-        <Link to="/app/configuracion" className="text-accent underline">
-          Configuración
-        </Link>
-        .
-      </p>
-      <label className="mb-4 flex min-h-11 items-center gap-3">
+      <div className="mb-5 flex flex-col items-center gap-3 text-center">
+        <span className="grid size-20 place-items-center rounded-full bg-orange-soft text-orange-text">
+          <Target className="size-10" aria-hidden />
+        </span>
+        <h2 className="font-display text-2xl font-semibold">
+          {due === undefined
+            ? 'Tus palabras te esperan'
+            : due === 0
+              ? '¡Todo al día!'
+              : due === 1
+                ? 'Tenés 1 palabra para practicar'
+                : `Tenés ${due} palabras para practicar`}
+        </h2>
+        <p className="text-muted">
+          Hasta {me.preferences.sessionSize} por sesión.{' '}
+          <Link to="/app/configuracion" className="font-bold text-accent-text underline">
+            Cambiar
+          </Link>
+        </p>
+      </div>
+      <label className="mb-4 flex min-h-11 items-center gap-3 rounded-2xl bg-surface-muted px-4 py-2">
         <input
           type="checkbox"
           checked={includeExtra}
           onChange={(event) => setIncludeExtra(event.target.checked)}
           className="size-5 accent-[var(--tipi-accent)]"
         />
-        Si hay pocas, completar con palabras que vencen pronto (no cambia su calendario)
+        <span>
+          Si son pocas, completar con palabras que vencen pronto{' '}
+          <span className="text-sm text-muted">(no cambia su calendario)</span>
+        </span>
       </label>
       {nothing && (
         <div className="mb-4">
@@ -441,7 +528,7 @@ function StartPanel({ me, onStarted }: { me: Me; onStarted: (session: PracticeSe
           </Alert>
         </div>
       )}
-      <Button onClick={() => start.mutate()} busy={start.isPending} disabled={!online}>
+      <Button onClick={() => start.mutate()} busy={start.isPending} disabled={!online} className="w-full">
         {start.isPending ? 'Preparando ejercicios…' : 'Empezar'}
       </Button>
     </Card>

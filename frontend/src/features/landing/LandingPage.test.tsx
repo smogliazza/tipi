@@ -60,7 +60,7 @@ describe('Landing', () => {
     });
     renderApp('/');
     await userEvent.click(await screen.findByRole('button', { name: 'Probar la demo' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Hola, Visitante demo' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: '¿Qué querés aprender hoy?' })).toBeInTheDocument();
     expect(screen.getAllByText('Modo demo').length).toBeGreaterThan(0);
     expect(mock.callsTo('POST', '/auth/demo')[0]?.body).toEqual({});
     expect(mock.callsTo('PATCH', '/me')[0]?.body).toEqual({
@@ -71,7 +71,7 @@ describe('Landing', () => {
   it('con sesión iniciada ofrece ir al panel', async () => {
     mockApi({ 'GET /me': { body: makeMe() } });
     renderApp('/');
-    expect(await screen.findByRole('link', { name: 'Ir a mi panel' })).toHaveAttribute('href', '/app');
+    expect(await screen.findByRole('link', { name: 'Abrir TIPI' })).toHaveAttribute('href', '/app');
   });
 });
 
@@ -105,7 +105,8 @@ describe('rutas privadas', () => {
       'POST /auth/logout': { status: 204 },
       'GET /auth/providers': { body: { google: true, demo: false, mobileGoogle: false } },
     });
-    renderApp('/app');
+    // "Cerrar sesión" está en "Más" (ADR-0019).
+    renderApp('/app/mas');
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
     await waitFor(() => expect(mock.callsTo('POST', '/auth/logout')).toHaveLength(1));
     expect(await screen.findByRole('heading', { level: 1, name: /Traducí algo hoy/ })).toBeInTheDocument();
