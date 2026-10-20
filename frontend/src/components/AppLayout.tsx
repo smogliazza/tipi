@@ -39,7 +39,11 @@ function tabClass(active: boolean): string {
 export function AppLayout() {
   const me = useMe().data;
   const { pathname } = useLocation();
-  const summary = useQuery({ queryKey: queryKeys.reviewSummary, queryFn: endpoints.reviewSummary, enabled: !!me });
+  const summary = useQuery({
+    queryKey: queryKeys.reviewSummary,
+    queryFn: () => endpoints.reviewSummary(),
+    enabled: !!me,
+  });
   const due = summary.data?.dueNow ?? 0;
   // Sin llama en 0: nada de reproches por días sin practicar (docs/product/user-flows.md).
   const streak = summary.data?.streak?.current || null;

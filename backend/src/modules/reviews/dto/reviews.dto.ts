@@ -1,5 +1,28 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { IsOptional, Matches } from 'class-validator';
 import { VocabularyItemDto } from '../../vocabulary/dto/vocabulary.dto';
+
+export class LanguageFilterQueryDto {
+  @ApiProperty({
+    required: false,
+    example: 'en',
+    description: 'Solo las palabras de este idioma (ADR-0020). Sin él, todas.',
+  })
+  @IsOptional()
+  @Matches(/^[a-z]{2,3}(-[A-Z]{2})?$/)
+  learningLanguage?: string;
+}
+
+export class LanguageCountDto {
+  @ApiProperty({ example: 'en', description: 'Idioma que se aprende.' })
+  learningLanguage!: string;
+
+  @ApiProperty({ description: 'Palabras guardadas (sin archivadas).' })
+  totalWords!: number;
+
+  @ApiProperty({ description: 'Vencidas ahora.' })
+  dueNow!: number;
+}
 
 export class DueReviewsDto {
   @ApiProperty({ description: 'Palabras vencidas ahora (sin archivadas).' })
@@ -53,8 +76,18 @@ export class ReviewSummaryStatsDto {
   @ApiProperty({ description: 'Días con al menos una respuesta en los últimos 7 días (incluye hoy).' })
   activeDaysLast7!: number;
 
-  @ApiProperty({ type: StreakDto, nullable: true, description: '`null` si la persona desactivó las rachas.' })
+  @ApiProperty({
+    type: StreakDto,
+    nullable: true,
+    description: '`null` si la persona desactivó las rachas. Siempre de todos los idiomas.',
+  })
   streak!: StreakDto | null;
+
+  @ApiProperty({
+    type: [LanguageCountDto],
+    description: 'Palabras y pendientes por idioma (todos, aunque se filtre). Solo idiomas con palabras.',
+  })
+  byLanguage!: LanguageCountDto[];
 }
 
 export class ActivityDayDto {
@@ -89,15 +122,18 @@ export class ProgressDto {
   @ApiProperty()
   totalWords!: number;
 
-  @ApiProperty({ type: [ActivityDayDto], description: 'Últimas 8 semanas (56 días), del más antiguo a hoy.' })
+  @ApiProperty({
+    type: [ActivityDayDto],
+    description: 'Últimas 8 semanas (56 días), del más antiguo a hoy. Respeta el filtro de idioma.',
+  })
   activity!: ActivityDayDto[];
 
   @ApiProperty({ description: 'Días con práctica dentro de esas 8 semanas.' })
   activeDays!: number;
 
-  @ApiProperty({ type: StreakDto, nullable: true })
+  @ApiProperty({ type: StreakDto, nullable: true, description: 'Siempre de todos los idiomas.' })
   streak!: StreakDto | null;
 
-  @ApiProperty({ type: [MilestoneDto] })
+  @ApiProperty({ type: [MilestoneDto], description: 'Siempre de todos los idiomas.' })
   milestones!: MilestoneDto[];
 }

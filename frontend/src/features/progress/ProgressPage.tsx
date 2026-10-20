@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Award, Flame, Lock } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { Card, ErrorState, LoadingState } from '../../components/Feedback';
 import { PageHeading } from '../../components/PageHeading';
 import { errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { Progress } from '../../lib/api/types';
+import { LanguageChips } from '../shared/LanguageChips';
 
 const STATUSES = [
   ['new', 'Nuevas', 'bg-info-bg text-info'],
@@ -60,12 +62,28 @@ function Activity({ progress }: { progress: Progress }) {
   );
 }
 
-/** `/app/progreso`: palabras por estado, actividad, racha (si está activada) e hitos. Sin comparaciones. */
+/**
+ * `/app/progreso`: palabras por estado, actividad, racha (si está activada) e hitos. Sin comparaciones.
+ * Con palabras en varios idiomas, se puede ver uno solo; racha e hitos son siempre de todos (ADR-0020).
+ */
 export function ProgressPage() {
-  const progress = useQuery({ queryKey: queryKeys.progress, queryFn: endpoints.progress });
+  const [language, setLanguage] = useState<string | null>(null);
+  const summary = useQuery({ queryKey: queryKeys.reviewSummary, queryFn: () => endpoints.reviewSummary() });
+  const progress = useQuery({
+    queryKey: queryKeys.progress(language),
+    queryFn: () => endpoints.progress(language ?? undefined),
+    placeholderData: (previous) => previous,
+  });
   return (
     <>
       <PageHeading title="Tu progreso" />
+      <LanguageChips
+        label="Idioma"
+        byLanguage={summary.data?.byLanguage ?? []}
+        value={language}
+        onChange={setLanguage}
+        count="totalWords"
+      />
       {progress.isPending ? (
         <LoadingState />
       ) : progress.isError ? (

@@ -68,7 +68,14 @@ export class PracticeService {
     const preferences = await this.prisma.userPreference.findUnique({ where: { userId: user.id } });
     const limit = Math.min(input.size ?? preferences?.sessionSize ?? 10, preferences?.sessionSize ?? 10);
     const now = this.clock.now();
-    const active = { userId: user.id, isSuspended: false, vocabularyItem: { archivedAt: null } };
+    const active = {
+      userId: user.id,
+      isSuspended: false,
+      vocabularyItem: {
+        archivedAt: null,
+        ...(input.learningLanguage ? { learningLanguageCode: input.learningLanguage } : {}),
+      },
+    };
 
     const due = await this.prisma.reviewState.findMany({
       where: { ...active, nextReviewAt: { lte: now } },

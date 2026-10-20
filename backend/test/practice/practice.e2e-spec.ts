@@ -170,6 +170,43 @@ describe('POST /practice-sessions', () => {
     expect((await start(session, { size: 2 }).expect(200)).body.session.plannedCount).toBe(2);
   });
 
+  it('learningLanguage: solo practica las palabras de ese idioma (ADR-0020)', async () => {
+    const { user, session } = await signedIn();
+    await createWord(t, user, { term: 'bark', meaning: 'ladrar', nextReviewAt: ago(2 * HOUR) });
+    await createWord(t, user, {
+      term: 'chien',
+      meaning: 'perro',
+      learningLanguage: 'fr',
+      nextReviewAt: ago(HOUR),
+    });
+    await createWord(t, user, {
+      term: 'gatto',
+      meaning: 'gato',
+      learningLanguage: 'it',
+      nextReviewAt: later(5 * HOUR),
+    });
+
+    const french = await start(session, { learningLanguage: 'fr' }).expect(200);
+    const items = (french.body as { session: { items: Item[] } }).session.items;
+    expect(items.map((item) => item.vocabulary.term)).toEqual(['chien']);
+
+    // Sin vencidas en ese idioma: la próxima revisión también es de ese idioma.
+    expect((await start(session, { learningLanguage: 'it' }).expect(200)).body).toEqual({
+      session: null,
+      reason: 'nothing_due',
+      nextDueAt: later(5 * HOUR).toISOString(),
+    });
+
+    // Sin filtro, como antes: todos los idiomas.
+    const all = await start(session).expect(200);
+    expect((all.body as { session: { items: Item[] } }).session.items.map((item) => item.vocabulary.term)).toEqual([
+      'bark',
+      'chien',
+    ]);
+
+    await start(session, { learningLanguage: 'francés' }).expect(400);
+  });
+
   it('sin servicio lingüístico usa ejercicios de respaldo (opción múltiple, huecos, recuerdo)', async () => {
     fake.respondWith(EXERCISES, () => ({ status: 502, body: languageError('provider_error', true) }));
     const { user, session } = await signedIn();

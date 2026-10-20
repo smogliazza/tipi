@@ -547,7 +547,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Conteos por estado, pendientes de hoy, días activos y racha (zona del usuario) */
+        /** Conteos por estado, pendientes de hoy, días activos, racha (zona del usuario) y desglose por idioma */
         get: operations["ReviewsController_summary"];
         put?: never;
         post?: never;
@@ -1119,6 +1119,11 @@ export interface components {
              * @default false
              */
             includeExtra: boolean;
+            /**
+             * @description Practicar solo las palabras de este idioma (ADR-0020). Sin él, todas.
+             * @example en
+             */
+            learningLanguage?: string;
         };
         SessionVocabularyDto: {
             /** Format: uuid */
@@ -1274,6 +1279,17 @@ export interface components {
             current: number;
             longest: number;
         };
+        LanguageCountDto: {
+            /**
+             * @description Idioma que se aprende.
+             * @example en
+             */
+            learningLanguage: string;
+            /** @description Palabras guardadas (sin archivadas). */
+            totalWords: number;
+            /** @description Vencidas ahora. */
+            dueNow: number;
+        };
         ReviewSummaryStatsDto: {
             /** @description Sin contar archivadas. */
             byStatus: components["schemas"]["StatusCountsDto"];
@@ -1285,8 +1301,10 @@ export interface components {
             dueToday: number;
             /** @description Días con al menos una respuesta en los últimos 7 días (incluye hoy). */
             activeDaysLast7: number;
-            /** @description `null` si la persona desactivó las rachas. */
+            /** @description `null` si la persona desactivó las rachas. Siempre de todos los idiomas. */
             streak: components["schemas"]["StreakDto"] | null;
+            /** @description Palabras y pendientes por idioma (todos, aunque se filtre). Solo idiomas con palabras. */
+            byLanguage: components["schemas"]["LanguageCountDto"][];
         };
         CreateAttemptDto: {
             /** Format: uuid */
@@ -1351,11 +1369,13 @@ export interface components {
             byStatus: components["schemas"]["StatusCountsDto"];
             archived: number;
             totalWords: number;
-            /** @description Últimas 8 semanas (56 días), del más antiguo a hoy. */
+            /** @description Últimas 8 semanas (56 días), del más antiguo a hoy. Respeta el filtro de idioma. */
             activity: components["schemas"]["ActivityDayDto"][];
             /** @description Días con práctica dentro de esas 8 semanas. */
             activeDays: number;
+            /** @description Siempre de todos los idiomas. */
             streak: components["schemas"]["StreakDto"] | null;
+            /** @description Siempre de todos los idiomas. */
             milestones: components["schemas"]["MilestoneDto"][];
         };
     };
@@ -2419,7 +2439,10 @@ export interface operations {
     };
     ReviewsController_due: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Solo las palabras de este idioma (ADR-0020). Sin él, todas. */
+                learningLanguage?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2447,7 +2470,10 @@ export interface operations {
     };
     ReviewsController_summary: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Solo las palabras de este idioma (ADR-0020). Sin él, todas. */
+                learningLanguage?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2541,7 +2567,10 @@ export interface operations {
     };
     ReviewsController_progress: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Solo las palabras de este idioma (ADR-0020). Sin él, todas. */
+                learningLanguage?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
