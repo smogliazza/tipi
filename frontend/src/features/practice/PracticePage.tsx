@@ -596,7 +596,9 @@ export function PracticePage() {
       <PageHeading title="Practicar" />
       {session ? (
         <Runner key={session.id} initial={session} me={me} onRestart={restart} />
-      ) : current.isPending ? (
+      ) : current.isPending && online ? (
+        // Sin conexión no se espera la sesión en curso (sus reintentos quedan en pausa): se
+        // muestra enseguida por qué no se puede practicar.
         <LoadingState />
       ) : current.isError && online ? (
         <ErrorState message={errorMessage(current.error)} onRetry={() => void current.refetch()} />
