@@ -1,11 +1,13 @@
 import { ApiErrorResponses } from '../../common/errors/error-response.dto';
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Res } from '@nestjs/common';
-import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Query, Res } from '@nestjs/common';
+import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import type { AuthContext } from '../auth/auth-context';
 import { AuthCookies } from '../auth/auth-cookies';
 import { Authenticated, CurrentAuth } from '../auth/decorators';
+import { ExportQueryDto } from './dto/export.dto';
 import { DeleteMeDto, MeDto, UpdateMeDto } from './dto/me.dto';
+import { ExportService } from './export/export.service';
 import { UsersService } from './users.service';
 
 @ApiTags('users')
@@ -16,6 +18,7 @@ export class UsersController {
   constructor(
     private readonly users: UsersService,
     private readonly cookies: AuthCookies,
+    private readonly exporter: ExportService,
   ) {}
 
   @Get()
@@ -23,6 +26,39 @@ export class UsersController {
   @ApiOkResponse({ type: MeDto })
   me(@CurrentAuth() auth: AuthContext): Promise<MeDto> {
     return this.users.me(auth.user);
+  }
+
+  @Get('export')
+  @ApiOperation({
+    summary: 'Descarga tus datos (portabilidad): JSON completo o CSV del vocabulario',
+    description:
+      'Se descarga como archivo (`Content-Disposition: attachment`). El JSON (`schemaVersion: tipi-export-v1`) ' +
+      'incluye cuenta, preferencias, vocabulario con ejemplos y estado de repaso, respuestas, sesiones, reportes ' +
+      'y dispositivos. Formato en docs/architecture/api-contracts.md.',
+  })
+  @ApiProduces('application/json', 'text/csv')
+  @ApiOkResponse({
+    description: 'Archivo de exportación.',
+    content: {
+      'application/json': { schema: { type: 'object', additionalProperties: true } },
+      'text/csv': { schema: { type: 'string' } },
+    },
+  })
+  async export(
+    @CurrentAuth() auth: AuthContext,
+    @Query() query: ExportQueryDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<string> {
+    const format = query.format ?? 'json';
+    const day = new Date().toISOString().slice(0, 10);
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('Content-Disposition', `attachment; filename="tipi-export-${day}.${format}"`);
+    if (format === 'csv') {
+      response.type('text/csv; charset=utf-8');
+      return this.exporter.csv(auth.user);
+    }
+    response.type('application/json; charset=utf-8');
+    return JSON.stringify(await this.exporter.json(auth.user), null, 2);
   }
 
   @Patch()

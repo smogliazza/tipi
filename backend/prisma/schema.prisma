@@ -119,6 +119,16 @@ enum EvaluationMethod {
   @@map("evaluation_method")
 }
 
+enum ExerciseReportReason {
+  wrong_answer
+  unclear
+  wrong_language
+  inappropriate
+  other
+
+  @@map("exercise_report_reason")
+}
+
 enum ReviewStatus {
   new
   learning
@@ -217,6 +227,7 @@ model User {
   practiceSessions  PracticeSession[]
   reviewAttempts    ReviewAttempt[]
   providerUsageLogs ProviderUsageLog[]
+  exerciseReports   ExerciseReport[]
 
   @@map("users")
 }
@@ -415,9 +426,28 @@ model Exercise {
   scenario             Scenario?             @relation(fields: [scenarioId], references: [id], onDelete: SetNull)
   practiceSessionItems PracticeSessionItem[]
   reviewAttempts       ReviewAttempt[]
+  reports              ExerciseReport[]
 
   // exercises_item_active_idx (parcial) se declara en SQL.
   @@map("exercises")
+}
+
+/// "Este ejercicio está mal": una fila por persona y ejercicio. Al reportar, el ejercicio se retira.
+model ExerciseReport {
+  id         String               @id @default(uuid(7)) @db.Uuid
+  userId     String               @map("user_id") @db.Uuid
+  exerciseId String               @map("exercise_id") @db.Uuid
+  reason     ExerciseReportReason
+  comment    String?              @db.VarChar(300)
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, exerciseId], map: "exercise_reports_user_exercise_key")
+  @@index([exerciseId], map: "exercise_reports_exercise_idx")
+  @@index([createdAt], map: "exercise_reports_created_idx")
+  @@map("exercise_reports")
 }
 
 // ---------------------------------------------------------------------------

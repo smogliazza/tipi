@@ -266,6 +266,26 @@ export interface paths {
         patch: operations["UsersController_update"];
         trace?: never;
     };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descarga tus datos (portabilidad): JSON completo o CSV del vocabulario
+         * @description Se descarga como archivo (`Content-Disposition: attachment`). El JSON (`schemaVersion: tipi-export-v1`) incluye cuenta, preferencias, vocabulario con ejemplos y estado de repaso, respuestas, sesiones, reportes y dispositivos. Formato en docs/architecture/api-contracts.md.
+         */
+        get: operations["UsersController_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/languages": {
         parameters: {
             query?: never;
@@ -422,6 +442,26 @@ export interface paths {
         get: operations["PracticeController_summary"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exercise-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reporta un ejercicio ("Este ejercicio está mal"); se retira y no se vuelve a servir
+         * @description Se identifica por el ítem de sesión donde apareció. Una vez por ejercicio: repetir devuelve el reporte original con `alreadyReported: true`. No cambia la respuesta registrada ni la próxima revisión.
+         */
+        post: operations["ExerciseReportsController_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1040,6 +1080,8 @@ export interface components {
             /** @description Solo en `recall`: el significado, que se muestra antes de autoevaluarse (la evaluación es de la persona). */
             reveal: string | null;
             answered: boolean;
+            /** @description Ya reportaste este ejercicio ("Este ejercicio está mal"). */
+            reported: boolean;
             /** @description Solo en ítems ya respondidos. */
             result: components["schemas"]["ItemResultDto"] | null;
         };
@@ -1091,6 +1133,30 @@ export interface components {
             answeredCount: number;
             correctCount: number;
             items: components["schemas"]["SummaryItemDto"][];
+        };
+        CreateExerciseReportDto: {
+            /**
+             * Format: uuid
+             * @description Ítem de sesión donde apareció el ejercicio.
+             */
+            sessionItemId: string;
+            /**
+             * @description `wrong_answer`: la respuesta correcta está mal. `unclear`: confuso o con más de una respuesta. `wrong_language`: idioma equivocado. `inappropriate`: contenido ofensivo. `other`: otro motivo.
+             * @enum {string}
+             */
+            reason: "wrong_answer" | "unclear" | "wrong_language" | "inappropriate" | "other";
+            /** @description Detalle opcional para quien revise el ejercicio. */
+            comment?: string;
+        };
+        ExerciseReportDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            reason: "wrong_answer" | "unclear" | "wrong_language" | "inappropriate" | "other";
+            /** Format: date-time */
+            createdAt: string;
+            /** @description `true` si ya lo habías reportado (se devuelve el reporte original). */
+            alreadyReported: boolean;
         };
         DueReviewsDto: {
             /** @description Palabras vencidas ahora (sin archivadas). */
@@ -1690,6 +1756,41 @@ export interface operations {
             };
         };
     };
+    UsersController_export: {
+        parameters: {
+            query?: {
+                /** @description `json`: todos tus datos. `csv`: el vocabulario, una fila por palabra. */
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archivo de exportación. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                    "text/csv": string;
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     LanguagesController_list: {
         parameters: {
             query?: never;
@@ -2059,6 +2160,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionSummaryDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ExerciseReportsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExerciseReportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseReportDto"];
                 };
             };
             /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */

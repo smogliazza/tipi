@@ -10,6 +10,7 @@ import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { AttemptResult, Me, PracticeSession, SessionItem } from '../../lib/api/types';
 import { formatDateTime, formatRelative } from '../../lib/format/dates';
 import { useMe } from '../session/useMe';
+import { ReportExercise } from './ReportExercise';
 
 type Grade = 'again' | 'hard' | 'good' | 'easy';
 
@@ -239,6 +240,7 @@ function ResultPanel({
       <div>
         <Button onClick={onNext}>{isLast ? 'Ver el resumen' : 'Siguiente'}</Button>
       </div>
+      <ReportExercise key={item.id} sessionItemId={item.id} alreadyReported={item.reported} />
     </div>
   );
 }

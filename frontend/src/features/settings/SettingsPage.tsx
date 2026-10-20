@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
-import { Button } from '../../components/Button';
+import { Button, buttonClass } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Alert, Badge, Card, ComingSoon, ErrorState, LoadingState } from '../../components/Feedback';
 import { SelectField, TextField } from '../../components/Field';
 import { PageHeading } from '../../components/PageHeading';
 import { useToast } from '../../components/Toasts';
-import { errorMessage } from '../../lib/api/client';
+import { API_BASE_URL, errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { Me } from '../../lib/api/types';
 import { formatDateTime, supportedTimeZones } from '../../lib/format/dates';
@@ -254,6 +254,27 @@ function SessionsSection({ me }: { me: Me }) {
   );
 }
 
+/** Portabilidad (P1-04, P1-07): descarga directa; la cookie de sesión viaja con el enlace. */
+function ExportSection() {
+  return (
+    <Card>
+      <h2 className="text-xl font-semibold">Descargar tus datos</h2>
+      <p className="mt-2 text-muted">
+        Una copia de todo lo que guardaste: cuenta, preferencias, vocabulario con ejemplos, historial de práctica y
+        reportes. El CSV tiene solo el vocabulario, para abrirlo en una planilla.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <a className={buttonClass('secondary')} href={`${API_BASE_URL}/me/export?format=json`} download>
+          Descargar todo (JSON)
+        </a>
+        <a className={buttonClass('secondary')} href={`${API_BASE_URL}/me/export?format=csv`} download>
+          Descargar vocabulario (CSV)
+        </a>
+      </div>
+    </Card>
+  );
+}
+
 function DeleteAccountSection({ me }: { me: Me }) {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -331,6 +352,7 @@ export function SettingsPage() {
           traducción sin tus datos personales.
         </p>
       </Card>
+      <ExportSection />
       <DeleteAccountSection me={me} />
     </>
   );

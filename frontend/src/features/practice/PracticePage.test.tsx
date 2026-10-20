@@ -25,6 +25,7 @@ const CHOICE: SessionItem = {
   },
   reveal: null,
   answered: false,
+  reported: false,
   result: null,
 };
 
@@ -236,6 +237,53 @@ describe('Práctica', () => {
     });
     // En recuerdo la calificación ya la eligió la persona: no se ofrece ajustarla.
     expect(screen.queryByRole('button', { name: 'Fácil' })).not.toBeInTheDocument();
+  });
+
+  it('"Este ejercicio está mal": pide un motivo, envía el reporte y agradece', async () => {
+    const mock = mockApi({
+      'GET /me': { body: makeMe() },
+      'GET /practice-sessions/current': { body: { session: session([CHOICE, CLOZE]) } },
+      'POST /reviews/attempts': { body: result() },
+      'POST /exercise-reports': {
+        body: { id: 'report-1', reason: 'wrong_answer', createdAt: '2026-10-15T12:01:00.000Z', alreadyReported: false },
+      },
+    });
+    renderApp('/app/practica');
+    await userEvent.click(await screen.findByRole('radio', { name: 'ladrar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Responder' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Este ejercicio está mal' }));
+    expect(screen.getByRole('radio', { name: 'La respuesta correcta está mal' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
+    expect(screen.getByText('Elegí un motivo.')).toBeInTheDocument();
+    await expectNoA11yViolations();
+    await userEvent.click(screen.getByRole('radio', { name: 'Es confuso o tiene más de una respuesta posible' }));
+    await userEvent.type(screen.getByLabelText('Detalle (opcional)', { exact: false }), '  b y c sirven ');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
+    expect(await screen.findByText(/no te vamos a volver a mostrar este ejercicio/)).toHaveFocus();
+    expect(mock.callsTo('POST', '/exercise-reports')[0]?.body).toEqual({
+      sessionItemId: 'item-1',
+      reason: 'unclear',
+      comment: 'b y c sirven',
+    });
+    // El siguiente ejercicio empieza sin el reporte abierto.
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(await screen.findByText('Ejercicio 2 de 2')).toBeInTheDocument();
+    expect(screen.queryByText(/no te vamos a volver a mostrar/)).not.toBeInTheDocument();
+  });
+
+  it('un ejercicio ya reportado muestra el agradecimiento en vez del botón', async () => {
+    mockApi({
+      'GET /me': { body: makeMe() },
+      'GET /practice-sessions/current': { body: { session: session([{ ...CHOICE, reported: true }]) } },
+      'POST /reviews/attempts': {
+        body: result({ session: { answered: 1, planned: 1, correct: 1, completed: true } }),
+      },
+    });
+    renderApp('/app/practica');
+    await userEvent.click(await screen.findByRole('radio', { name: 'ladrar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Responder' }));
+    expect(await screen.findByText(/no te vamos a volver a mostrar/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Este ejercicio está mal' })).not.toBeInTheDocument();
   });
 });
 

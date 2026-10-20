@@ -254,15 +254,17 @@ const DOCUMENTED_CHECKS = [
   'review_attempts_schedule_effect',
   'review_attempts_response_ms',
   'provider_usage_logs_non_negative',
+  'exercise_reports_comment_not_blank',
 ];
 
 describe('catálogo', () => {
-  it('existen exactamente las 15 tablas documentadas', async () => {
+  it('existen exactamente las 16 tablas documentadas', async () => {
     const { rows } = await client.query<{ tablename: string }>(
       `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY 1`,
     );
     expect(rows.map((row) => row.tablename)).toEqual([
       'auth_sessions',
+      'exercise_reports',
       'exercises',
       'languages',
       'oauth_accounts',
@@ -519,6 +521,27 @@ describe('restricciones CHECK', () => {
     );
   });
 
+  it('exercise_reports_comment_not_blank y un reporte por persona y ejercicio', async () => {
+    const report = (extra: Row = {}): Row => ({
+      id: randomUUID(),
+      user_id: ids.userA,
+      exercise_id: ids.exerciseA,
+      reason: 'wrong_answer',
+      ...extra,
+    });
+    await expectViolation(
+      () => insert('exercise_reports', report({ comment: '   ' })),
+      check('exercise_reports_comment_not_blank'),
+    );
+    await expectViolation(
+      async () => {
+        await insert('exercise_reports', report());
+        await insert('exercise_reports', report({ reason: 'other' }));
+      },
+      { code: '23505', constraint: 'exercise_reports_user_exercise_key' },
+    );
+  });
+
   it('review_states_step', async () => {
     await expectViolation(() => insert('review_states', validReviewState({ step: 20 })), check('review_states_step'));
   });
@@ -672,10 +695,22 @@ describe('reglas de borrado', () => {
       await insert('review_states', validReviewState({ vocabulary_item_id: ids.itemA }));
       await insert('review_attempts', validAttempt({ session_item_id: ids.sessionItemA, exercise_id: ids.exerciseA }));
       await insert('provider_usage_logs', validUsageLog({ id: usageLogId, user_id: ids.userA }));
+      await insert('exercise_reports', {
+        id: randomUUID(),
+        user_id: ids.userA,
+        exercise_id: ids.exerciseA,
+        reason: 'other',
+      });
 
       await client.query('DELETE FROM users WHERE id = $1', [ids.userA]);
 
-      for (const table of ['vocabulary_items', 'review_states', 'review_attempts', 'practice_sessions']) {
+      for (const table of [
+        'vocabulary_items',
+        'review_states',
+        'review_attempts',
+        'practice_sessions',
+        'exercise_reports',
+      ]) {
         const { rows } = await client.query<{ count: string }>(`SELECT count(*) FROM "${table}" WHERE user_id = $1`, [
           ids.userA,
         ]);
