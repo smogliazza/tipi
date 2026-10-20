@@ -650,6 +650,68 @@
         ]
       }
     },
+    "/api/v1/me/export": {
+      "get": {
+        "description": "Se descarga como archivo (`Content-Disposition: attachment`). El JSON (`schemaVersion: tipi-export-v1`) incluye cuenta, preferencias, vocabulario con ejemplos y estado de repaso, respuestas, sesiones, reportes y dispositivos. Hasta 10 exportaciones por hora. Formato en docs/architecture/api-contracts.md.",
+        "operationId": "UsersController_export",
+        "parameters": [
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "description": "`json`: todos tus datos. `csv`: el vocabulario, una fila por palabra.",
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archivo de exportación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Descarga tus datos (portabilidad): JSON completo o CSV del vocabulario",
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/api/v1/languages": {
       "get": {
         "operationId": "LanguagesController_list",
@@ -1311,6 +1373,57 @@
           }
         ],
         "summary": "Resumen: totales y próxima revisión por palabra",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/exercise-reports": {
+      "post": {
+        "description": "Se identifica por el ítem de sesión donde apareció. Una vez por ejercicio: repetir devuelve el reporte original con `alreadyReported: true`. No cambia la respuesta registrada ni la próxima revisión.",
+        "operationId": "ExerciseReportsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExerciseReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseReportDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reporta un ejercicio (\"Este ejercicio está mal\"); se retira y no se vuelve a servir",
         "tags": [
           "practice"
         ]
@@ -3136,6 +3249,10 @@
           "answered": {
             "type": "boolean"
           },
+          "reported": {
+            "type": "boolean",
+            "description": "Ya reportaste este ejercicio (\"Este ejercicio está mal\")."
+          },
           "result": {
             "nullable": true,
             "description": "Solo en ítems ya respondidos.",
@@ -3157,6 +3274,7 @@
           "prompt",
           "reveal",
           "answered",
+          "reported",
           "result"
         ]
       },
@@ -3325,6 +3443,69 @@
           "answeredCount",
           "correctCount",
           "items"
+        ]
+      },
+      "CreateExerciseReportDto": {
+        "type": "object",
+        "properties": {
+          "sessionItemId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Ítem de sesión donde apareció el ejercicio."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "wrong_answer",
+              "unclear",
+              "wrong_language",
+              "inappropriate",
+              "other"
+            ],
+            "description": "`wrong_answer`: la respuesta correcta está mal. `unclear`: confuso o con más de una respuesta. `wrong_language`: idioma equivocado. `inappropriate`: contenido ofensivo. `other`: otro motivo."
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Detalle opcional para quien revise el ejercicio."
+          }
+        },
+        "required": [
+          "sessionItemId",
+          "reason"
+        ]
+      },
+      "ExerciseReportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "wrong_answer",
+              "unclear",
+              "wrong_language",
+              "inappropriate",
+              "other"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alreadyReported": {
+            "type": "boolean",
+            "description": "`true` si ya lo habías reportado (se devuelve el reporte original)."
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "createdAt",
+          "alreadyReported"
         ]
       },
       "DueReviewsDto": {

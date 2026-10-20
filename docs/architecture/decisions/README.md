@@ -21,6 +21,7 @@ Estados posibles: `Propuesto`, `Aceptado`, `Reemplazado por ADR-NNNN`, `Descarta
 | [0013](ADR-0013-frontend-fase-3.md) | Implementación del frontend (Fase 3) | Aceptado |
 | [0014](ADR-0014-proveedor-inicial.md) | Proveedor lingüístico inicial y adaptadores | Aceptado (complementado por 0015) |
 | [0015](ADR-0015-portabilidad-proveedor.md) | Independencia del proveedor de IA y evaluación de DeepSeek | Aceptado |
+| [0016](ADR-0016-e2e-google-simulado.md) | E2E con la aplicación real y Google simulado | Aceptado |
 
 ## Plantilla
 

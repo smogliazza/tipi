@@ -68,6 +68,19 @@ describe('Configuración', () => {
     await expectNoA11yViolations();
   });
 
+  it('descargar tus datos: enlaces directos a la exportación JSON y CSV', async () => {
+    mockApi(base);
+    renderApp('/app/configuracion');
+    expect(await screen.findByRole('heading', { name: 'Descargar tus datos' })).toBeInTheDocument();
+    const json = screen.getByRole('link', { name: 'Descargar todo (JSON)' });
+    expect(json).toHaveAttribute('href', '/api/v1/me/export?format=json');
+    expect(json).toHaveAttribute('download');
+    expect(screen.getByRole('link', { name: 'Descargar vocabulario (CSV)' })).toHaveAttribute(
+      'href',
+      '/api/v1/me/export?format=csv',
+    );
+  });
+
   it('eliminar la cuenta exige escribir ELIMINAR', async () => {
     const mock = mockApi({
       ...base,

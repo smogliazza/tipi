@@ -205,6 +205,9 @@ export class SessionItemDto {
   @ApiProperty()
   answered!: boolean;
 
+  @ApiProperty({ description: 'Ya reportaste este ejercicio ("Este ejercicio está mal").' })
+  reported!: boolean;
+
   @ApiProperty({ type: ItemResultDto, nullable: true, description: 'Solo en ítems ya respondidos.' })
   result!: ItemResultDto | null;
 }

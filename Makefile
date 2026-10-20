@@ -103,6 +103,10 @@ test-language: ## Servicio lingüístico: pytest (sin tokens de IA)
 test-frontend: ## Frontend: Vitest
 	cd frontend && pnpm test
 
+.PHONY: test-e2e
+test-e2e: ## E2E con Playwright: app completa, demo y Google simulado (PostgreSQL en localhost:5432)
+	cd frontend && pnpm test:e2e
+
 # --- Base de datos (ver docs/database/migrations.md) -------------------------
 
 .PHONY: db-migrate

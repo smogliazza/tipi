@@ -1,6 +1,6 @@
 # Base de datos — índice y guía de lectura
 
-> **Estado:** implementado en la Fase 1 (2026-10-15): [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) y la migración inicial `backend/prisma/migrations/20261015202956_init/`.
+> **Estado:** implementado en la Fase 1 (2026-10-15): [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) y la migración inicial `backend/prisma/migrations/20261015202956_init/`. La Fase 6 agregó `exercise_reports` (`20261020002014_exercise_reports`).
 > `schema.prisma` es la **fuente de verdad** del modelo y esta carpeta explica sus decisiones. Todo PR que modifique `schema.prisma` o una migración debe actualizar estos documentos en el mismo cambio ([ADR-0002](../architecture/decisions/ADR-0002-nestjs-prisma-dueno-del-esquema.md)).
 
 - Motor: **PostgreSQL 16**.
@@ -34,6 +34,7 @@
 | Vocabulario | `vocabulary_examples` | Frases de ejemplo de cada palabra. |
 | Contenido | `scenarios` | Situaciones comunicativas generadas para practicar una palabra. |
 | Contenido | `exercises` | Ejercicios estructurados con su solución y explicación. |
+| Contenido | `exercise_reports` | "Este ejercicio está mal": reportes de personas usuarias (Fase 6). |
 | Repaso | `review_states` | Estado del planificador para cada palabra (1:1 con vocabulario). |
 | Repaso | `review_attempts` | Historial de respuestas y su efecto en la programación. |
 | Práctica | `practice_sessions` | Una sesión de práctica y su resumen. |
@@ -41,4 +42,4 @@
 | Operación | `provider_usage_logs` | Metadatos de cada llamada a proveedores de IA/traducción (sin contenido). |
 | *Planificada (Fase 7)* | `push_subscriptions` | Suscripciones Web Push. **No forma parte de la migración inicial.** |
 
-15 tablas en la migración inicial.
+15 tablas en la migración inicial; 16 desde la Fase 6.

@@ -463,6 +463,12 @@ describe('resumen, abandono y recorrido completo', () => {
       }),
       expect.objectContaining({ term: 'bank', answered: false, isCorrect: null, grade: null }),
     ]);
+
+    // Acceso cruzado: el resumen y "terminar" de una sesión ajena responden 404 y no la cambian.
+    const other = await signedIn();
+    await request(t.server).get(`/api/v1/practice-sessions/${body.id}/summary`).set(other.session.headers).expect(404);
+    await request(t.server).post(`/api/v1/practice-sessions/${body.id}/finish`).set(other.session.headers).expect(404);
+    expect((await t.prisma.practiceSession.findUniqueOrThrow({ where: { id: body.id } })).status).toBe('in_progress');
   });
 
   it('las sesiones sin actividad por más de 2 h pasan a abandoned', async () => {
@@ -523,5 +529,73 @@ describe('resumen, abandono y recorrido completo', () => {
     expect(result.body.nextReviewAt).toBe(new Date(NOW.getTime() + 5 * MIN + 8 * HOUR).toISOString());
     const due = await request(t.server).get('/api/v1/reviews/due').set(session.headers).expect(200);
     expect(due.body).toMatchObject({ dueCount: 0, nextDueAt: result.body.nextReviewAt });
+  });
+});
+
+describe('POST /exercise-reports ("Este ejercicio está mal")', () => {
+  function report(session: WebSession, body: Record<string, unknown>): request.Test {
+    return request(t.server).post('/api/v1/exercise-reports').set(session.headers).send(body);
+  }
+
+  it('retira el ejercicio, no lo vuelve a servir y es idempotente', async () => {
+    const { user, session } = await signedIn();
+    const wordId = await createWord(t, user, { term: 'bark', meaning: 'ladrar', nextReviewAt: ago(HOUR) });
+    const first = (await start(session).expect(200)).body.session as {
+      id: string;
+      items: Array<Item & { reported: boolean }>;
+    };
+    const item = first.items[0] as Item & { reported: boolean };
+    expect(item.reported).toBe(false);
+    await answer(session, item.id, 'a').expect(200);
+    const stateBefore = await t.prisma.reviewState.findUniqueOrThrow({ where: { vocabularyItemId: wordId } });
+
+    const created = await report(session, {
+      sessionItemId: item.id,
+      reason: 'wrong_answer',
+      comment: '  Hay dos correctas ',
+    }).expect(200);
+    expect(created.body).toMatchObject({ reason: 'wrong_answer', alreadyReported: false });
+    const stored = await t.prisma.exerciseReport.findFirstOrThrow({ include: { exercise: true } });
+    expect(stored.comment).toBe('Hay dos correctas');
+    expect(stored.exercise.retiredAt?.toISOString()).toBe(NOW.toISOString());
+
+    // Repetir devuelve el original; no duplica.
+    const again = await report(session, { sessionItemId: item.id, reason: 'other' }).expect(200);
+    expect(again.body).toMatchObject({ id: created.body.id, reason: 'wrong_answer', alreadyReported: true });
+    expect(await t.prisma.exerciseReport.count()).toBe(1);
+
+    // No toca el intento ni la programación.
+    const stateAfter = await t.prisma.reviewState.findUniqueOrThrow({ where: { vocabularyItemId: wordId } });
+    expect(stateAfter.nextReviewAt).toEqual(stateBefore.nextReviewAt);
+
+    // La sesión muestra que ya se reportó; la próxima usa otro ejercicio.
+    const reloaded = await request(t.server)
+      .get(`/api/v1/practice-sessions/${first.id}`)
+      .set(session.headers)
+      .expect(200);
+    expect(reloaded.body.items[0].reported).toBe(true);
+    await t.prisma.reviewState.update({ where: { vocabularyItemId: wordId }, data: { nextReviewAt: ago(MIN) } });
+    const next = (await start(session).expect(200)).body.session as { items: Item[] };
+    const used = await t.prisma.practiceSessionItem.findUniqueOrThrow({ where: { id: next.items[0]?.id } });
+    expect(used.exerciseId).not.toBe(stored.exerciseId);
+  });
+
+  it('validación y acceso cruzado', async () => {
+    const { user, session } = await signedIn();
+    await createWord(t, user, { term: 'bark', meaning: 'ladrar', nextReviewAt: ago(HOUR) });
+    const item = ((await start(session).expect(200)).body.session as { items: Item[] }).items[0] as Item;
+    expect((await report(session, { sessionItemId: item.id, reason: 'bad' }).expect(400)).body.error.code).toBe(
+      'validation_failed',
+    );
+    await report(session, { sessionItemId: item.id, reason: 'other', comment: 'x'.repeat(301) }).expect(400);
+    await report(session, { sessionItemId: randomUUID(), reason: 'other' }).expect(404);
+    const other = await signedIn();
+    expect((await report(other.session, { sessionItemId: item.id, reason: 'other' }).expect(404)).body.error.code).toBe(
+      'not_found',
+    );
+    expect(await t.prisma.exerciseReport.count()).toBe(0);
+    // Un comentario en blanco equivale a no enviarlo.
+    await report(session, { sessionItemId: item.id, reason: 'unclear', comment: '   ' }).expect(200);
+    expect((await t.prisma.exerciseReport.findFirstOrThrow()).comment).toBeNull();
   });
 });

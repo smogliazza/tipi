@@ -1,6 +1,6 @@
 # Privacidad y modelo de amenazas
 
-> Estado: aprobado (Fase 0); revisado al cerrar la Fase 2 (ver [Revisión de la Fase 2](#revisión-de-la-fase-2)). Se revisa de nuevo al final de las Fases 4, 6 y 7.
+> Estado: aprobado (Fase 0); revisado al cerrar la Fase 2 ([Revisión de la Fase 2](#revisión-de-la-fase-2)) y, completo, al cerrar la Fase 6 ([Revisión de la Fase 6](#revisión-de-la-fase-6)). Próxima revisión: Fase 7 (despliegue).
 
 ## Inventario de datos personales
 
@@ -12,6 +12,7 @@
 | Zona horaria, preferencias | `users`, `user_preferences` | Mostrar fechas y configurar la práctica | Hasta eliminar la cuenta |
 | Vocabulario, notas, ejemplos | `vocabulary_*` | Función principal | Hasta que la persona lo borre o elimine la cuenta |
 | Respuestas a ejercicios | `review_attempts` | Planificación e historial | Hasta eliminar la cuenta |
+| Reportes de ejercicios (motivo y comentario opcional) | `exercise_reports` | Retirar contenido defectuoso y revisarlo | Hasta eliminar la cuenta o la palabra |
 | Consultas de traducción (sin usuario) | `translation_cache` | Ahorrar coste y latencia | 30 días |
 | Metadatos de llamadas a proveedores | `provider_usage_logs` | Coste y fiabilidad | 90 días; `user_id` se anula al borrar la cuenta |
 | Logs de aplicación | stdout del contenedor | Diagnóstico | Según el alojamiento (objetivo ≤ 14 días) |
@@ -30,7 +31,7 @@ La política de datos de cada proveedor (retención, uso para entrenamiento) se 
 ## Derechos de la persona usuaria
 
 - **Eliminar cuenta:** `DELETE /api/v1/me` borra en cascada todos sus datos (P1-07, implementado en la Fase 2).
-- **Exportar datos:** exportación CSV/JSON del vocabulario e historial (P1-04, Fase 6). Hasta entonces, se documenta como pendiente.
+- **Exportar datos:** `GET /api/v1/me/export` (Fase 6), desde Configuración → "Descargar tus datos". JSON con todo lo que la persona aportó o generó (cuenta, preferencias, vocabulario con ejemplos y estado de repaso, respuestas, sesiones, reportes y dispositivos) o CSV del vocabulario. Formato en [api-contracts.md](../architecture/api-contracts.md#usuario-y-preferencias). No incluye hashes de sesión ni metadatos internos. La importación (P1-04) queda para después del MVP.
 - **Cerrar sesiones:** por dispositivo o en todos.
 
 ## Menores
@@ -102,3 +103,58 @@ Estado de las mitigaciones de autenticación, sesiones y aislamiento, con la pru
 - La verificación criptográfica real del `id_token` (firma, `iss`, `aud`, `exp`) depende de `google-auth-library` y no se probó contra Google: no hay credenciales en el entorno del agente. Hay que probar el login real al configurar un OAuth client.
 - Los contadores de rate limiting viven en memoria: con varias instancias, cada una tiene su propio límite (ADR-0012).
 - `pip-audit` del servicio Python y la automatización de auditorías en CI quedan para la Fase 6.
+
+## Revisión de la Fase 6
+
+Revisión completa de la tabla STRIDE, las cabeceras, las dependencias, el aislamiento, los fallos de proveedor y la accesibilidad. Fecha: 2026-10-20.
+
+### Amenazas
+
+| Amenaza | Estado | Verificación |
+|---------|--------|--------------|
+| Robo de cookie de sesión | Sin cambios desde la Fase 2. Cookie `httpOnly`, `SameSite=Lax`, `Path=/api`, `Secure` en producción. | `auth/sessions.e2e-spec.ts`; el E2E comprueba que después de "Cerrar sesión" la API responde 401 |
+| Callback OAuth falsificado | Sin cambios. El flujo completo (state, PKCE S256, nonce, verificación RS256 del `id_token`) ahora también corre en el navegador contra el backend real, con Google simulado ([ADR-0016](../architecture/decisions/ADR-0016-e2e-google-simulado.md)). La variable `GOOGLE_OAUTH_TEST_BASE_URL` se rechaza en producción. | `frontend/tests/e2e/journey.spec.ts`; `env.schema.spec.ts` |
+| Llamar al servicio lingüístico directamente | Sin cambios: red interna + `X-Internal-Token`. | `services/language-ai/tests/contract` |
+| CSRF en escrituras | `POST /exercise-reports` pasa por el mismo guard. La exportación es `GET` y sin efectos: otro sitio no puede leer la respuesta (sin CORS). | e2e de reportes con sesión web (envía `X-CSRF-Token`) |
+| IDOR | Revisados todos los endpoints con identificador. Se agregaron pruebas de acceso cruzado para `POST /practice-sessions/{id}/finish`, `GET /practice-sessions/{id}/summary` y `POST /exercise-reports`; la exportación solo lee datos del usuario autenticado. | `practice.e2e-spec.ts`, `export.e2e-spec.ts` |
+| Reintentos que duplican | Reportar dos veces (o a la vez) devuelve el reporte original: único `(user_id, exercise_id)`. | `practice.e2e-spec.ts`, `constraints.e2e-spec.ts` |
+| Inyección SQL | Sin `$queryRawUnsafe`. El único SQL armado a mano es `CREATE DATABASE` del script del E2E, con un nombre validado por `^[a-z0-9_]+_e2e$`. | lint; `prepare-e2e-db.spec.ts` |
+| Inyección de fórmulas en el CSV exportado | Celdas que empiezan con `=`, `+`, `-`, `@`, tabulación o retorno de carro llevan `'` adelante. | `csv.spec.ts`, `export.e2e-spec.ts` |
+| *Prompt injection* | Sin cambios desde la Fase 4. | `services/language-ai/tests/contract` |
+| Filtrar soluciones | El ítem de sesión agrega `reported` (booleano) y nada más. | `practice.e2e-spec.ts` (sin `solution` en la respuesta) |
+| Divulgación en la exportación | Sin `token_hash`, `idempotency_key`, `term_normalized`, ids de proveedor ni métricas internas. `Cache-Control: no-store` para que no quede en cachés compartidas. | `export.e2e-spec.ts` |
+| Logs con texto de usuario | Los comentarios de los reportes no se registran (el logger solo anota método, ruta, estado y `requestId`). | revisión de código |
+| XSS | Los comentarios y el contenido generado se muestran como texto (React). Sigue prohibido `dangerouslySetInnerHTML` por lint. | lint |
+| Abuso de coste / carga | Exportación: 10 por hora por persona (recorre todos sus datos). | `export.e2e-spec.ts` (429 con `Retry-After`) |
+| Proveedor de IA caído o que no sabe responder | Sin cambios: errores tipados, reintento acotado y ejercicios de respaldo. En el E2E, una palabra que el demo no conoce sale como "Ejercicio simple" y una traducción fuera del diccionario demo muestra el aviso, sin inventar. | `translations.e2e-spec.ts`, `practice.e2e-spec.ts`, E2E |
+| Cuenta demo en producción | Sin cambios. | `env.schema.spec.ts` |
+
+### Cabeceras
+
+`helmet` sin cambios: CSP `default-src 'self'; script-src 'self'; frame-ancestors 'none'; object-src 'none'`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS en producción (`auth/demo-and-platform.e2e-spec.ts`). Esa CSP cubre las respuestas de la API. **Pendiente para la Fase 7:** la página del frontend en producción la sirve otro proceso (todavía sin definir) y necesita sus propias cabeceras; en desarrollo la sirve Vite, que no las agrega.
+
+### Dependencias (2026-10-20)
+
+| Componente | Comando | Resultado |
+|------------|---------|-----------|
+| Backend (producción) | `pnpm audit --prod` | Sin vulnerabilidades conocidas |
+| Backend (todo) | `pnpm audit` | 1 moderada en `sprintf-js` ≤ 1.1.3 (GHSA-hp3w-g68c-fv3c), solo en desarrollo: llega por `jest` → `babel-plugin-istanbul` → `js-yaml@3` → `argparse`. No hay versión corregida; no se usa con datos externos. **Aceptada.** |
+| Frontend | `pnpm audit --prod` y `pnpm audit` | Sin vulnerabilidades conocidas |
+| Servicio lingüístico | `uvx pip-audit` sobre `uv export --frozen --no-dev` | Sin vulnerabilidades conocidas |
+
+Las auditorías de producción ahora corren en CI (`.github/workflows/ci.yml`) y fallan el build.
+
+### Accesibilidad
+
+- Cada pantalla del recorrido pasa axe (WCAG 2.1 A y AA, incluido contraste) en el E2E: portada, bienvenida, panel con traducción, biblioteca, práctica, reporte, resumen, configuración y progreso. El recorrido demo se repite en un celular (Pixel 7) con tema oscuro.
+- Un recorrido solo con teclado: entrar a la demo, traducir con Enter, ir a Practicar, elegir la opción con las flechas y responder. El foco pasa al resultado.
+- Las pantallas siguen con su auditoría axe en los tests unitarios (Vitest).
+- No se probó con lectores de pantalla reales (NVDA, VoiceOver). Queda recomendado antes del lanzamiento.
+
+### Pendiente o aceptado
+
+- Login real con Google: sigue sin probarse contra Google (no hay credenciales en el entorno del agente).
+- Contadores de rate limiting en memoria (ADR-0012): con varias instancias, cada una tiene su propio límite.
+- Cabeceras de la página del frontend en producción: Fase 7.
+- Un reporte no corrige la calificación de una respuesta evaluada con una solución equivocada (se evalúa en una fase posterior).
+

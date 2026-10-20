@@ -11,7 +11,7 @@
 | 3 | Frontend funcional | ✅ Completa (2026-10-16) |
 | 4 | Traducción y generación lingüística | ✅ Completa (2026-10-17) — calidad con proveedor real pendiente de `make eval-language` |
 | 5 | Vocabulario, práctica y repetición espaciada | ✅ Completa (2026-10-17) |
-| 6 | Integración y calidad | Pendiente |
+| 6 | Integración y calidad | ✅ Completa (2026-10-20) |
 | 7 | PWA y preparación para despliegue | Pendiente |
 
 ## Fase 0 — Inspección y planificación

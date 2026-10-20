@@ -4,8 +4,10 @@ import type {
   AttemptResult,
   AuthProviders,
   CreateAttempt,
+  CreateExerciseReport,
   CreatePracticeSession,
   CreateVocabulary,
+  ExerciseReport,
   LanguageList,
   Me,
   PracticeSession,
@@ -58,6 +60,7 @@ export const endpoints = {
   answer: (body: CreateAttempt) => api.post<AttemptResult>('/reviews/attempts', body),
   adjustGrade: (id: string, body: AdjustGrade) =>
     api.patch<AttemptResult>(`/reviews/attempts/${encodeURIComponent(id)}`, body),
+  reportExercise: (body: CreateExerciseReport) => api.post<ExerciseReport>('/exercise-reports', body),
   reviewSummary: () => api.get<ReviewSummaryStats>('/reviews/summary'),
   progress: () => api.get<Progress>('/progress'),
 

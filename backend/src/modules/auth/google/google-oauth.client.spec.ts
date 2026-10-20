@@ -48,4 +48,15 @@ describe('GoogleOAuthClient', () => {
     // El secreto nunca va en la URL.
     expect(url.toString()).not.toContain('secret');
   });
+
+  it('con GOOGLE_OAUTH_TEST_BASE_URL (solo E2E) la autorización va al servidor simulado', () => {
+    const google = client({
+      GOOGLE_CLIENT_ID: 'e2e-client',
+      GOOGLE_CLIENT_SECRET: 'secret',
+      GOOGLE_REDIRECT_URI: 'http://localhost:5181/api/v1/auth/google/callback',
+      GOOGLE_OAUTH_TEST_BASE_URL: 'http://localhost:4011',
+    });
+    const url = new URL(google.buildAuthorizationUrl({ state: 'st', nonce: 'no', codeChallenge: 'ch' }));
+    expect(`${url.origin}${url.pathname}`).toBe('http://localhost:4011/o/oauth2/v2/auth');
+  });
 });

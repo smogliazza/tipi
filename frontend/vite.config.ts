@@ -1,10 +1,10 @@
-/// <reference types="vitest/config" />
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseEnv } from 'node:util';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 
 /**
  * Variables públicas (VITE_*) del .env de la raíz del monorepo.
@@ -46,6 +46,8 @@ export default defineConfig(() => {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       restoreMocks: true,
+      // El E2E corre con Playwright (`pnpm test:e2e`).
+      exclude: [...configDefaults.exclude, 'tests/e2e/**'],
     },
   };
 });

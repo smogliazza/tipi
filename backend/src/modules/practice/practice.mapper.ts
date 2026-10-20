@@ -1,4 +1,4 @@
-import type { Prisma } from '../../generated/prisma/client';
+import type { Exercise, Prisma } from '../../generated/prisma/client';
 import type { ReviewGrade } from '../../generated/prisma/enums';
 import {
   expectedAnswer,
@@ -12,7 +12,8 @@ export const sessionInclude = {
   items: {
     orderBy: { position: 'asc' },
     include: {
-      exercise: true,
+      // Solo la persona dueña de la palabra puede reportar sus ejercicios: alcanza con saber si hay uno.
+      exercise: { include: { reports: { select: { id: true }, take: 1 } } },
       vocabularyItem: { select: { id: true, term: true, learningLanguageCode: true, nativeLanguageCode: true } },
       reviewAttempt: true,
     },
@@ -20,7 +21,7 @@ export const sessionInclude = {
 } satisfies Prisma.PracticeSessionInclude;
 
 export type SessionRow = Prisma.PracticeSessionGetPayload<{ include: typeof sessionInclude }>;
-type ExerciseRow = SessionRow['items'][number]['exercise'];
+type ExerciseRow = Exercise;
 type AttemptRow = NonNullable<SessionRow['items'][number]['reviewAttempt']>;
 
 export function content(exercise: ExerciseRow): Pick<ExerciseContent, 'type' | 'prompt' | 'solution'> {
@@ -73,6 +74,7 @@ export function toItemDto(item: SessionRow['items'][number]): SessionItemDto {
     // Recuerdo: la persona ve el significado y se autoevalúa (docs/domain/practice-and-exercises.md).
     reveal: exercise.type === 'recall' ? (parts.solution as RecallSolution).expectedMeaning : null,
     answered: item.answeredAt !== null,
+    reported: exercise.reports.length > 0,
     result: attempt
       ? {
           attemptId: attempt.id,

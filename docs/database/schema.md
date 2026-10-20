@@ -83,6 +83,9 @@ Ejercicios estructurados asociados a una palabra (y opcionalmente a un escenario
 
 Un ejercicio defectuoso se retira con `retired_at` en lugar de borrarse, para conservar el historial de intentos. `times_served` ayuda a rotar ejercicios y evitar repeticiones.
 
+#### `exercise_reports` (Fase 6)
+"Este ejercicio está mal": una fila por persona y ejercicio (`exercise_reports_user_exercise_key`), con el motivo (`exercise_report_reason`) y un comentario opcional de hasta 300 caracteres. Al crearse, NestJS retira el ejercicio (`exercises.retired_at`) en la misma transacción, así no se vuelve a servir. El intento ya registrado y la programación de la palabra no cambian. Sirve como cola de revisión de contenido generado (índice por `created_at`). Se borra con la cuenta o con la palabra (cascada desde `exercises`).
+
 Tipos del MVP (`exercise_type`):
 
 | Tipo | Qué pide | Evaluación |
@@ -124,10 +127,10 @@ No entra en la migración inicial. Diseño previsto: `id`, `user_id` (cascada), 
 
 | Cuando se borra… | Efecto |
 |------------------|--------|
-| `users` | **Cascada** a `oauth_accounts`, `auth_sessions`, `user_preferences`, `vocabulary_items` (y todo lo que cuelga de ellas), `practice_sessions`, `review_attempts`. `provider_usage_logs.user_id` → `NULL`. |
+| `users` | **Cascada** a `oauth_accounts`, `auth_sessions`, `user_preferences`, `vocabulary_items` (y todo lo que cuelga de ellas), `practice_sessions`, `review_attempts`, `exercise_reports`. `provider_usage_logs.user_id` → `NULL`. |
 | `vocabulary_items` | **Cascada** a `vocabulary_examples`, `scenarios`, `exercises`, `review_states`, `review_attempts` de esa palabra y `practice_session_items` que la usen. Los contadores de las sesiones afectadas no se recalculan (son un resumen histórico). |
 | `scenarios` | `exercises.scenario_id` → `NULL` (el ejercicio sigue siendo válido). |
-| `exercises` | No se borran individualmente en el uso normal (se retiran). Si se borran por cascada desde la palabra, se van sus `practice_session_items`; `review_attempts.exercise_id` → `NULL`. |
+| `exercises` | No se borran individualmente en el uso normal (se retiran). Si se borran por cascada desde la palabra, se van sus `practice_session_items` y `exercise_reports`; `review_attempts.exercise_id` → `NULL`. |
 | `practice_sessions` | **Cascada** a `practice_session_items`; `review_attempts.session_item_id` → `NULL` (el intento y su efecto en el planificador se conservan). |
 | `languages` | **Restringido**: no se puede borrar un idioma en uso. Se deshabilita con `is_enabled = false`. |
 
@@ -139,6 +142,7 @@ No entra en la migración inicial. Diseño previsto: `id`, `user_id` (cascada), 
 | Vocabulario, ejemplos | Usuario | NestJS (`vocabulary`) |
 | Escenarios, ejercicios | Usuario (cuelgan de su vocabulario) | NestJS (`practice`) con contenido validado que genera `language-ai` |
 | Estados de repaso, intentos, sesiones | Usuario | NestJS (`reviews`, `practice`) |
+| Reportes de ejercicios | Usuario | NestJS (`practice`) |
 | Caché de traducciones | Sistema (sin usuario) | NestJS (`translations`) |
 | Registro de uso de proveedores | Sistema | NestJS (`integrations/language-service`) |
 | Idiomas | Sistema | Seeder |
@@ -172,6 +176,7 @@ La misma función se usa al evaluar respuestas de tipo `cloze`, con una toleranc
 | `review_status` | `new`, `learning`, `reviewing`, `mastered` | Estado de una palabra en el planificador |
 | `review_grade` | `again`, `hard`, `good`, `easy` | Calificación de un repaso |
 | `practice_session_status` | `in_progress`, `completed`, `abandoned` | Estado de una sesión |
+| `exercise_report_reason` | `wrong_answer`, `unclear`, `wrong_language`, `inappropriate`, `other` | Motivo de un reporte de ejercicio |
 | `provider_operation` | `translate`, `generate_scenarios`, `generate_exercises`, `evaluate_response` | Operación registrada |
 | `provider_call_status` | `success`, `demo`, `provider_error`, `timeout`, `invalid_output`, `rate_limited` | Resultado de una llamada |
 

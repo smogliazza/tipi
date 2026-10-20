@@ -81,6 +81,12 @@ describe('validateEnv', () => {
     ).toEqual([]);
   });
 
+  it('el Google simulado del E2E nunca se acepta en producción', () => {
+    const fake = { GOOGLE_OAUTH_TEST_BASE_URL: 'http://localhost:4011' };
+    expect(issuesOf({ ...BASE, ...fake })).toEqual([]);
+    expect(issuesOf({ ...BASE, ...fake, NODE_ENV: 'production' }).join()).toContain('GOOGLE_OAUTH_TEST_BASE_URL');
+  });
+
   it('OpenAPI desactivado por defecto en producción', () => {
     expect(validateEnv({ ...BASE, NODE_ENV: 'production' }).OPENAPI_ENABLED).toBe(false);
   });

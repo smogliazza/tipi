@@ -39,6 +39,7 @@ Leyenda: **Oblig.** = obligatoria siempre; **Prod.** = obligatoria en producció
 | `GOOGLE_CLIENT_SECRET` | (secreto) | Opc.* | OAuth web. |
 | `GOOGLE_REDIRECT_URI` | `http://localhost:5173/api/v1/auth/google/callback` | Opc.* | Debe coincidir con lo registrado en Google Cloud. |
 | `GOOGLE_MOBILE_CLIENT_IDS` | `id1,id2` | Opc. | Audiencias aceptadas para `id_token` móviles. |
+| `GOOGLE_OAUTH_TEST_BASE_URL` | `http://127.0.0.1:4011` | **Solo E2E** | Apunta el flujo OAuth al Google simulado de `frontend/tests/e2e` ([ADR-0016](../architecture/decisions/ADR-0016-e2e-google-simulado.md)). El backend **no arranca** si está definida con `NODE_ENV=production`. No va en `.env` ni en `compose.yaml`: la define `playwright.config.ts`. |
 | `DEMO_MODE` | `true` | Opc. | Habilita cuentas demo efímeras. Por defecto `false`. |
 | `DEMO_MODE_ALLOW_IN_PRODUCTION` | `false` | Opc. | Debe ser `true` explícitamente para usar demo con `NODE_ENV=production`. |
 | `LANGUAGE_SERVICE_URL` | `http://language-ai:8000` | Oblig. | URL interna del servicio lingüístico. |

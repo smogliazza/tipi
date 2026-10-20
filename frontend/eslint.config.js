@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'coverage/**', 'src/lib/api/schema.d.ts'] },
+  { ignores: ['dist/**', 'coverage/**', 'test-results/**', 'playwright-report/**', 'src/lib/api/schema.d.ts'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
@@ -22,4 +22,6 @@ export default tseslint.config(
       ],
     },
   },
+  // Soportes del E2E que corren en Node (no en el navegador).
+  { files: ['tests/e2e/**/*.{ts,mjs}', 'playwright.config.ts'], languageOptions: { globals: globals.node } },
 );

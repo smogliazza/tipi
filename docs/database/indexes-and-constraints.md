@@ -32,6 +32,8 @@ Todas las tablas usan `id uuid` (UUIDv7 generado por la aplicación) salvo:
 | `scenarios.vocabulary_item_id` | `vocabulary_items.id` | CASCADE | Ídem. |
 | `exercises.vocabulary_item_id` | `vocabulary_items.id` | CASCADE | Ídem. |
 | `exercises.scenario_id` | `scenarios.id` | SET NULL | El ejercicio sigue siendo válido sin el escenario. |
+| `exercise_reports.user_id` | `users.id` | CASCADE | Dato personal (Fase 6). |
+| `exercise_reports.exercise_id` | `exercises.id` | CASCADE | Sin ejercicio el reporte no tiene sentido. |
 | `review_states.(vocabulary_item_id, user_id)` | `vocabulary_items.(id, user_id)` | CASCADE | **Compuesta**, ver abajo. |
 | `review_states.user_id` | `users.id` | CASCADE | Redundante con la compuesta, explícita para claridad. |
 | `practice_sessions.user_id` | `users.id` | CASCADE | Dato personal. |
@@ -64,6 +66,7 @@ Todas las tablas usan `id uuid` (UUIDv7 generado por la aplicación) salvo:
 | `practice_session_items_session_item_key` | `practice_session_items` | `session_id, vocabulary_item_id` | Una palabra una vez por sesión. | Prisma |
 | `review_attempts_session_item_key` | `review_attempts` | `session_item_id` | Un intento por ítem de sesión (los `NULL` no colisionan). | Prisma |
 | `review_attempts_idempotency_key` | `review_attempts` | `user_id, idempotency_key` | Reintentos sin duplicados. | Prisma |
+| `exercise_reports_user_exercise_key` | `exercise_reports` | `user_id, exercise_id` | Un reporte por persona y ejercicio; repetir devuelve el original (Fase 6). | Prisma |
 | `review_states_item_user_key` | `review_states` | `vocabulary_item_id, user_id` | Redundante con la PK; Prisma la exige para declarar la relación 1:1 con FK compuesta. | Prisma |
 | `practice_sessions_one_in_progress` | `practice_sessions` | `user_id` **WHERE** `status = 'in_progress'` | Una sola sesión en curso por usuario. | **SQL** (índice único parcial) |
 
@@ -109,6 +112,7 @@ Todas se escriben en **SQL** dentro de la migración, porque Prisma no las decla
 | `review_attempts_schedule_effect` | `review_attempts` | `affects_schedule = (step_after IS NOT NULL) AND affects_schedule = (next_review_at_after IS NOT NULL)` | El efecto está completo o no existe. |
 | `review_attempts_response_ms` | `review_attempts` | `response_ms IS NULL OR response_ms BETWEEN 0 AND 3600000` | Valores plausibles. |
 | `provider_usage_logs_non_negative` | `provider_usage_logs` | `latency_ms >= 0 AND (input_tokens IS NULL OR input_tokens >= 0) AND (output_tokens IS NULL OR output_tokens >= 0) AND (estimated_cost_usd IS NULL OR estimated_cost_usd >= 0) AND attempts BETWEEN 1 AND 5` | — |
+| `exercise_reports_comment_not_blank` | `exercise_reports` | `comment IS NULL OR comment ~ '[^[:space:]]'` | El comentario es opcional, pero no puede ser solo espacios (Fase 6). |
 
 ## Índices (además de PK y únicas)
 
@@ -120,6 +124,8 @@ Todas se escriben en **SQL** dentro de la migración, porque Prisma no las decla
 | `vocabulary_items_user_pair_idx` | `vocabulary_items` | `(user_id, learning_language_code, native_language_code)` | B-tree | Filtro por par de idiomas; distractores para ejercicios de respaldo. | Prisma |
 | `scenarios_item_idx` | `scenarios` | `(vocabulary_item_id)` | B-tree | Reutilizar escenarios de una palabra. | Prisma |
 | `exercises_item_active_idx` | `exercises` | `(vocabulary_item_id, times_served)` **WHERE** `retired_at IS NULL` | B-tree parcial | Elegir el ejercicio activo menos usado de una palabra. | **SQL** |
+| `exercise_reports_exercise_idx` | `exercise_reports` | `(exercise_id)` | B-tree | Reportes de un ejercicio (revisión de contenido). | Prisma |
+| `exercise_reports_created_idx` | `exercise_reports` | `(created_at)` | B-tree | Cola de revisión por fecha. | Prisma |
 | `practice_sessions_user_started_idx` | `practice_sessions` | `(user_id, started_at DESC)` | B-tree | Historial de sesiones. | Prisma |
 | `practice_session_items_item_idx` | `practice_session_items` | `(vocabulary_item_id)` | B-tree | Cascada al borrar una palabra (PostgreSQL no indexa FKs automáticamente). | Prisma |
 | `practice_session_items_exercise_idx` | `practice_session_items` | `(exercise_id)` | B-tree | Cascada al borrar ejercicios. | Prisma |

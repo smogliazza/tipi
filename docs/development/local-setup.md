@@ -88,6 +88,7 @@ Sin `make` (por ejemplo, en Windows sin WSL), cada objetivo del `Makefile` es un
 | Lint y formato | `make lint` | `pnpm lint && pnpm format:check` · `uv run ruff check . && uv run ruff format --check .` |
 | Tipos | `make typecheck` | `pnpm typecheck` · `uv run mypy app` |
 | Todos los tests | `make test` | ver [testing.md](testing.md) |
+| E2E en el navegador | `make test-e2e` | necesita PostgreSQL en `localhost:5432`; ver [testing.md](testing.md#cómo-correr-el-e2e) |
 | Aplicar migraciones | `make db-migrate` | `cd backend && pnpm db:migrate` |
 | Nueva migración | `make db-migrate-new name=<nombre>` | `pnpm prisma migrate dev --create-only --name <nombre>` |
 | Estado de migraciones | `make db-status` | `pnpm db:status` |
