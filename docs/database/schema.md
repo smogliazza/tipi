@@ -119,15 +119,14 @@ Cada respuesta: qué contestó, si fue correcta, con qué método se evaluó, la
 #### `provider_usage_logs`
 Una fila por llamada a un proveedor de IA o traducción (la escribe NestJS con los metadatos que devuelve el servicio lingüístico). Sirve para medir coste, latencia y fallos. **No guarda texto del usuario, prompts ni claves.** `user_id` es opcional y pasa a `NULL` si se borra la cuenta, para no perder las métricas agregadas. Retención: 90 días.
 
-### Planificada: `push_subscriptions` (Fase 7)
-
-No entra en la migración inicial. Diseño previsto: `id`, `user_id` (cascada), `endpoint` (único), `p256dh` y `auth` (claves de la suscripción, cifradas en reposo con una clave de aplicación), `user_agent`, `created_at`, `last_success_at`, `failure_count`, `disabled_at`. Se documentará completa cuando se implemente.
+#### `push_subscriptions` (Fase 7)
+Una suscripción Web Push por navegador ([ADR-0017](../architecture/decisions/ADR-0017-pwa-y-web-push.md)). `endpoint` es único: si un navegador se suscribe con otra cuenta, la fila pasa a esa cuenta. Las claves del navegador (`p256dh`, `auth`) se guardan **cifradas** en un solo campo (`keys_encrypted`, AES-256-GCM con una clave de aplicación); el diseño previo las separaba, pero juntas es más simple e igual de seguro. Las suscripciones anuladas por el navegador se borran; tras 5 fallas seguidas se desactivan (`disabled_at`). La API solo acepta `endpoint` HTTPS hacia servicios de push conocidos (anti-SSRF). Se borran al cerrar sesión en todos los dispositivos y, por cascada, al eliminar la cuenta. La lógica del resumen diario está en [notifications.md](../domain/notifications.md); usa `user_preferences.last_reminder_on` (fecha local del último aviso) para mandar uno por día.
 
 ## Reglas de borrado
 
 | Cuando se borra… | Efecto |
 |------------------|--------|
-| `users` | **Cascada** a `oauth_accounts`, `auth_sessions`, `user_preferences`, `vocabulary_items` (y todo lo que cuelga de ellas), `practice_sessions`, `review_attempts`, `exercise_reports`. `provider_usage_logs.user_id` → `NULL`. |
+| `users` | **Cascada** a `oauth_accounts`, `auth_sessions`, `user_preferences`, `vocabulary_items` (y todo lo que cuelga de ellas), `practice_sessions`, `review_attempts`, `exercise_reports`, `push_subscriptions`. `provider_usage_logs.user_id` → `NULL`. |
 | `vocabulary_items` | **Cascada** a `vocabulary_examples`, `scenarios`, `exercises`, `review_states`, `review_attempts` de esa palabra y `practice_session_items` que la usen. Los contadores de las sesiones afectadas no se recalculan (son un resumen histórico). |
 | `scenarios` | `exercises.scenario_id` → `NULL` (el ejercicio sigue siendo válido). |
 | `exercises` | No se borran individualmente en el uso normal (se retiran). Si se borran por cascada desde la palabra, se van sus `practice_session_items` y `exercise_reports`; `review_attempts.exercise_id` → `NULL`. |
@@ -143,6 +142,7 @@ No entra en la migración inicial. Diseño previsto: `id`, `user_id` (cascada), 
 | Escenarios, ejercicios | Usuario (cuelgan de su vocabulario) | NestJS (`practice`) con contenido validado que genera `language-ai` |
 | Estados de repaso, intentos, sesiones | Usuario | NestJS (`reviews`, `practice`) |
 | Reportes de ejercicios | Usuario | NestJS (`practice`) |
+| Suscripciones Web Push | Usuario | NestJS (`notifications`) |
 | Caché de traducciones | Sistema (sin usuario) | NestJS (`translations`) |
 | Registro de uso de proveedores | Sistema | NestJS (`integrations/language-service`) |
 | Idiomas | Sistema | Seeder |

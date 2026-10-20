@@ -37,13 +37,13 @@
 
 | ID | Requisito | Notas | Fase |
 |----|-----------|-------|------|
-| P1-01 | PWA instalable y revisión offline limitada | Solo lectura de vocabulario ya sincronizado. | 7 |
-| P1-02 | Web Push con consentimiento | Pedir permiso solo después de explicar el valor; horario silencioso; resumen diario agrupado; opción de desactivar. | 7 |
+| P1-01 | PWA instalable y revisión offline limitada | Solo lectura de vocabulario ya sincronizado. **Hecho (Fase 7, ADR-0017).** | 7 |
+| P1-02 | Web Push con consentimiento | Pedir permiso solo después de explicar el valor; horario silencioso; resumen diario agrupado; opción de desactivar. **Hecho (Fase 7, ADR-0017).** | 7 |
 | P1-03 | Pronunciación de audio | Usar la Web Speech API del navegador si está disponible; si no, no mostrar el control. | 5–7 |
-| P1-04 | Importación/exportación CSV | Exportación también cubre el derecho a portabilidad de datos. | 6–7 |
+| P1-04 | Importación/exportación CSV | Exportación también cubre el derecho a portabilidad de datos. **Exportación hecha (Fase 6); importación pendiente.** | 6–7 |
 | P1-05 | Tema claro/oscuro | Tokens de diseño preparados desde la Fase 3. | 3 |
 | P1-06 | Estadísticas más completas | Evolución semanal, palabras recordadas tras demora. | 6+ |
-| P1-07 | Exportar y eliminar cuenta | Eliminación de cuenta con borrado en cascada. Ver [privacidad](../security/privacy-and-threat-model.md). | 2 (eliminar) / 6 (exportar) |
+| P1-07 | Exportar y eliminar cuenta | Eliminación de cuenta con borrado en cascada. Ver [privacidad](../security/privacy-and-threat-model.md). **Hecho.** | 2 (eliminar) / 6 (exportar) |
 
 ## Fuera del MVP
 

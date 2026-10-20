@@ -79,7 +79,8 @@ Nunca se muestran mensajes de culpa por días sin practicar.
 - Idioma nativo, idioma que aprende y zona horaria.
 - Tamaño de sesión (3–20, 10 por defecto).
 - Rachas activadas/desactivadas.
-- Notificaciones (Fase 7): consentimiento explícito, horario, horario silencioso, desactivar. Hasta entonces, la sección muestra "Próximamente".
+- Notificaciones (Fase 7): explicación antes de pedir permiso, hora del aviso, horario silencioso, notificación de prueba y desactivar. Si el servidor no tiene Web Push o el navegador no lo admite, la sección lo explica sin mostrar controles ([notifications.md](../domain/notifications.md)).
+- Descargar tus datos (Fase 6): JSON completo o CSV del vocabulario.
 - Cuenta: cerrar sesión, cerrar sesión en todos los dispositivos, eliminar cuenta (con confirmación escrita).
 - Privacidad: explicación breve de qué datos se guardan.
 

@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-> Estado: implementado en la Fase 1; `exercise_reports` se agregó en la Fase 6. Columnas en el orden en que se definen en `schema.prisma`.
+> Estado: implementado en la Fase 1; `exercise_reports` se agregó en la Fase 6; `push_subscriptions` y `user_preferences.last_reminder_on`, en la Fase 7. Columnas en el orden en que se definen en `schema.prisma`.
 > Abreviaturas: **N** = admite `NULL`; **Def.** = valor por defecto; **PK/FK/UK** = clave primaria/foránea/única. Todos los `timestamptz` se guardan en UTC.
 > `created_at` y `updated_at` se comportan igual en todas las tablas que los tienen: `created_at` con `DEFAULT now()` (en el SQL, `CURRENT_TIMESTAMP`); `updated_at` lo mantiene Prisma (`@updatedAt`) en cada escritura, por eso no tiene `DEFAULT` en la base.
 > Todos los `timestamptz` son `timestamptz(3)` (precisión de milisegundos, la misma que `Date` en JavaScript). Los UUIDv7 los genera Prisma Client (`@default(uuid(7))`), no la base: un `INSERT` en SQL directo debe indicar el `id`.
@@ -91,6 +91,7 @@ Una sesión es válida si `revoked_at IS NULL AND now() < expires_at AND now() <
 | `reminder_local_time` | `time` | sí | — | — | Hora local del resumen diario (Fase 7). | `19:30` |
 | `quiet_hours_start` | `time` | sí | — | `CHECK` ambos nulos o ambos no nulos | Inicio del horario silencioso (Fase 7). | `22:00` |
 | `quiet_hours_end` | `time` | sí | — | Ver arriba | Fin del horario silencioso (Fase 7). | `08:00` |
+| `last_reminder_on` | `date` | sí | — | — | Fecha **local** del último resumen diario enviado; uno por día ([notifications.md](../domain/notifications.md)). Agregada en la Fase 7. | `2026-10-20` |
 | `created_at` | `timestamptz` | no | `now()` | — | Alta. | — |
 | `updated_at` | `timestamptz` | no | — | — | Última modificación. | — |
 
@@ -288,6 +289,24 @@ Agregada en la Fase 6 (migración `20261020002014_exercise_reports`).
 | `idempotency_key` | `uuid` | no | — | UK `(user_id, idempotency_key)` | Clave enviada por el cliente para reintentos seguros. | — |
 | `answered_at` | `timestamptz` | no | `now()` | — | Momento de la respuesta (base del cálculo). | — |
 | `grade_adjusted_at` | `timestamptz` | sí | — | — | Si la persona cambió la calificación después ("Fue fácil"). | — |
+
+---
+
+## `push_subscriptions`
+
+Agregada en la Fase 7 (migración `20261020010323_push_subscriptions`, [ADR-0017](../architecture/decisions/ADR-0017-pwa-y-web-push.md)).
+
+| Columna | Tipo | N | Def. | Restricciones | Significado | Ejemplo |
+|---------|------|---|------|---------------|-------------|---------|
+| `id` | `uuid` | no | UUIDv7 | PK | Identificador. | — |
+| `user_id` | `uuid` | no | — | FK → `users.id` `ON DELETE CASCADE` | Dueña de la suscripción. | — |
+| `endpoint` | `varchar(2048)` | no | — | UK; `CHECK push_subscriptions_endpoint_https`; la API solo acepta hosts de servicios de push | URL del servicio de push del navegador. Funciona como credencial: no se registra en logs ni se exporta completa. | `https://fcm.googleapis.com/fcm/send/…` |
+| `keys_encrypted` | `varchar(512)` | no | — | — | `p256dh` y `auth` del navegador cifrados con AES-256-GCM (`v1.<iv>.<tag>.<datos>`, base64url) con `PUSH_SUBSCRIPTION_ENCRYPTION_KEY`. | — |
+| `user_agent` | `varchar(255)` | sí | — | — | Navegador que se suscribió (para reconocerlo). | `Mozilla/5.0 …` |
+| `created_at` | `timestamptz` | no | `now()` | — | Alta. | — |
+| `last_success_at` | `timestamptz` | sí | — | — | Último envío aceptado por el servicio de push. | — |
+| `failure_count` | `smallint` | no | `0` | `CHECK (failure_count >= 0)` | Fallas seguidas; un envío exitoso lo reinicia. | `0` |
+| `disabled_at` | `timestamptz` | sí | — | — | Desactivada tras 5 fallas seguidas; no se vuelve a intentar. | `NULL` |
 
 ---
 

@@ -113,11 +113,27 @@ Necesita PostgreSQL en `localhost:5432` con el usuario y la contraseña del `.en
 make test-e2e
 ```
 
-Playwright levanta Google simulado (4011), el servicio lingüístico en demo (8011), el backend compilado (3011) y Vite (5181). No choca con `make up` ni `make dev`. La base `tipi_e2e` se crea si falta y se vacía en cada corrida. Ante un fallo, quedan capturas y trazas en `frontend/test-results/` (`pnpm exec playwright show-trace …`). Si tenés un Chromium propio, `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/ruta/a/chrome make test-e2e`.
+Playwright levanta Google simulado (4011), el servicio lingüístico en demo (8011), el backend compilado (3011), Vite (5181) y, para la PWA, el build de producción con `vite preview` (5182). No choca con `make up` ni `make dev`. La base `tipi_e2e` se crea si falta y se vacía en cada corrida. Ante un fallo, quedan capturas y trazas en `frontend/test-results/` (`pnpm exec playwright show-trace …`). Si tenés un Chromium propio, `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/ruta/a/chrome make test-e2e`.
 
 ### CI
 
 `.github/workflows/ci.yml` corre en cada PR y en `main`: lint, formato, tipos y tests de los tres componentes (con PostgreSQL de servicio), auditorías de dependencias de producción (`pnpm audit --prod`, `pip-audit`), que `make contracts` no deje diferencias y el E2E. Sin tokens ni llamadas a Google.
+
+## Qué se agregó en la Fase 7
+
+| Suite | Archivo | Cubre |
+|-------|---------|-------|
+| Backend unitario | `src/modules/notifications/notifications.spec.ts` | Cifrado AES-GCM de las claves (ida y vuelta, IV distinto, alteraciones), lista de hosts de push (anti-SSRF) y política del resumen diario (hora local, margen de 3 h, uno por día, horario silencioso que cruza la medianoche) |
+| Backend unitario | `src/config/env.schema.spec.ts` | Variables de Web Push: las cuatro juntas, `VAPID_SUBJECT`, clave de 32 bytes sin mostrar su valor |
+| Backend integración | `test/notifications/push.e2e-spec.ts` | `/push/config`, suscripción cifrada, rechazo de hosts internos, cambio de cuenta, borrado (propio, `logout-all`, cuenta), prueba con límite, resumen diario (agrupado, sin palabras, una vez por día, horario silencioso, sin pendientes, apagado), suscripciones anuladas y desactivadas, servidor sin claves (`503`) |
+| Backend integración | `test/mobile/mobile-client.e2e-spec.ts` | Recorrido completo de una app solo con Bearer: sin cookies, CSRF ni redirecciones |
+| Backend integración | `test/db/constraints.e2e-spec.ts`, `test/users/export.e2e-spec.ts` | `CHECK` de `push_subscriptions`, cascada; exportación de suscripciones sin URL completa |
+| Frontend | `src/features/settings/NotificationsSection.test.tsx` | Navegador sin soporte, activar (permiso solo al tocar, validación del horario silencioso, suscripción y preferencias), prueba, desactivar y permiso denegado; axe |
+| Frontend | `src/lib/pwa/serviceWorker.test.ts`, `LandingPage.test.tsx`, `PracticePage.test.tsx` | Registro del service worker, copia offline borrada al salir, práctica sin conexión |
+| E2E | `frontend/tests/e2e/pwa.spec.ts` (proyecto `pwa`, contra `vite build` + `vite preview`) | Manifest e íconos, service worker activo, biblioteca sin conexión con aviso, práctica sin conexión, copia borrada al salir; axe |
+| Smoke de despliegue | `frontend/tests/smoke/deployment.spec.ts` (`make smoke URL=…`) | HTTPS y cabeceras, API lista, `/api/docs` cerrado, sin errores de CSP, PWA, axe y, con demo, entrar y salir con cookie `Secure` |
+
+Soporte nuevo: `test/support/fake-push.ts` (emisor de Web Push simulado; `createTestApp` lo usa siempre, así ningún test sale a la red).
 
 ## Comandos
 
@@ -130,6 +146,7 @@ Playwright levanta Google simulado (4011), el servicio lingüístico en demo (80
 | Evaluación con proveedor real (cuesta tokens) | `make eval-language` | `cd services/language-ai && uv run python -m app.evaluation` |
 | Frontend | `make test-frontend` | `cd frontend && pnpm test` |
 | E2E (Playwright) | `make test-e2e` | `cd frontend && pnpm test:e2e` |
+| Smoke de un despliegue | `make smoke URL=https://…` | `cd frontend && SMOKE_BASE_URL=… pnpm test:smoke` |
 | Lint | `make lint` | `pnpm lint` / `uv run ruff check` |
 | Tipos | `make typecheck` | `pnpm typecheck` / `uv run mypy app` |
 

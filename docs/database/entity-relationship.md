@@ -150,6 +150,15 @@ erDiagram
         uuid idempotency_key
     }
 
+    push_subscriptions {
+        uuid id PK
+        uuid user_id FK
+        varchar endpoint UK
+        varchar keys_encrypted
+        smallint failure_count
+        timestamptz disabled_at
+    }
+
     provider_usage_logs {
         uuid id PK
         uuid user_id FK "nullable"
@@ -167,6 +176,7 @@ erDiagram
     users ||--o{ review_attempts : "responde"
     users ||--o{ exercise_reports : "reporta"
     users |o--o{ provider_usage_logs : "origina (opcional)"
+    users ||--o{ push_subscriptions : "recibe avisos en"
 
     languages ||--o{ user_preferences : "nativo / aprende"
     languages ||--o{ vocabulary_items : "par de idiomas"
@@ -208,6 +218,7 @@ erDiagram
 | `practice_sessions` → `practice_session_items` | 1 : 1..20 | Una fila por ejercicio planificado; posición única. Una palabra aparece como máximo una vez por sesión. |
 | `practice_session_items` → `review_attempts` | 1 : 0..1 | Cada ítem de sesión se responde una sola vez (único en `session_item_id`). |
 | `users` → `provider_usage_logs` | 0..1 : 0..N | Opcional; se anula al borrar la cuenta. |
+| `users` → `push_subscriptions` | 1 : 0..N | Una por navegador donde se activaron las notificaciones. |
 
 ## Vista por consulta frecuente
 
