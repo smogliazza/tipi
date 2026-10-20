@@ -14,6 +14,7 @@ import { API_BASE_URL, errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { Me } from '../../lib/api/types';
 import { formatDateTime, supportedTimeZones } from '../../lib/format/dates';
+import { clearOfflineData } from '../../lib/pwa/serviceWorker';
 import { LEVEL_LABELS } from '../../lib/labels';
 import { useMe } from '../session/useMe';
 import { useLanguages } from '../shared/useLanguages';
@@ -202,6 +203,7 @@ function SessionsSection({ me }: { me: Me }) {
   const logoutAll = useMutation({
     mutationFn: endpoints.logoutAll,
     onSettled: () => {
+      void clearOfflineData();
       client.clear();
       client.setQueryData(queryKeys.me, null);
       void navigate('/', { replace: true });
@@ -283,6 +285,7 @@ function DeleteAccountSection({ me }: { me: Me }) {
   const remove = useMutation({
     mutationFn: endpoints.deleteMe,
     onSuccess: () => {
+      void clearOfflineData();
       client.clear();
       client.setQueryData(queryKeys.me, null);
       void navigate('/', { replace: true });

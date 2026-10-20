@@ -18,7 +18,7 @@ const rootEnv: Record<string, string | undefined> = existsSync(resolve(ROOT, '.e
   ? parseEnv(readFileSync(resolve(ROOT, '.env'), 'utf8'))
   : {};
 
-const PORTS = { google: 4011, language: 8011, backend: 3011, frontend: 5181 };
+const PORTS = { google: 4011, language: 8011, backend: 3011, frontend: 5181, preview: 5182 };
 const APP_URL = `http://localhost:${PORTS.frontend}`;
 const GOOGLE_URL = `http://127.0.0.1:${PORTS.google}`;
 const GOOGLE_CLIENT_ID = 'tipi-e2e.apps.googleusercontent.com';
@@ -56,12 +56,19 @@ export default defineConfig({
       : {},
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium', testIgnore: /pwa\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     // El recorrido demo otra vez en un celular (Pixel 7, 412 px) con tema oscuro: contraste y diseño.
     {
       name: 'movil-oscuro',
       grep: /cuenta demo/,
+      testIgnore: /pwa\.spec\.ts/,
       use: { ...devices['Pixel 7'], colorScheme: 'dark' },
+    },
+    // PWA: contra el build de producción (el service worker solo guarda copias en producción).
+    {
+      name: 'pwa',
+      testMatch: /pwa\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${PORTS.preview}` },
     },
   ],
   webServer: [
@@ -129,6 +136,15 @@ export default defineConfig({
       command: `pnpm exec vite --host 127.0.0.1 --port ${PORTS.frontend} --strictPort`,
       url: `http://127.0.0.1:${PORTS.frontend}/`,
       timeout: 120_000,
+      env: { VITE_API_BASE_URL: '/api/v1', VITE_DEV_API_PROXY_TARGET: `http://127.0.0.1:${PORTS.backend}` },
+      reuseExistingServer: false,
+    },
+    {
+      name: 'frontend-produccion',
+      // `vite preview` usa el mismo proxy de /api que el servidor de desarrollo.
+      command: `pnpm exec vite build --outDir dist-e2e --emptyOutDir && pnpm exec vite preview --outDir dist-e2e --host 127.0.0.1 --port ${PORTS.preview} --strictPort`,
+      url: `http://127.0.0.1:${PORTS.preview}/`,
+      timeout: 180_000,
       env: { VITE_API_BASE_URL: '/api/v1', VITE_DEV_API_PROXY_TARGET: `http://127.0.0.1:${PORTS.backend}` },
       reuseExistingServer: false,
     },

@@ -12,6 +12,7 @@ coverage/
 
 # Frontend
 frontend/dist/
+frontend/dist-e2e/
 playwright-report/
 test-results/
 

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { ApiError } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { Me } from '../../lib/api/types';
+import { clearOfflineData } from '../../lib/pwa/serviceWorker';
 
 /**
  * Usuario actual. Sin sesión, `data` es `null` (no es un error): la landing lo usa para
@@ -32,6 +33,7 @@ export function useLogout(): { logout: () => void; isPending: boolean } {
   const mutation = useMutation({
     mutationFn: endpoints.logout,
     onSettled: () => {
+      void clearOfflineData();
       client.clear();
       client.setQueryData(queryKeys.me, null);
       void navigate('/', { replace: true });

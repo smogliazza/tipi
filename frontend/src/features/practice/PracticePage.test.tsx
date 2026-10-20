@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AttemptResult, PracticeSession, Progress, SessionItem } from '../../lib/api/types';
 import { apiError, mockApi, type MockRequest } from '../../test/api-mock';
 import { expectNoA11yViolations } from '../../test/axe';
@@ -174,6 +174,17 @@ describe('Práctica', () => {
     expect(screen.getByText('Respondiste 2 de 2', { exact: false })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'cozy' })).toHaveAttribute('href', '/app/biblioteca/word-2');
     await expectNoA11yViolations();
+  });
+
+  it('sin conexión no deja empezar y explica por qué', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    mockApi({
+      'GET /me': { body: makeMe() },
+      'GET /practice-sessions/current': { body: { session: null } },
+    });
+    renderApp('/app/practica');
+    expect(await screen.findByText('Para practicar necesitás conexión')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Empezar' })).toBeDisabled();
   });
 
   it('sin nada para repasar avisa cuándo vence la próxima', async () => {

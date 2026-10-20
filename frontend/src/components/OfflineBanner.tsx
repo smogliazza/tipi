@@ -25,8 +25,8 @@ export function OfflineBanner() {
   }
   return (
     <div role="status" className="bg-warn-bg px-4 py-2 text-center font-medium text-warn">
-      Estás sin conexión. Lo que ves puede no estar actualizado y los cambios no se van a guardar hasta que vuelvas a
-      conectarte.
+      Estás sin conexión. Podés mirar tu biblioteca con lo último que se guardó en este dispositivo; para traducir,
+      guardar o practicar necesitás conexión.
     </div>
   );
 }

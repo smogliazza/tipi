@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Button, LinkButton } from '../../components/Button';
 import { Alert, Badge, Card, DemoBadge, ErrorState, LoadingState } from '../../components/Feedback';
 import { TextField } from '../../components/Field';
+import { useOnline } from '../../components/OfflineBanner';
 import { PageHeading } from '../../components/PageHeading';
 import { errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
@@ -390,6 +391,7 @@ function Runner({ initial, me, onRestart }: { initial: PracticeSession; me: Me; 
 }
 
 function StartPanel({ me, onStarted }: { me: Me; onStarted: (session: PracticeSession) => void }) {
+  const online = useOnline();
   const [includeExtra, setIncludeExtra] = useState(false);
   const start = useMutation({
     mutationFn: () => endpoints.startPractice({ includeExtra }),
@@ -432,7 +434,14 @@ function StartPanel({ me, onStarted }: { me: Me; onStarted: (session: PracticeSe
           <Alert tone="error">{errorMessage(start.error)}</Alert>
         </div>
       )}
-      <Button onClick={() => start.mutate()} busy={start.isPending}>
+      {!online && (
+        <div className="mb-4">
+          <Alert tone="warn" title="Para practicar necesitás conexión">
+            Cada respuesta actualiza tu calendario de repasos en el servidor. Mientras tanto, podés mirar tu biblioteca.
+          </Alert>
+        </div>
+      )}
+      <Button onClick={() => start.mutate()} busy={start.isPending} disabled={!online}>
         {start.isPending ? 'Preparando ejercicios…' : 'Empezar'}
       </Button>
     </Card>
@@ -442,6 +451,7 @@ function StartPanel({ me, onStarted }: { me: Me; onStarted: (session: PracticeSe
 /** `/app/practica`: retoma la sesión en curso o arma una nueva. */
 export function PracticePage() {
   const me = useMe().data;
+  const online = useOnline();
   // Se consulta una vez al entrar: la sesión retomada no se desmonta mientras se responde.
   const current = useQuery({
     queryKey: queryKeys.currentPractice,
@@ -465,7 +475,7 @@ export function PracticePage() {
         <Runner key={session.id} initial={session} me={me} onRestart={restart} />
       ) : current.isPending ? (
         <LoadingState />
-      ) : current.isError ? (
+      ) : current.isError && online ? (
         <ErrorState message={errorMessage(current.error)} onRetry={() => void current.refetch()} />
       ) : (
         <StartPanel me={me} onStarted={setStarted} />
