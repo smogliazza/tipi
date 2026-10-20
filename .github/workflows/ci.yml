@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: '22.12'
+  NODE_VERSION: '22.22'
   PNPM_VERSION: '10.34.7'
   # Solo para la base efímera del job; no es un secreto.
   POSTGRES_USER: tipi

@@ -217,3 +217,11 @@ Desde la Fase 7 (ajustes), "Enviar una de prueba" dice qué pasó, y el backend 
 | En iPhone no aparece "Activar notificaciones" | Web Push en iOS solo funciona con la PWA instalada y servida por HTTPS (no en `http://localhost` desde otro dispositivo) | Probar en producción o con HTTPS local, instalando la PWA (Compartir → Agregar a inicio) |
 
 `http://localhost` cuenta como origen seguro: en Chrome, Edge y Firefox de escritorio las notificaciones funcionan en desarrollo (el service worker se registra con `?cache=off`).
+
+## CI: "Failed to start forks worker" en los tests del frontend
+
+**Síntoma:** `pnpm test` falla en CI antes de correr tests, con `TypeError: Cannot read properties of undefined (reading 'bind')` en `undici/lib/interceptor/decompress.js`.
+
+**Causa:** jsdom trae `undici` 8, que exige Node ≥ 22.19 (usa `zlib.createZstdDecompress`). La CI estaba fijada en Node 22.12.
+
+**Solución:** CI en Node 22.22 y `engines.node` en `>=22.19 <23` (frontend y backend). Las imágenes Docker ya usan `node:22`, que es más nuevo.
