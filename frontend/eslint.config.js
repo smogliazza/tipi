@@ -5,7 +5,16 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'dist-e2e/**', 'coverage/**', 'test-results/**', 'playwright-report/**', 'src/lib/api/schema.d.ts'] },
+  {
+    ignores: [
+      'dist/**',
+      'dist-e2e/**',
+      'coverage/**',
+      'test-results/**',
+      'playwright-report/**',
+      'src/lib/api/schema.d.ts',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
