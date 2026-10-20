@@ -1,0 +1,153 @@
+/**
+ * Recorrido completo (Fase 6) contra la aplicación real: backend, servicio lingüístico en modo
+ * demo, PostgreSQL y Google simulado. Cada pantalla pasa una auditoría axe.
+ */
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+import { answerCorrectly, expectAccessible, MEANINGS } from './support/helpers';
+
+const MANUAL = { term: 'serendipity', meaning: 'serendipia' };
+
+async function finishSession(page: Page, meanings: Record<string, string>, onResult?: (term: string) => Promise<void>) {
+  for (;;) {
+    const term = await answerCorrectly(page, meanings);
+    await expect(page.getByText(/^¡Bien!/)).toBeVisible();
+    await onResult?.(term);
+    const next = page.getByRole('button', { name: /^(Siguiente|Ver el resumen)$/ });
+    const last = (await next.innerText()) === 'Ver el resumen';
+    await next.click();
+    if (last) return;
+  }
+}
+
+test('Google simulado: entrar, configurar, traducir, guardar, practicar, reportar, exportar y salir', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Continuar con Google' })).toBeVisible();
+  await expectAccessible(page);
+
+  // Login: TIPI → Google simulado (PKCE, state, nonce) → callback → /app.
+  await page.getByRole('link', { name: 'Continuar con Google' }).click();
+  await expect(page.getByRole('heading', { name: 'Google simulado (solo pruebas)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ana Prueba (ana.e2e@example.com)' }).click();
+
+  // Bienvenida en dos pasos.
+  await expect(page.getByRole('heading', { name: 'Paso 1 de 2 · Tus idiomas' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByLabel('Tu idioma nativo').selectOption('es');
+  await page.getByLabel('El idioma que estás aprendiendo').selectOption('en');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByLabel('Tu zona horaria').selectOption('America/Montevideo');
+  await page.getByRole('button', { name: 'Empezar' }).click();
+
+  // Traducir (demo identificado) y guardar.
+  await expect(page.getByRole('heading', { name: 'Traductor' })).toBeVisible();
+  await page.getByLabel('Texto a traducir (Inglés)').fill('bark');
+  await page.getByRole('button', { name: 'Traducir' }).click();
+  await expect(page.getByText('Modo demo').first()).toBeVisible();
+  await expect(page.getByText('ladrar').first()).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Guardar para practicar' }).first().click();
+  await expect(page.getByText('Ya está en tu biblioteca.')).toBeVisible();
+
+  // Una palabra a mano que el demo no conoce: sus ejercicios salen del respaldo sin IA.
+  await page.getByLabel('Palabra o expresión (Inglés)').fill(MANUAL.term);
+  await page.getByLabel('Significado (Español)').fill(MANUAL.meaning);
+  await page.getByRole('button', { name: 'Guardar para practicar' }).last().click();
+  await expect(page.getByRole('heading', { name: 'Guardadas recientemente' })).toBeVisible();
+
+  // Biblioteca: las dos, con el primer repaso a los 5 minutos.
+  await page.getByRole('link', { name: 'Biblioteca' }).first().click();
+  await expect(page.getByRole('link', { name: /bark/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /serendipity/ })).toBeVisible();
+  await expect(page.getByText(/Próximo repaso dentro de 5 minutos/).first()).toBeVisible();
+  await expectAccessible(page);
+
+  // Practicar ya, como práctica extra (todavía no vencen): no cambia el calendario.
+  await page.getByRole('link', { name: 'Practicar' }).first().click();
+  await page.getByLabel(/completar con palabras que vencen pronto/).check();
+  await page.getByRole('button', { name: 'Empezar' }).click();
+  await expect(page.getByText('Práctica extra: no cambia tu calendario')).toBeVisible();
+  await expectAccessible(page);
+  let reported = false;
+  await finishSession(page, { ...MEANINGS, [MANUAL.term]: MANUAL.meaning }, async (term) => {
+    if (term === MANUAL.term) {
+      await expect(page.getByText('Ejercicio simple')).toBeVisible();
+    }
+    if (!reported) {
+      await page.getByRole('button', { name: 'Este ejercicio está mal' }).click();
+      await page.getByRole('radio', { name: 'Es confuso o tiene más de una respuesta posible' }).check();
+      await page.getByLabel(/Detalle/).fill('Prueba E2E');
+      await expectAccessible(page);
+      await page.getByRole('button', { name: 'Enviar reporte' }).click();
+      await expect(page.getByText(/no te vamos a volver a mostrar este ejercicio/)).toBeVisible();
+      reported = true;
+    }
+  });
+  await expect(page.getByRole('heading', { name: '¡Terminaste la sesión!' })).toBeVisible();
+  await expectAccessible(page);
+
+  // Exportar: el JSON trae la cuenta, las dos palabras, las respuestas y el reporte.
+  await page.getByRole('link', { name: 'Configuración' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Descargar tus datos' })).toBeVisible();
+  await expectAccessible(page);
+  const [jsonDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Descargar todo (JSON)' }).click(),
+  ]);
+  expect(jsonDownload.suggestedFilename()).toMatch(/^tipi-export-\d{4}-\d{2}-\d{2}\.json$/);
+  const exported = JSON.parse(await readFile(await jsonDownload.path(), 'utf8')) as {
+    account: { email: string };
+    vocabulary: Array<{ term: string }>;
+    reviewAttempts: unknown[];
+    exerciseReports: Array<{ comment: string }>;
+  };
+  expect(exported.account.email).toBe('ana.e2e@example.com');
+  expect(exported.vocabulary.map((word) => word.term).sort()).toEqual(['bark', 'serendipity']);
+  expect(exported.reviewAttempts).toHaveLength(2);
+  expect(exported.exerciseReports).toEqual([expect.objectContaining({ comment: 'Prueba E2E' })]);
+  const [csvDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Descargar vocabulario (CSV)' }).click(),
+  ]);
+  const csv = await readFile(await csvDownload.path(), 'utf8');
+  expect(csv.split('\r\n')[0]).toContain('term,meaning');
+  expect(csv).toContain('serendipity,serendipia');
+
+  // Salir: vuelve a la portada y la API ya no reconoce la sesión.
+  await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Continuar con Google' })).toBeVisible();
+  expect((await page.request.get('/api/v1/me')).status()).toBe(401);
+});
+
+test('cuenta demo: repasar las vencidas, ver la próxima revisión y el progreso', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Probar la demo' }).click();
+  await expect(page.getByRole('heading', { name: 'Para repasar' })).toBeVisible();
+  await expect(page.getByText('Modo demo').first()).toBeVisible();
+
+  // Una palabra fuera del diccionario demo: aviso honesto y sugerencias, no una traducción inventada.
+  await page.getByLabel('Texto a traducir (Inglés)').fill('serendipity');
+  await page.getByRole('button', { name: 'Traducir' }).click();
+  await expect(page.getByText('Esa palabra no está en el diccionario de la demo')).toBeVisible();
+  await expectAccessible(page);
+
+  // Las 4 vencidas de la demo, respondidas bien: cada una pasa al escalón de 8 horas.
+  await page.getByRole('link', { name: 'Practicar' }).first().click();
+  await page.getByRole('button', { name: 'Empezar' }).click();
+  await expect(page.getByText('Ejercicio 1 de 4')).toBeVisible();
+  await finishSession(page, MEANINGS, async (term) => {
+    await expect(page.getByText(`Próximo repaso de «${term}»: dentro de 8 horas`, { exact: false })).toBeVisible();
+  });
+  await expect(page.getByRole('heading', { name: '¡Terminaste la sesión!' })).toBeVisible();
+
+  // Sin pendientes: lo dice y avisa cuándo vence la próxima.
+  await page.getByRole('button', { name: 'Practicar otra vez' }).click();
+  await page.getByRole('button', { name: 'Empezar' }).click();
+  await expect(page.getByText('No tenés palabras para repasar ahora')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Progreso' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Progreso' })).toBeVisible();
+  await expectAccessible(page);
+});

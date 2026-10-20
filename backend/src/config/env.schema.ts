@@ -74,6 +74,11 @@ export const envSchema = z
     GOOGLE_CLIENT_SECRET: optionalString,
     GOOGLE_REDIRECT_URI: z.preprocess((value) => (value === '' ? undefined : value), z.string().url().optional()),
     GOOGLE_MOBILE_CLIENT_IDS: optionalString,
+    /** Solo E2E: servidor OIDC simulado en lugar de Google. Prohibido en producción. */
+    GOOGLE_OAUTH_TEST_BASE_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().url().optional(),
+    ),
     DEMO_MODE: booleanFlag(false),
     DEMO_MODE_ALLOW_IN_PRODUCTION: booleanFlag(false),
     LANGUAGE_SERVICE_URL: z.string().url(),
@@ -126,6 +131,13 @@ export const envSchema = z
         code: 'custom',
         path: ['DEMO_MODE'],
         message: 'DEMO_MODE=true en producción requiere DEMO_MODE_ALLOW_IN_PRODUCTION=true',
+      });
+    }
+    if (env.NODE_ENV === 'production' && env.GOOGLE_OAUTH_TEST_BASE_URL) {
+      context.addIssue({
+        code: 'custom',
+        path: ['GOOGLE_OAUTH_TEST_BASE_URL'],
+        message: 'solo para pruebas E2E: no se permite en producción',
       });
     }
     if (env.SESSION_ABSOLUTE_TTL_DAYS < env.SESSION_TTL_DAYS) {
