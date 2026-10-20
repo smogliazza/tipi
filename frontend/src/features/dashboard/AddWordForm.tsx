@@ -9,6 +9,7 @@ import { TextAreaField, TextField } from '../../components/Field';
 import { useToast } from '../../components/Toasts';
 import { ApiError, errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
+import { playSound } from '../../lib/sound/sounds';
 import type { Me } from '../../lib/api/types';
 import { languageName, useLanguages } from '../shared/useLanguages';
 
@@ -45,6 +46,7 @@ export function AddWordForm({ me }: { me: Me }) {
         origin: 'manual',
       }),
     onSuccess: (item) => {
+      playSound('save');
       notify(`Guardaste «${item.term}». La vas a repasar en unos minutos.`);
       form.reset();
       void client.invalidateQueries({ queryKey: queryKeys.vocabularyLists });

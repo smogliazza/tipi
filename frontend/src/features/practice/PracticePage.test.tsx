@@ -187,6 +187,18 @@ describe('Práctica', () => {
     expect(screen.getByRole('button', { name: 'Empezar' })).toBeDisabled();
   });
 
+  it('sin conexión no espera la sesión en curso (su consulta no vuelve)', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    mockApi({
+      'GET /me': { body: makeMe() },
+      // Sin red y sin copia guardada: la consulta queda colgada con sus reintentos en pausa.
+      'GET /practice-sessions/current': () => new Promise(() => {}),
+    });
+    renderApp('/app/practica');
+    expect(await screen.findByText('Para practicar necesitás conexión')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Empezar' })).toBeDisabled();
+  });
+
   it('sin nada para repasar avisa cuándo vence la próxima', async () => {
     const mock = mockApi({
       'GET /me': { body: makeMe() },

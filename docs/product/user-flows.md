@@ -14,6 +14,8 @@ La app tiene tres destinos, siempre visibles (barra inferior en el teléfono, co
 
 La cabecera muestra la racha solo si es mayor que cero (sin culpas por cortarla).
 
+**Sonidos.** Guardar, empezar a practicar, acertar, errar y terminar una sesión tienen un sonido corto. Se apagan en Configuración → Sonidos o con el parlante de la práctica; la preferencia es de cada dispositivo.
+
 **Idioma activo (ADR-0020).** En Traducir, el idioma que se aprende es un botón: al tocarlo se elige otro entre los disponibles (cada uno muestra cuántas palabras tenés). Cambiarlo no borra nada: cada idioma conserva sus palabras y su calendario. En Practicar y Progreso, si hay palabras en más de un idioma, unos chips permiten elegir uno o "Todos". El idioma nativo se cambia en Configuración.
 
 ## Conceptos previos

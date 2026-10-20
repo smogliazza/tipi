@@ -16,6 +16,7 @@ import type { Me } from '../../lib/api/types';
 import { formatDateTime, supportedTimeZones } from '../../lib/format/dates';
 import { clearOfflineData } from '../../lib/pwa/serviceWorker';
 import { LEVEL_LABELS } from '../../lib/labels';
+import { playSound, useSoundsEnabled } from '../../lib/sound/sounds';
 import { useMe } from '../session/useMe';
 import { useLanguages } from '../shared/useLanguages';
 import { NotificationsSection } from './NotificationsSection';
@@ -331,6 +332,29 @@ function DeleteAccountSection({ me }: { me: Me }) {
   );
 }
 
+/** Sonidos de las acciones: preferencia de este dispositivo (no viaja al servidor). */
+function SoundsSection() {
+  const [enabled, setEnabled] = useSoundsEnabled();
+  return (
+    <Card>
+      <h2 className="mb-3 text-xl font-semibold">Sonidos</h2>
+      <label className="flex items-center gap-3">
+        <input
+          type="checkbox"
+          className="size-5 accent-[var(--tipi-accent)]"
+          checked={enabled}
+          onChange={(event) => {
+            setEnabled(event.target.checked);
+            if (event.target.checked) playSound('correct');
+          }}
+        />
+        Sonidos al guardar y al practicar
+      </label>
+      <p className="mt-1 text-sm text-muted">Solo en este dispositivo.</p>
+    </Card>
+  );
+}
+
 export function SettingsPage() {
   const me = useMe().data;
   if (!me) return null;
@@ -340,6 +364,7 @@ export function SettingsPage() {
       <PreferencesSection me={me} />
       <ProfileSection me={me} />
       <NotificationsSection me={me} />
+      <SoundsSection />
       <SessionsSection me={me} />
       <Card>
         <h2 className="text-xl font-semibold">Privacidad</h2>
