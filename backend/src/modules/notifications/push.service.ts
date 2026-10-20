@@ -5,10 +5,16 @@ import { Errors } from '../../common/errors/app-error';
 import type { User } from '../../generated/prisma/client';
 import { AppConfig } from '../../config/app-config';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { CreatePushSubscriptionDto, PushConfigDto, PushSubscriptionDto } from './dto/push.dto';
+import type {
+  CreatePushSubscriptionDto,
+  PushConfigDto,
+  PushProblem,
+  PushSubscriptionDto,
+  PushTestResultDto,
+} from './dto/push.dto';
 import { decryptKeys, encryptKeys } from './push-crypto';
 import { isAllowedPushEndpoint } from './push-endpoint';
-import { PushSender, type PushPayload } from './push-sender';
+import { PushSender, type PushOutcome, type PushPayload } from './push-sender';
 import { shouldSendReminder } from './reminder-policy';
 
 /** Tras tantos envíos fallidos seguidos, la suscripción se desactiva. */
@@ -17,6 +23,18 @@ const USER_AGENT_MAX = 255;
 
 /** Columna `time` de PostgreSQL (fecha 1970-01-01 en UTC) → minutos desde la medianoche. */
 const minutesOf = (time: Date | null): number | null => (time ? time.getUTCHours() * 60 + time.getUTCMinutes() : null);
+
+interface DeliveryReport {
+  sent: number;
+  failed: number;
+  removed: number;
+  problem: PushProblem | null;
+}
+
+function problemOf(outcome: PushOutcome): PushProblem {
+  if (outcome.statusCode === undefined) return 'network';
+  return outcome.statusCode === 401 || outcome.statusCode === 403 ? 'credentials' : 'rejected';
+}
 
 export function digestPayload(due: number): PushPayload {
   return {
@@ -79,7 +97,7 @@ export class PushService {
   }
 
   /** Notificación de prueba a los navegadores activos de la persona. */
-  async sendTest(user: User): Promise<number> {
+  async sendTest(user: User): Promise<PushTestResultDto> {
     this.encryptionKey();
     return this.deliver(user.id, {
       title: 'TIPI',
@@ -149,33 +167,46 @@ export class PushService {
         data: { lastReminderOn: today },
       });
       if (claimed.count === 0) continue;
-      if ((await this.deliver(candidate.userId, digestPayload(due))) > 0) sent += 1;
+      if ((await this.deliver(candidate.userId, digestPayload(due))).sent > 0) sent += 1;
     }
     return sent;
   }
 
   /** Envía a cada suscripción activa; borra las anuladas y desactiva las que fallan seguido. */
-  private async deliver(userId: string, payload: PushPayload): Promise<number> {
+  private async deliver(userId: string, payload: PushPayload): Promise<DeliveryReport> {
     const key = this.encryptionKey();
     const subscriptions = await this.prisma.pushSubscription.findMany({ where: { userId, disabledAt: null } });
-    let delivered = 0;
+    const report: DeliveryReport = { sent: 0, failed: 0, removed: 0, problem: null };
     for (const subscription of subscriptions) {
-      let result: Awaited<ReturnType<PushSender['send']>>;
+      let outcome: PushOutcome;
       try {
-        result = await this.sender.send(subscription.endpoint, decryptKeys(subscription.keysEncrypted, key), payload);
-      } catch {
-        result = 'failed';
+        outcome = await this.sender.send(subscription.endpoint, decryptKeys(subscription.keysEncrypted, key), payload);
+      } catch (error) {
+        outcome = {
+          result: 'failed',
+          reason: error instanceof Error ? error.message.slice(0, 200) : 'error desconocido',
+        };
       }
       const now = this.clock.now();
-      if (result === 'ok') {
-        delivered += 1;
+      // Solo el host del servicio de push: la URL completa funciona como credencial.
+      const service = new URL(subscription.endpoint).hostname;
+      if (outcome.result === 'ok') {
+        report.sent += 1;
         await this.prisma.pushSubscription.update({
           where: { id: subscription.id },
           data: { lastSuccessAt: now, failureCount: 0 },
         });
-      } else if (result === 'gone') {
+      } else if (outcome.result === 'gone') {
+        report.removed += 1;
+        this.logger.log({ service, statusCode: outcome.statusCode }, 'Suscripción anulada por el navegador: se borra');
         await this.prisma.pushSubscription.delete({ where: { id: subscription.id } });
       } else {
+        report.failed += 1;
+        report.problem ??= problemOf(outcome);
+        this.logger.warn(
+          { service, statusCode: outcome.statusCode ?? null, reason: outcome.reason ?? null },
+          'El servicio de push rechazó el envío',
+        );
         const failures = subscription.failureCount + 1;
         await this.prisma.pushSubscription.update({
           where: { id: subscription.id },
@@ -183,6 +214,6 @@ export class PushService {
         });
       }
     }
-    return delivered;
+    return report;
   }
 }

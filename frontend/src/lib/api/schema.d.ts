@@ -849,8 +849,17 @@ export interface components {
             endpoint: string;
         };
         PushTestResultDto: {
-            /** @description Navegadores a los que se envió la notificación de prueba. */
+            /** @description Navegadores que aceptaron la notificación de prueba. */
             sent: number;
+            /** @description Envíos que fallaron (la suscripción se conserva). */
+            failed: number;
+            /** @description Suscripciones anuladas por el navegador, que se borraron. */
+            removed: number;
+            /**
+             * @description Si algún envío falló: `credentials` (el servicio de push rechazó las claves VAPID; suele pasar si se regeneraron después de suscribirse), `network` (el servidor no pudo conectarse) o `rejected` (otro rechazo).
+             * @enum {string|null}
+             */
+            problem: "credentials" | "network" | "rejected" | null;
         };
         LanguageDto: {
             /** @example en */

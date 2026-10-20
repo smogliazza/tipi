@@ -550,3 +550,25 @@ El plan de implementación termina en esta fase. Para lanzar:
 2. Desplegar con [deployment.md](../operations/deployment.md), programar los backups con copia externa y correr el smoke test.
 3. Probar a mano el login real y las notificaciones (escritorio y iPhone con la PWA instalada).
 4. Términos de uso y política de privacidad (con asesoramiento legal) antes de abrir el registro.
+
+### Ajustes posteriores (2026-10-20)
+
+Pedidos después de revisar la fase: "las notificaciones no funcionan en localhost" y "optimizar la imagen del backend".
+
+- **Notificaciones:**
+  - El problema no se pudo reproducir en el entorno del agente: ni el Chromium con interfaz ni el headless tienen servicio de push.
+  - Sí se reprodujo un problema de diagnóstico: si el envío fallaba, la pantalla decía "No encontramos un navegador activo" y el backend no registraba nada.
+  - Ahora el backend registra cada falla (servicio, código HTTP y respuesta, sin la URL) y la prueba informa enviados, fallidos, anulados y el motivo. La interfaz explica la causa: claves VAPID rechazadas, problema de red, Brave o Chromium sin servicio de push, y qué revisar si "llegó" pero no aparece (permisos del sistema operativo, "No molestar").
+  - Además, la suscripción espera al service worker activo, una suscripción creada con otras claves VAPID se reemplaza al activar, y `VAPID_SUBJECT` exige un `mailto:` válido (`pnpm push:keys` ya no imprime un valor de ejemplo que se pudiera copiar tal cual). Guía en [troubleshooting.md](troubleshooting.md#las-notificaciones-no-llegan-web-push).
+  - **Verificado contra FCM real** desde el contenedor de desarrollo y desde el de producción: con una suscripción inventada, FCM respondió 410 (anulada). Eso confirma que la firma VAPID y la conexión del backend funcionan: con claves rechazadas habría respondido 401/403. Falta la prueba con un navegador real (la tuya).
+- **Imagen del backend:** de **847 MB a 428 MB**. `node_modules` pasó de 402 MB a 82 MB con `scripts/prune-prod-deps.mjs`, y la imagen final no tiene npm, npx, corepack ni yarn. Verificado: el stack de producción local queda `healthy`, el recorrido de la API (demo, traducción, vocabulario, práctica, intento, reporte, progreso, exportación, push) responde bien sin errores en el log, y el smoke test pasa.
+
+| Comando | Resultado |
+|---------|-----------|
+| `make lint` / `make typecheck` | ✅ |
+| `make test-backend` | ✅ 168 tests |
+| `make test-backend-e2e` | ✅ 278 tests |
+| `make test-frontend` | ✅ 67 tests (una corrida intermitente con 2 fallas por tiempo de espera de `findBy` bajo carga; las dos siguientes, sin fallas) |
+| `make test-e2e` | ✅ 5 tests |
+| Stack de producción local + smoke | ✅ |
+

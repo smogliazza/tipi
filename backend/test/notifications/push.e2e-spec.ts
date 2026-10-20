@@ -117,7 +117,7 @@ describe('suscripciones', () => {
     const { session } = await person();
     await subscribe(session).expect(200);
     const response = await request(t.server).post('/api/v1/push-subscriptions/test').set(session.headers).expect(200);
-    expect(response.body).toEqual({ sent: 1 });
+    expect(response.body).toEqual({ sent: 1, failed: 0, removed: 0, problem: null });
     expect(t.push.sent[0]).toMatchObject({ endpoint: ENDPOINT, keys: KEYS, payload: { tag: 'tipi-test' } });
     for (let i = 1; i < 10; i += 1) {
       await request(t.server).post('/api/v1/push-subscriptions/test').set(session.headers).expect(200);
@@ -132,6 +132,22 @@ describe('suscripciones', () => {
     await subscribe(other.session, { endpoint: 'https://web.push.apple.com/other', keys: KEYS }).expect(200);
     await request(t.server).post('/api/v1/auth/logout-all').set(session.headers).expect(204);
     expect((await t.prisma.pushSubscription.findMany()).map((row) => row.userId)).toEqual([other.user.id]);
+  });
+
+  it('la prueba informa por qué falló: claves rechazadas, red, anulada', async () => {
+    const { session } = await person();
+    await subscribe(session).expect(200);
+    const test = () => request(t.server).post('/api/v1/push-subscriptions/test').set(session.headers).expect(200);
+
+    t.push.results.set(ENDPOINT, { result: 'failed', statusCode: 403, reason: 'VAPID credentials do not correspond' });
+    expect((await test()).body).toEqual({ sent: 0, failed: 1, removed: 0, problem: 'credentials' });
+    t.push.results.set(ENDPOINT, { result: 'failed', reason: 'getaddrinfo ENOTFOUND' });
+    expect((await test()).body).toMatchObject({ failed: 1, problem: 'network' });
+    t.push.results.set(ENDPOINT, { result: 'failed', statusCode: 400, reason: 'bad request' });
+    expect((await test()).body).toMatchObject({ failed: 1, problem: 'rejected' });
+    t.push.results.set(ENDPOINT, { result: 'gone', statusCode: 410 });
+    expect((await test()).body).toEqual({ sent: 0, failed: 0, removed: 1, problem: null });
+    expect(await t.prisma.pushSubscription.count()).toBe(0);
   });
 
   it('al borrar la cuenta se borran sus suscripciones', async () => {
@@ -214,9 +230,7 @@ describe('resumen diario', () => {
     const before = t.push.sent.length;
     expect(
       (await request(t.server).post('/api/v1/push-subscriptions/test').set(session.headers).expect(200)).body,
-    ).toEqual({
-      sent: 0,
-    });
+    ).toEqual({ sent: 0, failed: 0, removed: 0, problem: null });
     expect(t.push.sent.length).toBe(before);
   });
 });

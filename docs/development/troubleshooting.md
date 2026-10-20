@@ -201,3 +201,19 @@ Revisá `.env` contra `.env.example` y [environment-variables.md](../operations/
 ### `make dev` deja procesos vivos
 
 Ctrl+C detiene los tres servicios (el `Makefile` captura la señal y termina el grupo de procesos). Si cerraste la terminal de otra forma y quedó algo escuchando en 3000, 5173 u 8000, buscá el proceso (`lsof -i :3000`) y terminalo.
+
+## Las notificaciones no llegan (Web Push)
+
+Desde la Fase 7 (ajustes), "Enviar una de prueba" dice qué pasó, y el backend registra cada falla con el servicio, el código HTTP y la respuesta, sin la URL de la suscripción: `docker compose logs backend | grep "servicio de push"`.
+
+| Lo que ves | Causa probable | Qué hacer |
+|------------|----------------|-----------|
+| "Las notificaciones no están disponibles en este servidor" | Faltan las cuatro variables VAPID/PUSH en el `.env` o el backend no se reinició | `cd backend && pnpm push:keys`, copiar al `.env` (con un `VAPID_SUBJECT` real) y `docker compose up -d backend` |
+| El backend no arranca: "VAPID_SUBJECT debe ser mailto:<email válido>…" | Se copió el valor de ejemplo | Poner `mailto:tu-email@dominio` |
+| "Este navegador no tiene un servicio de notificaciones disponible" | Brave (viene apagado) o un Chromium sin servicios de Google | Brave: brave://settings/privacy → "Usar los servicios de Google para la mensajería push". Si no, probar con Chrome, Edge o Firefox |
+| "rechazó las claves del servidor" (403 en el log) | Las claves VAPID se regeneraron después de activar las notificaciones | Desactivar y volver a activar (desde ahora, la app reemplaza sola una suscripción con claves viejas al activar) |
+| "no pudo conectarse con el servicio de notificaciones" | El contenedor del backend no tiene salida a Internet o hay un proxy | Probar `docker compose exec backend node -e "fetch('https://fcm.googleapis.com').then(r=>console.log(r.status))"` |
+| "Te mandamos una notificación de prueba" pero no aparece | El sistema operativo bloquea las notificaciones del navegador o está en "No molestar" | Windows: Configuración → Sistema → Notificaciones (permitir el navegador). macOS: Configuración del Sistema → Notificaciones → Chrome/Firefox. Revisar "No molestar"/"Asistente de concentración" |
+| En iPhone no aparece "Activar notificaciones" | Web Push en iOS solo funciona con la PWA instalada y servida por HTTPS (no en `http://localhost` desde otro dispositivo) | Probar en producción o con HTTPS local, instalando la PWA (Compartir → Agregar a inicio) |
+
+`http://localhost` cuenta como origen seguro: en Chrome, Edge y Firefox de escritorio las notificaciones funcionan en desarrollo (el service worker se registra con `?cache=off`).

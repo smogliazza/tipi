@@ -36,4 +36,6 @@ export default tseslint.config(
       '@typescript-eslint/no-unsafe-assignment': 'off',
     },
   },
+  // Scripts en JavaScript puro que corren sin compilar (por ejemplo, en el build de la imagen).
+  { files: ['scripts/*.mjs'], ...tseslint.configs.disableTypeChecked },
 );

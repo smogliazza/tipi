@@ -59,7 +59,7 @@ export class PushController {
   @PushTestRoute()
   @ApiOperation({ summary: 'Manda una notificación de prueba a tus navegadores (10 por hora)' })
   @ApiOkResponse({ type: PushTestResultDto })
-  async test(@CurrentAuth() auth: AuthContext): Promise<PushTestResultDto> {
-    return { sent: await this.push.sendTest(auth.user) };
+  test(@CurrentAuth() auth: AuthContext): Promise<PushTestResultDto> {
+    return this.push.sendTest(auth.user);
   }
 }

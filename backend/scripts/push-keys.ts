@@ -10,5 +10,5 @@ import webpush from 'web-push';
 const { publicKey, privateKey } = webpush.generateVAPIDKeys();
 console.log(`VAPID_PUBLIC_KEY=${publicKey}`);
 console.log(`VAPID_PRIVATE_KEY=${privateKey}`);
-console.log('VAPID_SUBJECT=mailto:<un email de contacto>');
+console.log('VAPID_SUBJECT=mailto:cambiame@example.com   # reemplazalo por un email de contacto real');
 console.log(`PUSH_SUBSCRIPTION_ENCRYPTION_KEY=${randomBytes(32).toString('base64')}`);

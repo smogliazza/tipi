@@ -4,12 +4,14 @@ import { Button } from '../../components/Button';
 import { Alert, Badge, Card, ErrorState, LoadingState } from '../../components/Feedback';
 import { TextField } from '../../components/Field';
 import { useToast } from '../../components/Toasts';
-import { errorMessage } from '../../lib/api/client';
+import { ApiError, errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
-import type { Me } from '../../lib/api/types';
+import type { Me, PushTestResult } from '../../lib/api/types';
 import {
   currentPushSubscription,
+  matchesServerKey,
   pushSupported,
+  subscribeErrorMessage,
   subscribeThisBrowser,
   unsubscribeThisBrowser,
 } from '../../lib/pwa/push';
@@ -18,6 +20,45 @@ const DEFAULT_TIME = '19:00';
 const browserPushKey = ['push', 'browser'] as const;
 
 type Schedule = { reminderLocalTime: string; quietHoursStart: string; quietHoursEnd: string };
+
+/** Qué decir después de la notificación de prueba (`problem` lo informa el backend). */
+export function testResultMessage(result: PushTestResult): { tone: 'ok' | 'warn' | 'error'; text: string } {
+  if (result.sent > 0) {
+    return {
+      tone: 'ok',
+      text:
+        'Te mandamos una notificación de prueba. Si no aparece, revisá que el sistema operativo permita las ' +
+        'notificaciones del navegador (y que no esté en modo «No molestar»).',
+    };
+  }
+  switch (result.problem) {
+    case 'credentials':
+      return {
+        tone: 'error',
+        text:
+          'El servicio de notificaciones rechazó las claves del servidor. Pasa si se cambiaron después de activarlas: ' +
+          'tocá «Desactivar» y volvé a activarlas. Si sigue, revisá las variables VAPID_* del servidor.',
+      };
+    case 'network':
+      return {
+        tone: 'error',
+        text: 'El servidor no pudo conectarse con el servicio de notificaciones. Probá de nuevo en un rato.',
+      };
+    case 'rejected':
+      return {
+        tone: 'error',
+        text: 'El servicio de notificaciones rechazó el envío. Tocá «Desactivar» y volvé a activarlas.',
+      };
+    default:
+      return {
+        tone: 'warn',
+        text:
+          result.removed > 0
+            ? 'El navegador había anulado la suscripción. Volvé a activar las notificaciones.'
+            : 'No hay un navegador con las notificaciones activas. Activalas en este navegador.',
+      };
+  }
+}
 
 function validate(schedule: Schedule): string | undefined {
   if (!schedule.reminderLocalTime) return 'Elegí a qué hora querés el aviso.';
@@ -39,7 +80,11 @@ export function NotificationsSection({ me }: { me: Me }) {
   const supported = pushSupported();
   const browser = useQuery({
     queryKey: browserPushKey,
-    queryFn: async () => Boolean(await currentPushSubscription()),
+    // Una suscripción creada con otras claves VAPID ya no sirve: cuenta como no activada.
+    queryFn: async () => {
+      const subscription = await currentPushSubscription();
+      return Boolean(subscription && matchesServerKey(subscription, config.data?.publicKey ?? ''));
+    },
     enabled: supported && Boolean(config.data?.enabled),
   });
   const [schedule, setSchedule] = useState<Schedule>({
@@ -92,9 +137,9 @@ export function NotificationsSection({ me }: { me: Me }) {
   });
   const test = useMutation({
     mutationFn: endpoints.testPush,
-    onSuccess: (result) =>
-      notify(result.sent > 0 ? 'Te mandamos una notificación de prueba.' : 'No encontramos un navegador activo.'),
+    onSuccess: () => void client.invalidateQueries({ queryKey: browserPushKey }),
   });
+  const testOutcome = test.data ? testResultMessage(test.data) : null;
 
   const submit = (event: FormEvent, action: () => void) => {
     event.preventDefault();
@@ -142,7 +187,12 @@ export function NotificationsSection({ me }: { me: Me }) {
 
   const thisBrowser = browser.data === true;
   const active = prefs.notificationsEnabled;
-  const errorFrom = enable.error ?? saveSchedule.error ?? disable.error ?? test.error;
+  // Errores del navegador al suscribirse (no de la API ni del permiso): mensaje con la causa.
+  const subscribeFailed =
+    enable.error !== null &&
+    !(enable.error instanceof ApiError) &&
+    !(enable.error instanceof Error && enable.error.message === 'permission');
+  const errorFrom = (subscribeFailed ? null : enable.error) ?? saveSchedule.error ?? disable.error ?? test.error;
   return (
     <Card>
       {heading}
@@ -188,9 +238,11 @@ export function NotificationsSection({ me }: { me: Me }) {
             intentar.
           </Alert>
         )}
+        {subscribeFailed && <Alert tone="error">{subscribeErrorMessage(enable.error)}</Alert>}
         {errorFrom && !(errorFrom instanceof Error && errorFrom.message === 'permission') && (
           <Alert tone="error">{errorMessage(errorFrom)}</Alert>
         )}
+        {testOutcome && <Alert tone={testOutcome.tone}>{testOutcome.text}</Alert>}
         <div className="flex flex-wrap gap-2">
           {active && thisBrowser ? (
             <>
