@@ -85,5 +85,5 @@ Se probó contra el stack local, donde pasó (con `SMOKE_IGNORE_HTTPS_ERRORS=1` 
 ## Límites conocidos
 
 - Una sola instancia: el rate limiting y la tarea del resumen diario viven en memoria del backend (ADR-0012).
-- La imagen `prod` del backend pesa ~850 MB: `@prisma/client` arrastra la CLI de Prisma como dependencia *peer*. Reducirla (por ejemplo, con `pnpm deploy` o un empaquetado) queda como mejora.
+- La imagen `prod` del backend pesa ~430 MB (era ~850 MB): `backend/scripts/prune-prod-deps.mjs` saca de `node_modules` lo que el servidor no carga (la CLI de Prisma, que `@prisma/client` declara como *peer* opcional, y todo lo que trae; los compiladores de otros motores y los source maps), y la imagen final no tiene npm ni corepack. Si una dependencia nueva necesitara en tiempo de ejecución algo que la poda saca, el backend fallaría al arrancar o el smoke test lo mostraría: por eso `make smoke` va después de cada despliegue.
 - El certificado lo emite Let's Encrypt al primer acceso: el DNS tiene que apuntar al servidor antes de `make prod-up`.
