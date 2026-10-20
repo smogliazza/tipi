@@ -84,3 +84,9 @@ Prisma Migrate no genera migraciones de reversión automáticas. La política es
 ## Primera migración (Fase 1)
 
 `20261015202956_init` crea las 15 tablas, los 15 enums, claves, índices y, al final del archivo, las restricciones manuales listadas en [indexes-and-constraints.md](indexes-and-constraints.md) (34 `CHECK`, 1 índice único parcial y 3 índices parciales), cada una con un comentario que apunta a su fila. Criterio de aceptación: `make db-reset` funciona dos veces seguidas desde una base vacía y `make test` (integración de base) pasa. Resultados en el [informe de la Fase 1](../development/phase-reports.md).
+
+## Migraciones posteriores
+
+| Migración | Fase | Qué hace |
+|-----------|------|----------|
+| `20261020002014_exercise_reports` | 6 | Enum `exercise_report_reason`, tabla `exercise_reports` (FKs en cascada, única por persona y ejercicio, dos índices) y el `CHECK exercise_reports_comment_not_blank` escrito a mano. Aditiva: no toca datos existentes. Verificado que después `prisma migrate dev --create-only` no genera diferencias. |

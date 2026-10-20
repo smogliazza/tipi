@@ -1,6 +1,6 @@
 # Contrato de la API pública `/api/v1`
 
-> Estado: salud, autenticación, usuario, preferencias, idiomas y vocabulario **implementados** (Fases 1–3); el resto, diseño aprobado. La fuente de verdad es el OpenAPI generado por NestJS: [`openapi.json`](openapi.json) (regenerado con `make contracts`; un test falla si queda desactualizado) y `/api/docs` cuando `OPENAPI_ENABLED`. Este documento explica convenciones y decisiones; si difiere del OpenAPI, manda el OpenAPI y este documento se corrige.
+> Estado: **implementado** todo salvo notificaciones (Fase 7): salud, autenticación, usuario, preferencias e idiomas (Fases 1–2), vocabulario (Fase 3), traducciones (Fase 4), repasos, práctica y progreso (Fase 5), reporte de ejercicios y exportación (Fase 6). La fuente de verdad es el OpenAPI generado por NestJS: [`openapi.json`](openapi.json) (regenerado con `make contracts`; un test falla si queda desactualizado) y `/api/docs` cuando `OPENAPI_ENABLED`. Este documento explica convenciones y decisiones; si difiere del OpenAPI, manda el OpenAPI y este documento se corrige.
 
 ## Convenciones
 
@@ -71,6 +71,7 @@ Por usuario (o por IP si no hay sesión). Configurables por variables de entorno
 | Traducción | `POST /translations` | 30 / minuto y 500 / día por usuario |
 | Generación | creación de sesiones que requieran generar contenido | 20 / hora por usuario |
 | Evaluación | `POST /reviews/attempts` | 120 / minuto por usuario |
+| Exportación | `GET /me/export` | 10 / hora por usuario (fijo; Fase 6) |
 | Resto | todo lo demás | 300 / minuto por usuario |
 
 ## Endpoints
@@ -122,6 +123,7 @@ Iniciar sesión (Google o demo) desde un navegador que ya tenía una sesión rev
 |--------|------|-------------|
 | GET | `/me` | Usuario, preferencias y banderas (`isDemo`, `onboardingCompleted`). |
 | PATCH | `/me` | `displayName` (1–120, se normalizan espacios), `timezone` (zona IANA), `onboardingCompleted: true` (no se puede desmarcar). Campos desconocidos → `400`. |
+| GET | `/me/export?format=json\|csv` | Descarga tus datos (Fase 6). `Content-Disposition: attachment; filename="tipi-export-AAAA-MM-DD.json"` (o `.csv`), `Cache-Control: no-store`. Formato abajo. Formato inválido → `400`. 10 por hora. |
 | DELETE | `/me` | Elimina la cuenta y todos sus datos (cascada en la base; las métricas de proveedores quedan sin `user_id`). Requiere `{ "confirmation": "ELIMINAR" }`. `204` y borra las cookies. |
 | GET | `/preferences` | Preferencias. |
 | PUT | `/preferences` | Reemplaza preferencias: `nativeLanguage`, `learningLanguage` (habilitados y distintos), `proficiencyLevel` (`A1`…`C2` o `null`), `sessionSize` (3–20), `streaksEnabled`, `notificationsEnabled`, `reminderLocalTime`, `quietHoursStart`, `quietHoursEnd` (`HH:MM` o `null`; el horario silencioso completo o vacío). |
@@ -152,6 +154,24 @@ Ejemplo `GET /me`:
   }
 }
 ```
+
+Exportación JSON (`schemaVersion: "tipi-export-v1"`, portabilidad P1-04/P1-07). Incluye lo que la persona aportó o generó; **no** incluye hashes de sesión, claves de idempotencia, metadatos de proveedores, la caché de traducciones ni identificadores de otras tablas. Los `id` del vocabulario sirven solo para relacionar palabras con respuestas y reportes dentro del archivo.
+
+```json
+{
+  "schemaVersion": "tipi-export-v1",
+  "exportedAt": "2026-10-20T12:00:00.000Z",
+  "account": { "email": "ana@example.com", "displayName": "Ana", "avatarUrl": null, "timezone": "America/Montevideo", "uiLocale": "es", "isDemo": false, "createdAt": "…", "lastLoginAt": "…", "linkedAccounts": [ { "provider": "google", "email": "ana@example.com", "linkedAt": "…" } ] },
+  "preferences": { "nativeLanguage": "es", "learningLanguage": "en", "proficiencyLevel": "B1", "sessionSize": 10, "streaksEnabled": true, "notificationsEnabled": false, "reminderLocalTime": null, "quietHoursStart": null, "quietHoursEnd": null },
+  "vocabulary": [ { "id": "…", "term": "bark", "meaning": "ladrar", "learningLanguage": "en", "nativeLanguage": "es", "partOfSpeech": "verb", "register": null, "senses": [], "notes": null, "origin": "provider", "examples": [ { "sentence": "…", "translation": "…" } ], "createdAt": "…", "updatedAt": "…", "archivedAt": null, "review": { "status": "learning", "step": 1, "nextReviewAt": "…", "lastReviewedAt": "…", "reviewCount": 1, "correctCount": 1, "lapseCount": 0, "isSuspended": false } } ],
+  "reviewAttempts": [ { "vocabularyId": "…", "exerciseType": "multiple_choice", "answer": "a", "isCorrect": true, "evaluationMethod": "option_match", "grade": "good", "responseMs": 1200, "affectedSchedule": true, "nextReviewAtAfter": "…", "answeredAt": "…", "gradeAdjustedAt": null } ],
+  "practiceSessions": [ { "status": "completed", "plannedCount": 4, "answeredCount": 4, "correctCount": 3, "startedAt": "…", "completedAt": "…" } ],
+  "exerciseReports": [ { "vocabularyId": "…", "exerciseType": "cloze", "reason": "unclear", "comment": "…", "createdAt": "…" } ],
+  "devices": [ { "clientType": "web", "userAgent": "…", "createdAt": "…", "lastUsedAt": "…", "revokedAt": null } ]
+}
+```
+
+Exportación CSV: solo el vocabulario (también el archivado), una fila por palabra, UTF-8 con BOM y fin de línea CRLF. Columnas: `term, meaning, learning_language, native_language, part_of_speech, notes, examples` (frases unidas con ` | `), `status, next_review_at, review_count, correct_count, created_at, archived_at`. Las celdas que empiezan con `=`, `+`, `-`, `@`, tabulación o retorno de carro llevan `'` adelante, para que una planilla no las ejecute como fórmula.
 
 ### Traducciones
 
@@ -250,6 +270,7 @@ Ejemplo `POST /reviews/attempts` → `200`:
 | GET | `/practice-sessions/{id}` | Sesión con ítems; las soluciones solo aparecen en ítems ya respondidos. |
 | POST | `/practice-sessions/{id}/finish` | Terminar antes. |
 | GET | `/practice-sessions/{id}/summary` | Resumen final: totales y próxima revisión por palabra. |
+| POST | `/exercise-reports` | "Este ejercicio está mal" (Fase 6). `{ "sessionItemId", "reason": "wrong_answer" \| "unclear" \| "wrong_language" \| "inappropriate" \| "other", "comment"?: hasta 300 }` → `200 { id, reason, createdAt, alreadyReported }`. Retira el ejercicio (no se vuelve a servir); no cambia la respuesta registrada ni la próxima revisión. Una vez por ejercicio: repetir devuelve el original con `alreadyReported: true`. Ítem de una sesión ajena → `404`. Un comentario en blanco se trata como ausente. |
 
 Ítem de sesión (antes de responder):
 
@@ -268,11 +289,12 @@ Ejemplo `POST /reviews/attempts` → `200`:
   },
   "reveal": null,
   "answered": false,
+  "reported": false,
   "result": null
 }
 ```
 
-`origin`: `provider`, `demo` (la interfaz muestra "Modo demo") o `fallback` ("Ejercicio simple"). `reveal` solo tiene valor en `recall` (el significado, porque la persona se autoevalúa). `result` aparece en ítems respondidos: `{ attemptId, isCorrect, userAnswer, expected, explanation, grade, nextReviewAt }`.
+`origin`: `provider`, `demo` (la interfaz muestra "Modo demo") o `fallback` ("Ejercicio simple"). `reveal` solo tiene valor en `recall` (el significado, porque la persona se autoevalúa). `result` aparece en ítems respondidos: `{ attemptId, isCorrect, userAnswer, expected, explanation, grade, nextReviewAt }`. `reported` indica si ya reportaste ese ejercicio (Fase 6).
 
 ### Progreso
 

@@ -399,3 +399,75 @@ Evaluación documentada de proveedores de traducción y LLM (calidad, coste, lat
 
 - Integración y calidad: E2E versionado con Playwright, generación de ejercicios al guardar, reporte de ejercicios defectuosos.
 - Revisión de seguridad y rendimiento de las consultas de práctica.
+
+## Fase 6 — Integración y calidad (2026-10-20)
+
+> Rama `fase-6-integracion`, creada desde `main` con las Fases 4 y 5 ya fusionadas.
+
+### Entregables
+
+- **E2E con Playwright** (`frontend/tests/e2e`, `make test-e2e`; [ADR-0016](../architecture/decisions/ADR-0016-e2e-google-simulado.md)):
+  - Corre contra la aplicación real: backend compilado, servicio lingüístico **siempre en demo**, PostgreSQL (`tipi_e2e`, propia) y **Google simulado**. Usa puertos propios, así no choca con `make up`.
+  - Google simulado (`fake-google.mjs`): pantalla para elegir cuenta, PKCE S256, `code` de un solo uso e `id_token` RS256. El backend lo verifica con `google-auth-library` como al real. La variable `GOOGLE_OAUTH_TEST_BASE_URL` que lo habilita impide arrancar en producción.
+  - Recorrido Google: login → bienvenida → traducir ("Modo demo") → guardar → agregar a mano → biblioteca ("dentro de 5 minutos") → práctica extra con "Ejercicio simple" → reporte → resumen → exportación JSON y CSV → salir (la API responde 401).
+  - Recorrido demo: palabra fuera del diccionario (aviso honesto) → 4 vencidas bien respondidas → "dentro de 8 horas" cada una → sin pendientes → progreso. Se repite en un Pixel 7 con tema oscuro.
+  - Recorrido solo con teclado. **axe (WCAG 2.1 AA) en cada pantalla.**
+- **Reporte de ejercicios** ("Este ejercicio está mal"):
+  - Tabla `exercise_reports` (migración `20261020002014_exercise_reports`) y `POST /api/v1/exercise-reports`.
+  - Retira el ejercicio en la misma transacción. Una vez por persona y ejercicio; repetir devuelve el original. No cambia la respuesta ni la próxima revisión.
+  - En la interfaz: debajo de cada resultado, con motivo obligatorio y detalle opcional; el foco pasa al agradecimiento.
+- **Exportación de datos** (`GET /api/v1/me/export`, Configuración → "Descargar tus datos"):
+  - JSON `tipi-export-v1` con todo lo que la persona aportó o generó, sin datos internos.
+  - CSV del vocabulario (BOM, CRLF, celdas con fórmulas neutralizadas).
+  - Descarga como archivo con `no-store`; 10 por hora.
+- **Revisión de seguridad, aislamiento y fallos de proveedor:**
+  - Toda la tabla STRIDE revisada fila por fila, con su verificación, en [privacidad y amenazas](../security/privacy-and-threat-model.md#revisión-de-la-fase-6).
+  - Acceso cruzado agregado para `finish` y `summary` de sesiones ajenas.
+  - Auditorías de dependencias de los tres componentes.
+- **CI** (`.github/workflows/ci.yml`): lint, formato, tipos y tests de los tres componentes, auditorías de producción, `make contracts` sin diferencias y el E2E.
+- **Documentación:**
+  - `docs/database/` completa para la tabla nueva y `api-contracts.md`.
+  - `practice-and-exercises.md` (reporte; generación al guardar evaluada y descartada por ahora).
+  - `environment-variables.md`, `testing.md`, `local-setup.md`, ADR-0016 y el plan.
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado |
+|---------|-----------|
+| `make contracts` | ✅ OpenAPI y tipos del frontend regenerados; los JSON Schema internos sin cambios |
+| `make lint` / `make typecheck` | ✅ sin problemas en los tres componentes |
+| `make test-backend` | ✅ **149 tests** (135 antes): CSV, base del E2E, Google simulado prohibido en producción |
+| `make test-backend-e2e` | ✅ **264 tests** (257 antes): reportes, exportación, acceso cruzado, restricciones nuevas |
+| `make test-language` | ✅ 181 tests (sin cambios en esta fase) |
+| `make test-frontend` | ✅ **57 tests** (54 antes): reporte y exportación, con axe |
+| `make test-e2e` | ✅ **4 tests** en 35 s (3 recorridos + el demo en móvil oscuro), axe sin violaciones en cada pantalla |
+| `prisma migrate dev --create-only` después de la migración nueva | ✅ migración vacía: el esquema y el SQL coinciden (se descartó) |
+| `pnpm build` (frontend) | ✅ chunk principal de 315 kB (99 kB gzip); práctica 12,9 kB y configuración 8,3 kB |
+| `pnpm audit --prod` (backend y frontend), `pip-audit` (Python) | ✅ sin vulnerabilidades conocidas |
+| `pnpm audit` (backend, con desarrollo) | ⚠️ 1 moderada en `sprintf-js` (solo desarrollo, vía Jest; sin versión corregida). Aceptada y documentada |
+| `docker compose up -d` | ✅ los cuatro servicios `healthy`; migración aplicada en la base de desarrollo |
+
+El workflow de CI se validó como YAML y cada uno de sus pasos se ejecutó localmente con los mismos comandos. **No se ejecutó en GitHub Actions** desde este entorno: la primera corrida real va a ser en el PR.
+
+### Problemas encontrados y corregidos
+
+1. **Faltaban pruebas de acceso cruzado** para `POST /practice-sessions/{id}/finish` y `GET /practice-sessions/{id}/summary`. El código ya filtraba por usuario; ahora hay test.
+2. **Vitest tomaba el spec de Playwright** (`*.spec.ts`): se excluyó `tests/e2e/**`.
+3. **Lint:** el archivo de Vite seguía con la referencia `/// <reference types="vitest/config" />` después de importar `configDefaults`. Además, ESLint no conocía los globals de Node en los archivos del E2E.
+
+### Limitaciones
+
+- **Login con el Google real:** sigue sin probarse (no hay credenciales en el entorno del agente). El E2E prueba el mismo código con otro origen de claves.
+- **El reporte no corrige la calificación.** Si un ejercicio tenía la solución equivocada y la persona respondió "bien", el lapso queda. Corregirlo exige decidir cómo deshacer un paso del planificador; queda para una fase posterior.
+- **La importación CSV** (la otra mitad de P1-04) no se hizo; solo la exportación.
+- **Generación de ejercicios al guardar:** se evaluó y se mantiene la generación al armar la sesión ([practice-and-exercises.md](../domain/practice-and-exercises.md#implementación-fase-5-decisiones-y-diferencias-con-el-diseño)).
+- **Cabeceras de la página del frontend en producción:** la CSP actual cubre la API; la página la va a servir otro proceso (Fase 7).
+- **Lector de pantalla real (NVDA/VoiceOver):** sigue sin probarse.
+- **Rendimiento de las consultas de práctica:** no se hicieron pruebas de carga. Solo hay un test que confirma que la consulta de pendientes puede usar `review_states_due_idx`.
+- **Los reportes no tienen pantalla de revisión.** Quedan en la base para consultarlos con SQL (`exercise_reports` por `created_at`); un panel de administración está fuera del MVP.
+
+### Próximos pasos (Fase 7, a confirmar)
+
+- Evaluación PWA (manifest, service worker, lectura offline) y Web Push si es viable.
+- Despliegue: cómo se sirve el frontend y sus cabeceras, HTTPS, backups y restauración (`docs/operations/deployment.md`, `backup-restore.md`).
+- Revisión de costes y dependencias; verificar que la API sirve a clientes móviles.

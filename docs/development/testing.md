@@ -16,7 +16,7 @@ Una función no está terminada porque compile o se vea bien: está terminada cu
 | Contrato Python | `services/language-ai/tests/contract` | pytest + httpx | Endpoints internos con proveedor `demo` y simulado (válido, inválido, lento, error); JSON Schema actualizado. |
 | Contrato backend | `backend/src/integrations/language-service/contracts.spec.ts` y `backend/test/translations/` | Jest + Ajv + servidor HTTP simulado | El cliente interno valida fixtures, rechaza salidas inválidas, maneja timeouts y caídas. |
 | Unitario frontend | `frontend/src/**/*.test.tsx` | Vitest + Testing Library | Componentes y hooks: estados de carga/error/vacío, formularios, accesibilidad básica (roles, etiquetas). |
-| E2E | `frontend/tests/e2e` | Playwright | Recorrido completo con proveedores demo (Fase 6). |
+| E2E | `frontend/tests/e2e` | Playwright + axe | Recorrido completo contra la aplicación real (backend, servicio lingüístico en demo, PostgreSQL y Google simulado), accesibilidad y teclado (Fase 6). |
 | Evaluación lingüística | `services/language-ai/tests/eval_cases` | `tests/eval/` (demo, sin tokens) y `make eval-language` (manual) | Calidad con proveedores reales (consume tokens; no corre en CI). |
 
 ## Reglas
@@ -66,7 +66,7 @@ Soportes: `test/support/test-app.ts` (app completa con reloj y Google simulados)
 | Frontend | `src/features/**/*.test.tsx` | Landing (botones según proveedores, errores de login, demo), rutas privadas, onboarding, panel, biblioteca, detalle, configuración; cada pantalla con auditoría axe |
 | Frontend | `src/components/OfflineBanner.test.tsx` | Estado sin conexión |
 
-Además, en cada cierre de fase se recorre la aplicación en Chromium con Playwright (teclado, axe con contraste, tema claro y oscuro, 390 px). El script de la Fase 3 no se versiona: el E2E formal llega en la Fase 6.
+Además, en cada cierre de fase se recorre la aplicación en Chromium con Playwright (teclado, axe con contraste, tema claro y oscuro, 390 px). El script de la Fase 3 no se versionó; desde la Fase 6 el E2E formal está en `frontend/tests/e2e`.
 
 ## Qué se agregó en la Fase 4
 
@@ -93,6 +93,32 @@ Además, en cada cierre de fase se recorre la aplicación en Chromium con Playwr
 
 Soportes nuevos: `test/factories/vocabulary.ts` (palabra con estado de repaso) y `FakeLanguageService.respondWith()` (respuesta calculada a partir de la petición).
 
+## Qué se agregó en la Fase 6
+
+| Suite | Archivo | Cubre |
+|-------|---------|-------|
+| E2E | `frontend/tests/e2e/journey.spec.ts` | (1) Google simulado: login con PKCE, bienvenida, traducir (Modo demo), guardar, agregar a mano, biblioteca con el primer repaso a 5 minutos, práctica extra con respaldo "Ejercicio simple", reporte, resumen, exportación JSON y CSV, salir (la API responde 401). (2) Cuenta demo: palabra fuera del diccionario (aviso honesto), las 4 vencidas respondidas bien → "dentro de 8 horas", sin pendientes, progreso. (3) Solo con teclado. axe en cada pantalla; (2) se repite en un Pixel 7 con tema oscuro |
+| E2E (soporte) | `frontend/tests/e2e/support/fake-google.mjs`, `helpers.ts` | Google simulado ([ADR-0016](../architecture/decisions/ADR-0016-e2e-google-simulado.md)); responder bien según el tipo de ejercicio; auditoría axe |
+| Backend integración | `test/practice/practice.e2e-spec.ts` | `POST /exercise-reports`: retiro, idempotencia, sin efecto en el repaso, el siguiente armado usa otro ejercicio, validación, acceso cruzado. Acceso cruzado de `finish` y `summary` |
+| Backend integración | `test/users/export.e2e-spec.ts` | `GET /me/export`: JSON completo sin datos internos, CSV con BOM y fórmulas neutralizadas, formato inválido, sin sesión, aislamiento, límite de 10 por hora |
+| Backend integración | `test/db/constraints.e2e-spec.ts` | `exercise_reports_comment_not_blank`, único por persona y ejercicio, cascada al borrar la cuenta; 16 tablas |
+| Backend unitario | `src/modules/users/export/csv.spec.ts`, `scripts/prepare-e2e-db.spec.ts`, `env.schema.spec.ts`, `google-oauth.client.spec.ts` | CSV (comillas, saltos, fórmulas); base del E2E solo `*_e2e`; Google simulado prohibido en producción y URL de autorización |
+| Frontend | `PracticePage.test.tsx`, `SettingsPage.test.tsx` | Reporte (motivo obligatorio, foco, comentario, ya reportado); enlaces de exportación |
+
+### Cómo correr el E2E
+
+Necesita PostgreSQL en `localhost:5432` con el usuario y la contraseña del `.env` (por ejemplo `docker compose up -d postgres`), `uv` y las dependencias (`make install`). La primera vez, instalá Chromium para Playwright: `cd frontend && pnpm exec playwright install chromium`. Después:
+
+```bash
+make test-e2e
+```
+
+Playwright levanta Google simulado (4011), el servicio lingüístico en demo (8011), el backend compilado (3011) y Vite (5181). No choca con `make up` ni `make dev`. La base `tipi_e2e` se crea si falta y se vacía en cada corrida. Ante un fallo, quedan capturas y trazas en `frontend/test-results/` (`pnpm exec playwright show-trace …`). Si tenés un Chromium propio, `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/ruta/a/chrome make test-e2e`.
+
+### CI
+
+`.github/workflows/ci.yml` corre en cada PR y en `main`: lint, formato, tipos y tests de los tres componentes (con PostgreSQL de servicio), auditorías de dependencias de producción (`pnpm audit --prod`, `pip-audit`), que `make contracts` no deje diferencias y el E2E. Sin tokens ni llamadas a Google.
+
 ## Comandos
 
 | Acción | Raíz | Componente |
@@ -103,6 +129,7 @@ Soportes nuevos: `test/factories/vocabulary.ts` (palabra con estado de repaso) y
 | Python | `make test-language` | `cd services/language-ai && uv run pytest` |
 | Evaluación con proveedor real (cuesta tokens) | `make eval-language` | `cd services/language-ai && uv run python -m app.evaluation` |
 | Frontend | `make test-frontend` | `cd frontend && pnpm test` |
+| E2E (Playwright) | `make test-e2e` | `cd frontend && pnpm test:e2e` |
 | Lint | `make lint` | `pnpm lint` / `uv run ruff check` |
 | Tipos | `make typecheck` | `pnpm typecheck` / `uv run mypy app` |
 

@@ -275,7 +275,7 @@ export interface paths {
         };
         /**
          * Descarga tus datos (portabilidad): JSON completo o CSV del vocabulario
-         * @description Se descarga como archivo (`Content-Disposition: attachment`). El JSON (`schemaVersion: tipi-export-v1`) incluye cuenta, preferencias, vocabulario con ejemplos y estado de repaso, respuestas, sesiones, reportes y dispositivos. Formato en docs/architecture/api-contracts.md.
+         * @description Se descarga como archivo (`Content-Disposition: attachment`). El JSON (`schemaVersion: tipi-export-v1`) incluye cuenta, preferencias, vocabulario con ejemplos y estado de repaso, respuestas, sesiones, reportes y dispositivos. Hasta 10 exportaciones por hora. Formato en docs/architecture/api-contracts.md.
          */
         get: operations["UsersController_export"];
         put?: never;

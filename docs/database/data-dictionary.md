@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-> Estado: implementado en la Fase 1. Columnas en el orden en que se definen en `schema.prisma`.
+> Estado: implementado en la Fase 1; `exercise_reports` se agregó en la Fase 6. Columnas en el orden en que se definen en `schema.prisma`.
 > Abreviaturas: **N** = admite `NULL`; **Def.** = valor por defecto; **PK/FK/UK** = clave primaria/foránea/única. Todos los `timestamptz` se guardan en UTC.
 > `created_at` y `updated_at` se comportan igual en todas las tablas que los tienen: `created_at` con `DEFAULT now()` (en el SQL, `CURRENT_TIMESTAMP`); `updated_at` lo mantiene Prisma (`@updatedAt`) en cada escritura, por eso no tiene `DEFAULT` en la base.
 > Todos los `timestamptz` son `timestamptz(3)` (precisión de milisegundos, la misma que `Date` en JavaScript). Los UUIDv7 los genera Prisma Client (`@default(uuid(7))`), no la base: un `INSERT` en SQL directo debe indicar el `id`.
@@ -196,6 +196,21 @@ Una sesión es válida si `revoked_at IS NULL AND now() < expires_at AND now() <
 | `times_served` | `integer` | no | `0` | `CHECK (times_served >= 0)` | Veces mostrado en sesiones (para rotar). | `3` |
 | `retired_at` | `timestamptz` | sí | — | — | Retirado (defectuoso o reemplazado); no se vuelve a servir. | `NULL` |
 | `created_at` | `timestamptz` | no | `now()` | — | Alta. | — |
+
+---
+
+## `exercise_reports`
+
+Agregada en la Fase 6 (migración `20261020002014_exercise_reports`).
+
+| Columna | Tipo | N | Def. | Restricciones | Significado | Ejemplo |
+|---------|------|---|------|---------------|-------------|---------|
+| `id` | `uuid` | no | UUIDv7 | PK | Identificador. | — |
+| `user_id` | `uuid` | no | — | FK → `users.id` `ON DELETE CASCADE`; UK `(user_id, exercise_id)` | Quién reportó. | — |
+| `exercise_id` | `uuid` | no | — | FK → `exercises.id` `ON DELETE CASCADE` | Ejercicio reportado (queda retirado). | — |
+| `reason` | `exercise_report_reason` | no | — | — | Motivo. | `wrong_answer` |
+| `comment` | `varchar(300)` | sí | — | `CHECK exercise_reports_comment_not_blank` | Detalle opcional escrito por la persona. No se registra en logs. | `Hay dos opciones correctas.` |
+| `created_at` | `timestamptz` | no | `now()` | — | Cuándo se reportó. | — |
 
 ---
 

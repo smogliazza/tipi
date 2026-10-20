@@ -102,6 +102,15 @@ erDiagram
         timestamptz retired_at
     }
 
+    exercise_reports {
+        uuid id PK
+        uuid user_id FK
+        uuid exercise_id FK
+        exercise_report_reason reason
+        varchar comment "nullable"
+        timestamptz created_at
+    }
+
     review_states {
         uuid vocabulary_item_id PK, FK
         uuid user_id FK
@@ -156,6 +165,7 @@ erDiagram
     users ||--o{ vocabulary_items : "guarda"
     users ||--o{ practice_sessions : "practica en"
     users ||--o{ review_attempts : "responde"
+    users ||--o{ exercise_reports : "reporta"
     users |o--o{ provider_usage_logs : "origina (opcional)"
 
     languages ||--o{ user_preferences : "nativo / aprende"
@@ -172,6 +182,7 @@ erDiagram
     scenarios |o--o{ exercises : "contextualiza"
     practice_sessions ||--o{ practice_session_items : "contiene"
     exercises ||--o{ practice_session_items : "se muestra en"
+    exercises ||--o{ exercise_reports : "recibe"
     practice_session_items |o--o| review_attempts : "se responde con"
     exercises |o--o{ review_attempts : "origina"
 ```
@@ -191,6 +202,7 @@ erDiagram
 | `vocabulary_items` → `scenarios` | 1 : 0..N | Se generan bajo demanda y se reutilizan. |
 | `vocabulary_items` → `exercises` | 1 : 0..N | Pool de ejercicios por palabra; los retirados se conservan. |
 | `scenarios` → `exercises` | 0..1 : 0..N | Un ejercicio puede basarse en un escenario o en un ejemplo suelto. |
+| `exercises` → `exercise_reports` | 1 : 0..N | Como máximo uno por persona (en la práctica, solo la dueña de la palabra). Al primero, el ejercicio se retira. |
 | `vocabulary_items` → `review_states` | 1 : 1 | Se crea al guardar la palabra. |
 | `vocabulary_items` → `review_attempts` | 1 : 0..N | Historial completo de la palabra. |
 | `practice_sessions` → `practice_session_items` | 1 : 1..20 | Una fila por ejercicio planificado; posición única. Una palabra aparece como máximo una vez por sesión. |
@@ -206,4 +218,6 @@ erDiagram
 | "Respondí esta pregunta" | `practice_session_items` → `exercises.solution` → inserta `review_attempts`, actualiza `review_states` y `practice_sessions` |
 | "Mostrame mi biblioteca" | `vocabulary_items` + `review_states` (estado y próxima revisión) |
 | "Detalle de una palabra" | `vocabulary_items` + `vocabulary_examples` + `review_states` + últimos `review_attempts` |
+| "Este ejercicio está mal" | `practice_session_items` (de una sesión propia) → inserta `exercise_reports`, actualiza `exercises.retired_at` |
+| "Descargar mis datos" | `users`, `user_preferences`, `oauth_accounts`, `vocabulary_items` + `vocabulary_examples` + `review_states`, `review_attempts`, `practice_sessions`, `exercise_reports`, `auth_sessions` (sin `token_hash`) |
 | "Mi progreso" | `review_states` (conteo por estado) + `review_attempts` (días activos por fecha local) |
