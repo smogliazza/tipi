@@ -19,7 +19,8 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "api:types": "openapi-typescript ../docs/architecture/openapi.json -o src/lib/api/schema.d.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:smoke": "playwright test --config playwright.smoke.config.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

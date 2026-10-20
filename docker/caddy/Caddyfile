@@ -1,0 +1,61 @@
+# Caddy en producción (docs/operations/deployment.md, ADR-0018):
+# - HTTPS automático (Let's Encrypt) para SITE_ADDRESS; con `localhost`, certificado local.
+# - /api/* → backend (mismo dominio: la cookie de sesión es de primera parte, ADR-0005).
+# - Todo lo demás: el build estático del frontend, con fallback a index.html (SPA).
+# - Cabeceras de seguridad de la página (la API pone las suyas con helmet).
+{
+	email {$ACME_EMAIL}
+	admin off
+	servers {
+		# Solo confiar en X-Forwarded-* si hay otro proxy delante; por defecto, ninguno.
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy backend:3000
+	}
+
+	handle {
+		root * /srv
+
+		header {
+			Strict-Transport-Security "max-age=31536000; includeSubDomains"
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+			Cross-Origin-Opener-Policy "same-origin"
+			-Server
+		}
+
+		# Archivos con hash en el nombre: un año. El resto (index.html, sw.js, manifest), siempre revalidar.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@other not path /assets/*
+		header @other Cache-Control "no-cache"
+
+		@manifest path /manifest.webmanifest
+		header @manifest Content-Type "application/manifest+json"
+
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		# Sin query strings, cookies ni tokens en los logs.
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.*$ ""
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				request>headers>X-Csrf-Token delete
+			}
+		}
+	}
+}

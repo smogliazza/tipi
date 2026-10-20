@@ -32,6 +32,9 @@ export default tseslint.config(
     },
   },
   // Soportes del E2E que corren en Node (no en el navegador).
-  { files: ['tests/e2e/**/*.{ts,mjs}', 'playwright.config.ts'], languageOptions: { globals: globals.node } },
+  {
+    files: ['tests/e2e/**/*.{ts,mjs}', 'tests/smoke/**/*.ts', 'playwright.config.ts', 'playwright.smoke.config.ts'],
+    languageOptions: { globals: globals.node },
+  },
   { files: ['public/sw.js'], languageOptions: { globals: globals.serviceworker } },
 );

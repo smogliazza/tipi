@@ -2,6 +2,10 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
+
+# Backups de producción (scripts/backup.sh)
+backups/
 
 # Node
 node_modules/
