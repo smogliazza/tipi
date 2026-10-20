@@ -22,6 +22,12 @@ export function registerServiceWorker(): void {
   });
 }
 
+/** Registra ahora (si todavía no se registró al cargar) y espera a que esté activo. */
+export async function registerNow(): Promise<ServiceWorkerRegistration> {
+  await navigator.serviceWorker.register(serviceWorkerUrl(import.meta.env.PROD), { scope: '/' });
+  return navigator.serviceWorker.ready;
+}
+
 /** Registro activo, o `null` si el navegador no tiene service worker. */
 export async function serviceWorkerRegistration(): Promise<ServiceWorkerRegistration | null> {
   if (!('serviceWorker' in navigator)) return null;

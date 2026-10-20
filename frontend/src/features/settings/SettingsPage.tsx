@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import { Button, buttonClass } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { Alert, Badge, Card, ComingSoon, ErrorState, LoadingState } from '../../components/Feedback';
+import { Alert, Badge, Card, ErrorState, LoadingState } from '../../components/Feedback';
 import { SelectField, TextField } from '../../components/Field';
 import { PageHeading } from '../../components/PageHeading';
 import { useToast } from '../../components/Toasts';
@@ -18,6 +18,7 @@ import { clearOfflineData } from '../../lib/pwa/serviceWorker';
 import { LEVEL_LABELS } from '../../lib/labels';
 import { useMe } from '../session/useMe';
 import { useLanguages } from '../shared/useLanguages';
+import { NotificationsSection } from './NotificationsSection';
 
 const preferencesSchema = z
   .object({
@@ -343,9 +344,7 @@ export function SettingsPage() {
       <PageHeading title="Configuración" />
       <PreferencesSection me={me} />
       <ProfileSection me={me} />
-      <ComingSoon title="Notificaciones">
-        Recordatorios con tu consentimiento, horario preferido y horario silencioso.
-      </ComingSoon>
+      <NotificationsSection me={me} />
       <SessionsSection me={me} />
       <Card>
         <h2 className="text-xl font-semibold">Privacidad</h2>

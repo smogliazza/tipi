@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { ApiError } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { Me } from '../../lib/api/types';
+import { unsubscribeThisBrowser } from '../../lib/pwa/push';
 import { clearOfflineData } from '../../lib/pwa/serviceWorker';
 
 /**
@@ -31,7 +32,11 @@ export function useLogout(): { logout: () => void; isPending: boolean } {
   const client = useQueryClient();
   const navigate = useNavigate();
   const mutation = useMutation({
-    mutationFn: endpoints.logout,
+    mutationFn: async () => {
+      // Este navegador deja de recibir avisos de la cuenta (con la sesión todavía abierta).
+      await unsubscribeThisBrowser().catch(() => undefined);
+      await endpoints.logout();
+    },
     onSettled: () => {
       void clearOfflineData();
       client.clear();

@@ -85,11 +85,18 @@ export class SessionService {
     });
   }
 
+  /**
+   * Cierra todas las sesiones y borra las suscripciones Web Push de la cuenta: ningún
+   * dispositivo sigue recibiendo avisos de una cuenta de la que se salió.
+   */
   async revokeAll(userId: string): Promise<number> {
-    const result = await this.prisma.authSession.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: this.clock.now() },
-    });
+    const [result] = await this.prisma.$transaction([
+      this.prisma.authSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: this.clock.now() },
+      }),
+      this.prisma.pushSubscription.deleteMany({ where: { userId } }),
+    ]);
     return result.count;
   }
 

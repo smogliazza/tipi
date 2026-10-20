@@ -33,6 +33,7 @@ const base = {
   'GET /me': { body: makeMe() },
   'GET /languages': { body: LANGUAGES },
   'GET /auth/sessions': { body: SESSIONS },
+  'GET /push/config': { body: { enabled: false, publicKey: null } },
 };
 
 describe('Configuración', () => {
@@ -58,11 +59,12 @@ describe('Configuración', () => {
     });
   });
 
-  it('notificaciones figuran como Próximamente y las sesiones se pueden cerrar', async () => {
+  it('sin Web Push en el servidor lo dice, y las sesiones se pueden cerrar', async () => {
     const mock = mockApi({ ...base, 'DELETE /auth/sessions/s2': { status: 204 } });
     renderApp('/app/configuracion');
     expect(await screen.findByText('Este dispositivo')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Notificaciones' })).toBeInTheDocument();
+    expect(await screen.findByText('Las notificaciones no están disponibles en este servidor.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar esta sesión' }));
     await waitFor(() => expect(mock.callsTo('DELETE', '/auth/sessions/s2')).toHaveLength(1));
     await expectNoA11yViolations();

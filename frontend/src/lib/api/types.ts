@@ -33,3 +33,7 @@ export type ExerciseReportReason = CreateExerciseReport['reason'];
 export type SessionSummary = Schemas['SessionSummaryDto'];
 export type ReviewSummaryStats = Schemas['ReviewSummaryStatsDto'];
 export type Progress = Schemas['ProgressDto'];
+export type PushConfig = Schemas['PushConfigDto'];
+export type CreatePushSubscription = Schemas['CreatePushSubscriptionDto'];
+export type PushSubscriptionCreated = Schemas['PushSubscriptionDto'];
+export type PushTestResult = Schemas['PushTestResultDto'];

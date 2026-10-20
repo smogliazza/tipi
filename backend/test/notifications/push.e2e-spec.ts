@@ -125,6 +125,15 @@ describe('suscripciones', () => {
     await request(t.server).post('/api/v1/push-subscriptions/test').set(session.headers).expect(429);
   });
 
+  it('cerrar sesión en todos los dispositivos borra las suscripciones de la cuenta', async () => {
+    const { session } = await person();
+    const other = await person();
+    await subscribe(session).expect(200);
+    await subscribe(other.session, { endpoint: 'https://web.push.apple.com/other', keys: KEYS }).expect(200);
+    await request(t.server).post('/api/v1/auth/logout-all').set(session.headers).expect(204);
+    expect((await t.prisma.pushSubscription.findMany()).map((row) => row.userId)).toEqual([other.user.id]);
+  });
+
   it('al borrar la cuenta se borran sus suscripciones', async () => {
     const { session } = await person();
     await subscribe(session).expect(200);
