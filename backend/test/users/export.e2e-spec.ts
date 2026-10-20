@@ -95,6 +95,7 @@ describe('GET /me/export', () => {
       expect.objectContaining({ vocabularyId: wordId, reason: 'unclear', comment: 'No se entiende' }),
     ]);
     expect(body.devices).toHaveLength(1);
+    expect(body.pushSubscriptions).toEqual([]);
 
     // Nada de hashes de sesión, idempotencia, proveedores ni claves internas.
     expect(response.text).not.toMatch(

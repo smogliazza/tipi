@@ -712,6 +712,178 @@
         ]
       }
     },
+    "/api/v1/push/config": {
+      "get": {
+        "operationId": "PushController_config",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushConfigDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Si las notificaciones están disponibles y la clave pública VAPID",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/push-subscriptions": {
+      "post": {
+        "description": "Alta o actualización por `endpoint`. Solo hosts de push de navegadores (FCM, Mozilla, Apple, Windows). Sin claves VAPID en el servidor → `503 push_not_configured`. Las notificaciones salen si además `notificationsEnabled` está activado en las preferencias.",
+        "operationId": "PushController_subscribe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePushSubscriptionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registra la suscripción de este navegador (después de que la persona dio permiso)",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "PushController_unsubscribe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletePushSubscriptionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Elimina la suscripción de este navegador (por `endpoint`)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/push-subscriptions/test": {
+      "post": {
+        "operationId": "PushController_test",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushTestResultDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Manda una notificación de prueba a tus navegadores (10 por hora)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/v1/languages": {
       "get": {
         "operationId": "LanguagesController_list",
@@ -2168,6 +2340,99 @@
         },
         "required": [
           "confirmation"
+        ]
+      },
+      "PushConfigDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "`false` si el servidor no tiene las claves VAPID: la interfaz no ofrece notificaciones."
+          },
+          "publicKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "Clave pública VAPID (base64url) para `pushManager.subscribe`."
+          }
+        },
+        "required": [
+          "enabled",
+          "publicKey"
+        ]
+      },
+      "PushKeysDto": {
+        "type": "object",
+        "properties": {
+          "p256dh": {
+            "type": "string",
+            "description": "Clave pública P-256 del navegador (base64url, 65 bytes)."
+          },
+          "auth": {
+            "type": "string",
+            "description": "Secreto de autenticación (base64url, 16 bytes)."
+          }
+        },
+        "required": [
+          "p256dh",
+          "auth"
+        ]
+      },
+      "CreatePushSubscriptionDto": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "URL del servicio de push del navegador. Solo HTTPS hacia FCM, Mozilla, Apple o Windows."
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushKeysDto"
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys"
+        ]
+      },
+      "PushSubscriptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt"
+        ]
+      },
+      "DeletePushSubscriptionDto": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "endpoint"
+        ]
+      },
+      "PushTestResultDto": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "number",
+            "description": "Navegadores a los que se envió la notificación de prueba."
+          }
+        },
+        "required": [
+          "sent"
         ]
       },
       "LanguageDto": {

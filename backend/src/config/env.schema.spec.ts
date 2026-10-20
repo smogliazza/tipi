@@ -87,6 +87,22 @@ describe('validateEnv', () => {
     expect(issuesOf({ ...BASE, ...fake, NODE_ENV: 'production' }).join()).toContain('GOOGLE_OAUTH_TEST_BASE_URL');
   });
 
+  it('Web Push: las cuatro variables juntas, sujeto válido y clave de 32 bytes', () => {
+    const push = {
+      VAPID_PUBLIC_KEY: 'BPub',
+      VAPID_PRIVATE_KEY: 'priv',
+      VAPID_SUBJECT: 'mailto:hola@example.com',
+      PUSH_SUBSCRIPTION_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+    };
+    expect(issuesOf({ ...BASE, ...push })).toEqual([]);
+    expect(issuesOf({ ...BASE, VAPID_PUBLIC_KEY: 'BPub' }).join()).toContain('se configuran juntas');
+    expect(issuesOf({ ...BASE, ...push, VAPID_SUBJECT: 'hola@example.com' }).join()).toContain('mailto:');
+    const short = issuesOf({ ...BASE, ...push, PUSH_SUBSCRIPTION_ENCRYPTION_KEY: Buffer.alloc(16).toString('base64') });
+    expect(short.join()).toContain('32 bytes');
+    // El valor de la clave nunca aparece en el mensaje.
+    expect(short.join()).not.toContain(Buffer.alloc(16).toString('base64'));
+  });
+
   it('OpenAPI desactivado por defecto en producción', () => {
     expect(validateEnv({ ...BASE, NODE_ENV: 'production' }).OPENAPI_ENABLED).toBe(false);
   });

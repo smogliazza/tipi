@@ -286,6 +286,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/push/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Si las notificaciones están disponibles y la clave pública VAPID */
+        get: operations["PushController_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/push-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registra la suscripción de este navegador (después de que la persona dio permiso)
+         * @description Alta o actualización por `endpoint`. Solo hosts de push de navegadores (FCM, Mozilla, Apple, Windows). Sin claves VAPID en el servidor → `503 push_not_configured`. Las notificaciones salen si además `notificationsEnabled` está activado en las preferencias.
+         */
+        post: operations["PushController_subscribe"];
+        /** Elimina la suscripción de este navegador (por `endpoint`) */
+        delete: operations["PushController_unsubscribe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/push-subscriptions/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Manda una notificación de prueba a tus navegadores (10 por hora) */
+        post: operations["PushController_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/languages": {
         parameters: {
             query?: never;
@@ -766,6 +821,36 @@ export interface components {
              * @enum {string}
              */
             confirmation: "ELIMINAR";
+        };
+        PushConfigDto: {
+            /** @description `false` si el servidor no tiene las claves VAPID: la interfaz no ofrece notificaciones. */
+            enabled: boolean;
+            /** @description Clave pública VAPID (base64url) para `pushManager.subscribe`. */
+            publicKey: string | null;
+        };
+        PushKeysDto: {
+            /** @description Clave pública P-256 del navegador (base64url, 65 bytes). */
+            p256dh: string;
+            /** @description Secreto de autenticación (base64url, 16 bytes). */
+            auth: string;
+        };
+        CreatePushSubscriptionDto: {
+            /** @description URL del servicio de push del navegador. Solo HTTPS hacia FCM, Mozilla, Apple o Windows. */
+            endpoint: string;
+            keys: components["schemas"]["PushKeysDto"];
+        };
+        PushSubscriptionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DeletePushSubscriptionDto: {
+            endpoint: string;
+        };
+        PushTestResultDto: {
+            /** @description Navegadores a los que se envió la notificación de prueba. */
+            sent: number;
         };
         LanguageDto: {
             /** @example en */
@@ -1778,6 +1863,124 @@ export interface operations {
                         [key: string]: unknown;
                     };
                     "text/csv": string;
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PushController_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushConfigDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PushController_subscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePushSubscriptionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionDto"];
+                };
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PushController_unsubscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeletePushSubscriptionDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PushController_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushTestResultDto"];
                 };
             };
             /** @description Error con el formato común (docs/architecture/api-contracts.md#formato-de-errores). */

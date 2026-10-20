@@ -9,6 +9,8 @@ import { loggerParams } from './common/http/logger';
 import {
   EXPORTS_PER_HOUR,
   IS_EXPORT_ROUTE,
+  IS_PUSH_TEST_ROUTE,
+  PUSH_TESTS_PER_HOUR,
   IS_TRANSLATION_ROUTE,
   RateLimitGuard,
 } from './common/http/rate-limit.guard';
@@ -20,6 +22,7 @@ import { CsrfGuard } from './modules/auth/csrf.guard';
 import { IS_LOGIN_ROUTE } from './modules/auth/decorators';
 import { HealthModule } from './modules/health/health.module';
 import { LanguagesModule } from './modules/languages/languages.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PracticeModule } from './modules/practice/practice.module';
 import { PreferencesModule } from './modules/preferences/preferences.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
@@ -46,6 +49,8 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
           Reflect.getMetadata(IS_TRANSLATION_ROUTE, context.getHandler() as object) === true;
         const isExport = (context: { getHandler: () => unknown }): boolean =>
           Reflect.getMetadata(IS_EXPORT_ROUTE, context.getHandler() as object) === true;
+        const isPushTest = (context: { getHandler: () => unknown }): boolean =>
+          Reflect.getMetadata(IS_PUSH_TEST_ROUTE, context.getHandler() as object) === true;
         return {
           throttlers: [
             {
@@ -79,6 +84,12 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
               limit: EXPORTS_PER_HOUR,
               skipIf: (context) => !isExport(context),
             },
+            {
+              name: 'push-test',
+              ttl: 60 * MINUTE_MS,
+              limit: PUSH_TESTS_PER_HOUR,
+              skipIf: (context) => !isPushTest(context),
+            },
           ],
         };
       },
@@ -87,6 +98,7 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
     HealthModule,
     AuthModule,
     UsersModule,
+    NotificationsModule,
     PreferencesModule,
     LanguagesModule,
     TranslationsModule,

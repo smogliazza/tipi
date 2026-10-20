@@ -228,6 +228,7 @@ model User {
   reviewAttempts    ReviewAttempt[]
   providerUsageLogs ProviderUsageLog[]
   exerciseReports   ExerciseReport[]
+  pushSubscriptions PushSubscription[]
 
   @@map("users")
 }
@@ -278,6 +279,8 @@ model UserPreference {
   reminderLocalTime    DateTime?  @map("reminder_local_time") @db.Time(0)
   quietHoursStart      DateTime?  @map("quiet_hours_start") @db.Time(0)
   quietHoursEnd        DateTime?  @map("quiet_hours_end") @db.Time(0)
+  /// Fecha local del último resumen diario enviado (Fase 7): uno por día.
+  lastReminderOn       DateTime?  @map("last_reminder_on") @db.Date
   createdAt            DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -557,6 +560,26 @@ model ReviewAttempt {
 // ---------------------------------------------------------------------------
 // Operación
 // ---------------------------------------------------------------------------
+
+/// Suscripción Web Push de un navegador (Fase 7). Las claves del navegador van cifradas.
+model PushSubscription {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  /// URL del servicio de push del navegador; solo hosts permitidos (anti-SSRF).
+  endpoint      String    @unique(map: "push_subscriptions_endpoint_key") @db.VarChar(2048)
+  /// `p256dh` y `auth` cifrados con AES-256-GCM (PUSH_SUBSCRIPTION_ENCRYPTION_KEY).
+  keysEncrypted String    @map("keys_encrypted") @db.VarChar(512)
+  userAgent     String?   @map("user_agent") @db.VarChar(255)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSuccessAt DateTime? @map("last_success_at") @db.Timestamptz(3)
+  failureCount  Int       @default(0) @map("failure_count") @db.SmallInt
+  disabledAt    DateTime? @map("disabled_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "push_subscriptions_user_idx")
+  @@map("push_subscriptions")
+}
 
 /// Una fila por llamada a un proveedor. Sin texto del usuario, prompts ni claves. Retención: 90 días.
 model ProviderUsageLog {
