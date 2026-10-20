@@ -14,6 +14,8 @@ La app tiene tres destinos, siempre visibles (barra inferior en el teléfono, co
 
 La cabecera muestra la racha solo si es mayor que cero (sin culpas por cortarla).
 
+**Idioma activo (ADR-0020).** En Traducir, el idioma que se aprende es un botón: al tocarlo se elige otro entre los disponibles (cada uno muestra cuántas palabras tenés). Cambiarlo no borra nada: cada idioma conserva sus palabras y su calendario. En Practicar y Progreso, si hay palabras en más de un idioma, unos chips permiten elegir uno o "Todos". El idioma nativo se cambia en Configuración.
+
 ## Conceptos previos
 
 - **Idioma nativo**: el idioma en el que la persona entiende las explicaciones (por defecto, español).
@@ -56,7 +58,7 @@ Errores contemplados: proveedor caído o timeout → "No pudimos traducir ahora.
 ## Flujo C — Practicar
 
 1. La pestaña **Practicar** muestra cuántas palabras están **pendientes**, y su pantalla lo dice en grande ("Tenés 7 palabras para practicar").
-2. **Practicar** crea una sesión con hasta N ejercicios (N = preferencia del usuario, 10 por defecto, entre 3 y 20):
+2. **Practicar** crea una sesión con hasta N ejercicios (N = preferencia del usuario, 10 por defecto, entre 3 y 20), con las palabras del idioma elegido (por defecto, el que se aprende; o todos):
    - primero las palabras vencidas, de la más atrasada a la menos;
    - si hay menos de 5 vencidas, se ofrece completar con **práctica extra** (las próximas a vencer). La práctica extra queda registrada pero **no adelanta** la programación.
 3. Se presenta **una pregunta a la vez**. Tipos de ejercicio del MVP:

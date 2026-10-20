@@ -207,3 +207,38 @@ test('solo con teclado: entrar a la demo, traducir y responder un ejercicio', as
   await page.keyboard.press('Enter');
   await expect(page.locator(':focus')).toHaveText('¡Bien!');
 });
+
+test('cambiar el idioma que se aprende desde el inicio no pierde palabras (ADR-0020)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Probar la demo' }).click();
+  await page.getByRole('link', { name: /^Practicar/ }).click();
+  const heading = page.getByRole('heading', { level: 2, name: /para practicar|Todo al día/ });
+  const before = await heading.innerText();
+
+  await page.getByRole('link', { name: 'Traducir', exact: true }).click();
+  await page.getByRole('button', { name: /^Idioma que aprendés: inglés/ }).click();
+  await expectAccessible(page);
+  await page
+    .getByRole('group', { name: 'Idioma que aprendés' })
+    .getByRole('button', { name: /francés/ })
+    .click();
+  await expect(page.getByText('Ahora aprendés francés.')).toBeVisible();
+  await expect(page.getByLabel('Texto a traducir (francés)')).toBeVisible();
+
+  // La demo no traduce francés: lo dice, sin simular una traducción.
+  await page.getByLabel('Texto a traducir (francés)').fill('chien');
+  await page.getByRole('button', { name: 'Traducir', exact: true }).click();
+  await expect(page.getByText('La demo solo traduce entre inglés y español')).toBeVisible();
+
+  // Las palabras en inglés siguen ahí, con su calendario.
+  await page.getByRole('link', { name: /^Practicar/ }).click();
+  await expect(heading).toHaveText(before);
+
+  await page.getByRole('link', { name: 'Traducir', exact: true }).click();
+  await page.getByRole('button', { name: /^Idioma que aprendés: francés/ }).click();
+  await page
+    .getByRole('group', { name: 'Idioma que aprendés' })
+    .getByRole('button', { name: /inglés/ })
+    .click();
+  await expect(page.getByLabel('Texto a traducir (inglés)')).toBeVisible();
+});

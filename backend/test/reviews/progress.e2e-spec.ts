@@ -104,6 +104,7 @@ it('/reviews/summary: estados, pendientes de hoy en la zona del usuario, días a
     dueToday: 2,
     activeDaysLast7: 6, // 9, 10, 11, 13, 14, 15
     streak: { current: 3, longest: 4 },
+    byLanguage: [{ learningLanguage: 'en', totalWords: 3, dueNow: 1 }],
   });
 });
 
@@ -165,4 +166,47 @@ it('cada usuario ve solo lo suyo', async () => {
   const b = await signedIn();
   expect((await get(b.session, '/reviews/due').expect(200)).body.dueCount).toBe(0);
   expect((await get(b.session, '/progress').expect(200)).body.totalWords).toBe(0);
+});
+
+it('filtro por idioma (ADR-0020): conteos y actividad del idioma; racha, hitos y desglose de todos', async () => {
+  const { user, session } = await signedIn();
+  const bark = await createWord(t, user, {
+    term: 'bark',
+    meaning: 'ladrar',
+    nextReviewAt: new Date(NOW.getTime() - HOUR),
+  });
+  await createWord(t, user, { term: 'soon', meaning: 'pronto', nextReviewAt: new Date(NOW.getTime() + 2 * HOUR) });
+  const chien = await createWord(t, user, {
+    term: 'chien',
+    meaning: 'perro',
+    learningLanguage: 'fr',
+    nextReviewAt: new Date(NOW.getTime() - HOUR),
+  });
+  await attemptAt(user, bark, '2026-10-14T15:00:00.000Z');
+  await attemptAt(user, chien, '2026-10-15T11:00:00.000Z');
+
+  const all = await get(session, '/reviews/summary').expect(200);
+  expect(all.body).toMatchObject({ totalWords: 3, dueNow: 2 });
+  expect(all.body.byLanguage).toEqual([
+    { learningLanguage: 'en', totalWords: 2, dueNow: 1 },
+    { learningLanguage: 'fr', totalWords: 1, dueNow: 1 },
+  ]);
+
+  const french = await get(session, '/reviews/summary?learningLanguage=fr').expect(200);
+  expect(french.body).toMatchObject({ totalWords: 1, dueNow: 1, streak: { current: 2 } });
+  expect(french.body.byLanguage).toEqual(all.body.byLanguage);
+
+  const due = await get(session, '/reviews/due?learningLanguage=en').expect(200);
+  expect(due.body.dueCount).toBe(1);
+  expect((due.body.items as Array<{ term: string }>).map((item) => item.term)).toEqual(['bark']);
+
+  const progress = await get(session, '/progress?learningLanguage=fr').expect(200);
+  expect(progress.body.totalWords).toBe(1);
+  const active = (progress.body.activity as Array<{ date: string; attempts: number }>).filter((day) => day.attempts);
+  expect(active).toEqual([expect.objectContaining({ date: '2026-10-15', attempts: 1 })]);
+  expect(progress.body.streak).toMatchObject({ current: 2 });
+  const milestones = progress.body.milestones as Array<{ key: string; achieved: boolean }>;
+  expect(milestones.find((milestone) => milestone.key === 'first_word')?.achieved).toBe(true);
+
+  await get(session, '/progress?learningLanguage=EN').expect(400);
 });

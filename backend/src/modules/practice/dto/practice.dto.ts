@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
 import { ContentOrigin, ExerciseType, PracticeSessionStatus, ReviewGrade } from '../../../generated/prisma/enums';
 
 // --- Entradas -----------------------------------------------------------------
@@ -25,6 +25,15 @@ export class CreatePracticeSessionDto {
   @IsOptional()
   @IsBoolean()
   includeExtra?: boolean;
+
+  @ApiProperty({
+    required: false,
+    example: 'en',
+    description: 'Practicar solo las palabras de este idioma (ADR-0020). Sin él, todas.',
+  })
+  @IsOptional()
+  @Matches(/^[a-z]{2,3}(-[A-Z]{2})?$/)
+  learningLanguage?: string;
 }
 
 export class CreateAttemptDto {

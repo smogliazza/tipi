@@ -1604,7 +1604,18 @@
     "/api/v1/reviews/due": {
       "get": {
         "operationId": "ReviewsController_due",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "learningLanguage",
+            "required": false,
+            "in": "query",
+            "description": "Solo las palabras de este idioma (ADR-0020). Sin él, todas.",
+            "schema": {
+              "example": "en",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -1644,7 +1655,18 @@
     "/api/v1/reviews/summary": {
       "get": {
         "operationId": "ReviewsController_summary",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "learningLanguage",
+            "required": false,
+            "in": "query",
+            "description": "Solo las palabras de este idioma (ADR-0020). Sin él, todas.",
+            "schema": {
+              "example": "en",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -1675,7 +1697,7 @@
             "bearer": []
           }
         ],
-        "summary": "Conteos por estado, pendientes de hoy, días activos y racha (zona del usuario)",
+        "summary": "Conteos por estado, pendientes de hoy, días activos, racha (zona del usuario) y desglose por idioma",
         "tags": [
           "reviews"
         ]
@@ -1795,7 +1817,18 @@
     "/api/v1/progress": {
       "get": {
         "operationId": "ReviewsController_progress",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "learningLanguage",
+            "required": false,
+            "in": "query",
+            "description": "Solo las palabras de este idioma (ADR-0020). Sin él, todas.",
+            "schema": {
+              "example": "en",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -3369,6 +3402,11 @@
             "type": "boolean",
             "default": false,
             "description": "Si hay menos de 5 vencidas, completar hasta 5 con las próximas a vencer (práctica extra)."
+          },
+          "learningLanguage": {
+            "type": "string",
+            "example": "en",
+            "description": "Practicar solo las palabras de este idioma (ADR-0020). Sin él, todas."
           }
         }
       },
@@ -3860,6 +3898,29 @@
           "longest"
         ]
       },
+      "LanguageCountDto": {
+        "type": "object",
+        "properties": {
+          "learningLanguage": {
+            "type": "string",
+            "example": "en",
+            "description": "Idioma que se aprende."
+          },
+          "totalWords": {
+            "type": "number",
+            "description": "Palabras guardadas (sin archivadas)."
+          },
+          "dueNow": {
+            "type": "number",
+            "description": "Vencidas ahora."
+          }
+        },
+        "required": [
+          "learningLanguage",
+          "totalWords",
+          "dueNow"
+        ]
+      },
       "ReviewSummaryStatsDto": {
         "type": "object",
         "properties": {
@@ -3891,13 +3952,20 @@
           },
           "streak": {
             "nullable": true,
-            "description": "`null` si la persona desactivó las rachas.",
+            "description": "`null` si la persona desactivó las rachas. Siempre de todos los idiomas.",
             "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/StreakDto"
               }
             ]
+          },
+          "byLanguage": {
+            "description": "Palabras y pendientes por idioma (todos, aunque se filtre). Solo idiomas con palabras.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LanguageCountDto"
+            }
           }
         },
         "required": [
@@ -3907,7 +3975,8 @@
           "dueNow",
           "dueToday",
           "activeDaysLast7",
-          "streak"
+          "streak",
+          "byLanguage"
         ]
       },
       "CreateAttemptDto": {
@@ -4096,7 +4165,7 @@
             "type": "number"
           },
           "activity": {
-            "description": "Últimas 8 semanas (56 días), del más antiguo a hoy.",
+            "description": "Últimas 8 semanas (56 días), del más antiguo a hoy. Respeta el filtro de idioma.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ActivityDayDto"
@@ -4108,6 +4177,7 @@
           },
           "streak": {
             "nullable": true,
+            "description": "Siempre de todos los idiomas.",
             "type": "object",
             "allOf": [
               {
@@ -4116,6 +4186,7 @@
             ]
           },
           "milestones": {
+            "description": "Siempre de todos los idiomas.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MilestoneDto"

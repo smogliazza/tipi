@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, BookmarkPlus, CheckCircle2, Languages, Target } from 'lucide-react';
+import { ArrowLeftRight, BookmarkPlus, CheckCircle2, ChevronDown, Languages, Target } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Button, LinkButton } from '../../components/Button';
@@ -11,6 +11,7 @@ import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { CreateVocabulary, Me, Translation } from '../../lib/api/types';
 import { PART_OF_SPEECH_LABELS, REGISTER_LABELS } from '../../lib/labels';
 import { languageName, useLanguages } from '../shared/useLanguages';
+import { LearningLanguagePicker, PICKER_ID } from './LearningLanguagePicker';
 
 const MAX_CHARS = 200;
 
@@ -152,6 +153,7 @@ export function Translator({ me }: { me: Me }) {
   const names = useLanguages().data?.data;
   const { learningLanguage, nativeLanguage } = me.preferences;
   const [toNative, setToNative] = useState(true);
+  const [picking, setPicking] = useState(false);
   const [text, setText] = useState('');
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [source, target] = toNative ? [learningLanguage, nativeLanguage] : [nativeLanguage, learningLanguage];
@@ -179,6 +181,29 @@ export function Translator({ me }: { me: Me }) {
       : null;
   const sourceName = languageName(names, source);
   const targetName = languageName(names, target);
+  const learningName = languageName(names, learningLanguage);
+  // El diccionario demo es solo inglés → español (services/language-ai, ADR-0014).
+  const demoOtherPair = !(learningLanguage === 'en' && nativeLanguage === 'es');
+
+  // El idioma que se aprende se toca para cambiarlo; el nativo queda fijo (se cambia en Configuración).
+  const learningPill = (
+    <button
+      type="button"
+      aria-expanded={picking}
+      aria-controls={PICKER_ID}
+      aria-label={`Idioma que aprendés: ${learningName}. Cambiar`}
+      onClick={() => setPicking((value) => !value)}
+      className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-2xl border-2 border-b-4 border-accent bg-accent-soft px-3 py-1.5 font-display font-semibold text-accent-text capitalize transition-[transform,border-width] active:translate-y-0.5 active:border-b-2"
+    >
+      {learningName}
+      <ChevronDown className={`size-5 transition-transform ${picking ? 'rotate-180' : ''}`} aria-hidden />
+    </button>
+  );
+  const nativePill = (
+    <span className="flex min-h-11 flex-1 items-center justify-center rounded-2xl bg-surface-muted px-3 py-2 text-center font-display font-semibold capitalize">
+      {languageName(names, nativeLanguage)}
+    </span>
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -188,9 +213,7 @@ export function Translator({ me }: { me: Me }) {
         className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
       >
         <div className="flex items-center justify-center gap-2">
-          <span className="flex-1 rounded-2xl bg-accent-soft px-3 py-2 text-center font-display font-semibold text-accent-text capitalize">
-            {sourceName}
-          </span>
+          {toNative ? learningPill : nativePill}
           <Button
             type="button"
             variant="secondary"
@@ -203,14 +226,21 @@ export function Translator({ me }: { me: Me }) {
           >
             <ArrowLeftRight className="size-5" aria-hidden />
           </Button>
-          <span className="flex-1 rounded-2xl bg-surface-muted px-3 py-2 text-center font-display font-semibold capitalize">
-            {targetName}
-          </span>
+          {toNative ? nativePill : learningPill}
         </div>
+        {picking && (
+          <LearningLanguagePicker
+            me={me}
+            onChanged={() => {
+              setPicking(false);
+              translate.reset();
+            }}
+          />
+        )}
         <TextField
           large
           label={`Texto a traducir (${sourceName})`}
-          placeholder={toNative ? 'Ej.: bark' : 'Ej.: ladrar'}
+          placeholder={demoOtherPair ? 'Escribí una palabra' : toNative ? 'Ej.: bark' : 'Ej.: ladrar'}
           autoComplete="off"
           lang={source}
           maxLength={MAX_CHARS}
@@ -225,7 +255,11 @@ export function Translator({ me }: { me: Me }) {
       </form>
 
       {translate.isError &&
-        (suggestions ? (
+        (suggestions && demoOtherPair ? (
+          <Alert tone="info" title="La demo solo traduce entre inglés y español">
+            Con un proveedor de traducción configurado funcionan todos los idiomas.
+          </Alert>
+        ) : suggestions ? (
           <Alert tone="info" title="Esa palabra no está en el diccionario de la demo">
             {suggestions.length > 0 && (
               <>

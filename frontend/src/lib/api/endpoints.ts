@@ -69,8 +69,10 @@ export const endpoints = {
   unsubscribePush: (endpoint: string) => api.delete<void>('/push-subscriptions', { endpoint }),
   testPush: () => api.post<PushTestResult>('/push-subscriptions/test'),
   reportExercise: (body: CreateExerciseReport) => api.post<ExerciseReport>('/exercise-reports', body),
-  reviewSummary: () => api.get<ReviewSummaryStats>('/reviews/summary'),
-  progress: () => api.get<Progress>('/progress'),
+  /** Sin idioma: de todos los idiomas (ADR-0020). */
+  reviewSummary: (learningLanguage?: string) =>
+    api.get<ReviewSummaryStats>('/reviews/summary', { query: { learningLanguage } }),
+  progress: (learningLanguage?: string) => api.get<Progress>('/progress', { query: { learningLanguage } }),
 
   translate: (body: Translate) => api.post<Translation>('/translations', body),
 
@@ -93,8 +95,10 @@ export const queryKeys = {
   vocabularyItem: (id: string) => ['vocabulary', 'item', id] as const,
   /** Todo lo que cambia al responder: listas, pendientes, resumen y progreso. */
   reviews: ['reviews'] as const,
+  /** Resumen de todos los idiomas (contador de la navegación y desglose `byLanguage`). */
   reviewSummary: ['reviews', 'summary'] as const,
-  progress: ['reviews', 'progress'] as const,
+  reviewSummaryFor: (learningLanguage: string | null) => ['reviews', 'summary', learningLanguage] as const,
+  progress: (learningLanguage: string | null) => ['reviews', 'progress', learningLanguage] as const,
   currentPractice: ['practice', 'current'] as const,
   pushConfig: ['push', 'config'] as const,
 };

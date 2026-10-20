@@ -21,6 +21,7 @@ export const LAYOUT_DEFAULTS: Record<string, Handler> = {
       dueToday: 0,
       activeDaysLast7: 0,
       streak: { current: 0, longest: 0 },
+      byLanguage: [],
     },
   },
 };

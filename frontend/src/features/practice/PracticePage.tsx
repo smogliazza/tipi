@@ -12,6 +12,7 @@ import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { AttemptResult, Me, PracticeSession, SessionItem } from '../../lib/api/types';
 import { formatDateTime, formatRelative } from '../../lib/format/dates';
 import { useMe } from '../session/useMe';
+import { LanguageChips } from '../shared/LanguageChips';
 import { ReportExercise } from './ReportExercise';
 
 type Grade = 'again' | 'hard' | 'good' | 'easy';
@@ -463,11 +464,22 @@ function Runner({ initial, me, onRestart }: { initial: PracticeSession; me: Me; 
 
 function StartPanel({ me, onStarted }: { me: Me; onStarted: (session: PracticeSession) => void }) {
   const online = useOnline();
-  const summary = useQuery({ queryKey: queryKeys.reviewSummary, queryFn: endpoints.reviewSummary });
-  const due = summary.data?.dueNow;
+  // Idioma a practicar (ADR-0020): por defecto el que se aprende; `null` = todos.
+  const [language, setLanguage] = useState<string | null>(me.preferences.learningLanguage);
+  const all = useQuery({ queryKey: queryKeys.reviewSummary, queryFn: () => endpoints.reviewSummary() });
+  const byLanguage = all.data?.byLanguage ?? [];
+  // Con palabras en un solo idioma (o en uno sin palabras) no hay nada que elegir: se practica todo.
+  const chosen = byLanguage.some((row) => row.learningLanguage === language) && byLanguage.length > 1 ? language : null;
+  const summary = useQuery({
+    queryKey: queryKeys.reviewSummaryFor(chosen),
+    queryFn: () => endpoints.reviewSummary(chosen ?? undefined),
+    enabled: chosen !== null,
+    placeholderData: (previous) => previous,
+  });
+  const due = chosen === null ? all.data?.dueNow : summary.data?.dueNow;
   const [includeExtra, setIncludeExtra] = useState(false);
   const start = useMutation({
-    mutationFn: () => endpoints.startPractice({ includeExtra }),
+    mutationFn: () => endpoints.startPractice({ includeExtra, learningLanguage: chosen ?? undefined }),
     onSuccess: (envelope) => {
       if (envelope.session) onStarted(envelope.session);
     },
@@ -488,6 +500,16 @@ function StartPanel({ me, onStarted }: { me: Me; onStarted: (session: PracticeSe
                 ? 'Tenés 1 palabra para practicar'
                 : `Tenés ${due} palabras para practicar`}
         </h2>
+        <LanguageChips
+          label="Idioma a practicar"
+          byLanguage={byLanguage}
+          value={chosen}
+          onChange={(value) => {
+            setLanguage(value);
+            start.reset();
+          }}
+          count="dueNow"
+        />
         <p className="text-muted">
           Hasta {me.preferences.sessionSize} por sesión.{' '}
           <Link to="/app/configuracion" className="font-bold text-accent-text underline">

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Translation } from '../../lib/api/types';
-import { apiError, mockApi } from '../../test/api-mock';
+import { apiError, LAYOUT_DEFAULTS, mockApi, type MockRequest } from '../../test/api-mock';
 import { expectNoA11yViolations } from '../../test/axe';
 import { LANGUAGES, makeItem, makeMe, page } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
@@ -167,5 +167,49 @@ describe('Traductor', () => {
     await userEvent.type(within(section).getByRole('textbox', { name: /Texto a traducir/ }), 'bark');
     await userEvent.click(within(section).getByRole('button', { name: 'Traducir' }));
     expect(await within(section).findByRole('alert')).toHaveTextContent('no está disponible');
+  });
+
+  it('cambia el idioma que se aprende desde el inicio, sin perder palabras (ADR-0020)', async () => {
+    const summary = (LAYOUT_DEFAULTS['GET /reviews/summary'] as { body: Record<string, unknown> }).body;
+    const me = makeMe();
+    const mock = mockApi({
+      ...BASE,
+      'GET /reviews/summary': {
+        body: { ...summary, byLanguage: [{ learningLanguage: 'en', totalWords: 3, dueNow: 1 }] },
+      },
+      'PUT /preferences': ({ body }: MockRequest) => ({ body }),
+    });
+    renderApp('/app');
+    const section = await translatorSection();
+    const pill = await within(section).findByRole('button', { name: 'Idioma que aprendés: inglés. Cambiar' });
+    expect(pill).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(pill);
+
+    const picker = within(section).getByRole('group', { name: 'Idioma que aprendés' });
+    // El nativo no se ofrece; cada idioma muestra sus palabras guardadas.
+    expect(within(picker).queryByRole('button', { name: /español/ })).not.toBeInTheDocument();
+    expect(within(picker).getByRole('button', { name: /inglés.*3 palabras/ })).toHaveAttribute('aria-pressed', 'true');
+    await expectNoA11yViolations(document.body);
+
+    await userEvent.click(within(picker).getByRole('button', { name: /portugués.*Sin palabras/ }));
+    expect(await screen.findByText('Ahora aprendés portugués.')).toBeInTheDocument();
+    expect(mock.callsTo('PUT', '/preferences')[0]?.body).toEqual({ ...me.preferences, learningLanguage: 'pt' });
+    expect(within(section).queryByRole('group', { name: 'Idioma que aprendés' })).not.toBeInTheDocument();
+    expect(within(section).getByRole('textbox', { name: 'Texto a traducir (portugués)' })).toBeInTheDocument();
+  });
+
+  it('en la demo, otro idioma lo dice claro en vez de fingir', async () => {
+    mockApi({
+      ...BASE,
+      'GET /me': { body: makeMe({ preferences: { ...makeMe().preferences, learningLanguage: 'pt' } }) },
+      'POST /translations': apiError(422, 'demo_term_not_available', 'No está en la demo.', [
+        { field: 'text', issue: 'demo_term_not_available', suggestions: [] },
+      ]),
+    });
+    renderApp('/app');
+    const section = await translatorSection();
+    await userEvent.type(within(section).getByRole('textbox', { name: /Texto a traducir/ }), 'cachorro');
+    await userEvent.click(within(section).getByRole('button', { name: 'Traducir' }));
+    expect(await within(section).findByText('La demo solo traduce entre inglés y español')).toBeInTheDocument();
   });
 });

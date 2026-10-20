@@ -1,10 +1,10 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { AttemptResult, PracticeSession, Progress, SessionItem } from '../../lib/api/types';
-import { apiError, mockApi, type MockRequest } from '../../test/api-mock';
+import { apiError, LAYOUT_DEFAULTS, mockApi, type MockRequest } from '../../test/api-mock';
 import { expectNoA11yViolations } from '../../test/axe';
-import { makeMe } from '../../test/fixtures';
+import { LANGUAGES, makeMe } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
 
 const CHOICE: SessionItem = {
@@ -200,6 +200,45 @@ describe('Práctica', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Empezar' }));
     expect(await screen.findByText('No tenés palabras para repasar ahora')).toBeInTheDocument();
     expect(mock.callsTo('POST', '/practice-sessions')[0]?.body).toEqual({ includeExtra: true });
+  });
+
+  it('con palabras en varios idiomas, elige cuál practicar (ADR-0020)', async () => {
+    const base = (LAYOUT_DEFAULTS['GET /reviews/summary'] as { body: Record<string, unknown> }).body;
+    const byLanguage = [
+      { learningLanguage: 'en', totalWords: 4, dueNow: 2 },
+      { learningLanguage: 'pt', totalWords: 3, dueNow: 3 },
+    ];
+    const mock = mockApi({
+      'GET /me': { body: makeMe() },
+      'GET /languages': { body: LANGUAGES },
+      'GET /practice-sessions/current': { body: { session: null } },
+      'GET /reviews/summary': ({ url }: MockRequest) => {
+        const language = url.searchParams.get('learningLanguage');
+        const row = byLanguage.find((entry) => entry.learningLanguage === language);
+        return { body: { ...base, byLanguage, dueNow: row ? row.dueNow : 5 } };
+      },
+      'POST /practice-sessions': {
+        body: { session: null, reason: 'nothing_due', nextDueAt: null },
+      },
+    });
+    renderApp('/app/practica');
+    const group = await screen.findByRole('group', { name: 'Idioma a practicar' });
+    // Por defecto, el idioma que se aprende.
+    expect(await within(group).findByRole('button', { name: /inglés/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByRole('heading', { name: 'Tenés 2 palabras para practicar' })).toBeInTheDocument();
+    await expectNoA11yViolations(document.body);
+
+    await userEvent.click(within(group).getByRole('button', { name: /portugués/ }));
+    expect(await screen.findByRole('heading', { name: 'Tenés 3 palabras para practicar' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Empezar' }));
+    await waitFor(() => expect(mock.callsTo('POST', '/practice-sessions')).toHaveLength(1));
+    expect(mock.callsTo('POST', '/practice-sessions')[0]?.body).toEqual({
+      includeExtra: false,
+      learningLanguage: 'pt',
+    });
+
+    await userEvent.click(within(group).getByRole('button', { name: /Todos/ }));
+    expect(await screen.findByRole('heading', { name: 'Tenés 5 palabras para practicar' })).toBeInTheDocument();
   });
 
   it('retoma la sesión en curso en el primer ítem sin responder y permite terminar antes', async () => {

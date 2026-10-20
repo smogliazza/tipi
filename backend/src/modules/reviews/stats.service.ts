@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Clock } from '../../common/clock';
 import { addDays, endOfLocalDay, localDate } from '../../common/time/time-zone';
-import type { User } from '../../generated/prisma/client';
+import { Prisma, type User } from '../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { itemInclude, toItemDto } from '../vocabulary/vocabulary.mapper';
 import type {
   DueReviewsDto,
+  LanguageCountDto,
   MilestoneDto,
   ProgressDto,
   ReviewSummaryStatsDto,
@@ -15,6 +16,11 @@ import type {
 
 const ACTIVITY_DAYS = 56;
 const DUE_LIST_LIMIT = 50;
+
+/** Filtro de palabras por idioma que se aprende; `undefined` = todos (ADR-0020). */
+function byLanguage(language: string | undefined): { learningLanguageCode?: string } {
+  return language ? { learningLanguageCode: language } : {};
+}
 
 interface DayRow {
   day: string;
@@ -54,9 +60,9 @@ export class StatsService {
     private readonly clock: Clock,
   ) {}
 
-  async due(user: User): Promise<DueReviewsDto> {
+  async due(user: User, language?: string): Promise<DueReviewsDto> {
     const now = this.clock.now();
-    const active = { userId: user.id, archivedAt: null, reviewState: { isSuspended: false } };
+    const active = { userId: user.id, archivedAt: null, ...byLanguage(language) };
     const [dueCount, items, next] = await Promise.all([
       this.prisma.vocabularyItem.count({
         where: { ...active, reviewState: { isSuspended: false, nextReviewAt: { lte: now } } },
@@ -68,7 +74,12 @@ export class StatsService {
         include: itemInclude,
       }),
       this.prisma.reviewState.findFirst({
-        where: { userId: user.id, isSuspended: false, nextReviewAt: { gt: now }, vocabularyItem: { archivedAt: null } },
+        where: {
+          userId: user.id,
+          isSuspended: false,
+          nextReviewAt: { gt: now },
+          vocabularyItem: { archivedAt: null, ...byLanguage(language) },
+        },
         orderBy: { nextReviewAt: 'asc' },
         select: { nextReviewAt: true },
       }),
@@ -76,14 +87,15 @@ export class StatsService {
     return { dueCount, nextDueAt: next?.nextReviewAt.toISOString() ?? null, items: items.map(toItemDto) };
   }
 
-  async summary(user: User): Promise<ReviewSummaryStatsDto> {
+  async summary(user: User, language?: string): Promise<ReviewSummaryStatsDto> {
     const now = this.clock.now();
-    const [counts, dueNow, dueToday, days, streaksEnabled] = await Promise.all([
-      this.counts(user),
-      this.dueUntil(user, now),
-      this.dueUntil(user, endOfLocalDay(now, user.timezone)),
+    const [counts, dueNow, dueToday, days, streaksEnabled, languages] = await Promise.all([
+      this.counts(user, language),
+      this.dueUntil(user, now, language),
+      this.dueUntil(user, endOfLocalDay(now, user.timezone), language),
       this.days(user),
       this.streaksEnabled(user),
+      this.languages(user, now),
     ]);
     const today = localDate(now, user.timezone);
     const window = new Set(Array.from({ length: 7 }, (_, i) => addDays(today, -i)));
@@ -94,20 +106,27 @@ export class StatsService {
       dueToday,
       activeDaysLast7: dayList.filter((day) => window.has(day)).length,
       streak: streaksEnabled ? streaks(dayList, today) : null,
+      byLanguage: languages,
     };
   }
 
-  async progress(user: User): Promise<ProgressDto> {
+  /**
+   * Con `language`, palabras por estado y actividad son de ese idioma; racha e hitos son
+   * siempre de todos (son logros de la persona, no del idioma).
+   */
+  async progress(user: User, language?: string): Promise<ProgressDto> {
     const now = this.clock.now();
-    const [counts, days, streaksEnabled, mastered, attempts] = await Promise.all([
-      this.counts(user),
+    const [counts, total, days, activityDays, streaksEnabled, mastered, attempts] = await Promise.all([
+      this.counts(user, language),
+      language ? this.counts(user) : null,
       this.days(user),
+      language ? this.days(user, language) : null,
       this.streaksEnabled(user),
       this.prisma.reviewState.count({ where: { userId: user.id, status: 'mastered' } }),
       this.prisma.reviewAttempt.count({ where: { userId: user.id } }),
     ]);
     const today = localDate(now, user.timezone);
-    const byDay = new Map(days.map((row) => [row.day, row]));
+    const byDay = new Map((activityDays ?? days).map((row) => [row.day, row]));
     const activity = Array.from({ length: ACTIVITY_DAYS }, (_, i) => {
       const date = addDays(today, i - (ACTIVITY_DAYS - 1));
       const row = byDay.get(date);
@@ -119,7 +138,8 @@ export class StatsService {
           today,
         )
       : null;
-    const saved = counts.totalWords + counts.archived;
+    const all = total ?? counts;
+    const saved = all.totalWords + all.archived;
     const milestones: MilestoneDto[] = [
       { key: 'first_word', title: 'Guardaste tu primera palabra', achieved: saved >= 1 },
       { key: 'words_10', title: '10 palabras guardadas', achieved: saved >= 10 },
@@ -138,41 +158,73 @@ export class StatsService {
     };
   }
 
-  private async counts(user: User): Promise<{ byStatus: StatusCountsDto; archived: number; totalWords: number }> {
+  private async counts(
+    user: User,
+    language?: string,
+  ): Promise<{ byStatus: StatusCountsDto; archived: number; totalWords: number }> {
     const byStatus: StatusCountsDto = { new: 0, learning: 0, reviewing: 0, mastered: 0 };
     const statuses = Object.keys(byStatus) as Array<keyof StatusCountsDto>;
     const totals = await Promise.all(
       statuses.map((status) =>
-        this.prisma.reviewState.count({ where: { userId: user.id, status, vocabularyItem: { archivedAt: null } } }),
+        this.prisma.reviewState.count({
+          where: { userId: user.id, status, vocabularyItem: { archivedAt: null, ...byLanguage(language) } },
+        }),
       ),
     );
     statuses.forEach((status, index) => {
       byStatus[status] = totals[index] ?? 0;
     });
-    const archived = await this.prisma.vocabularyItem.count({ where: { userId: user.id, archivedAt: { not: null } } });
+    const archived = await this.prisma.vocabularyItem.count({
+      where: { userId: user.id, archivedAt: { not: null }, ...byLanguage(language) },
+    });
     const totalWords = totals.reduce((sum, value) => sum + value, 0);
     return { byStatus, archived, totalWords };
   }
 
-  private dueUntil(user: User, bound: Date): Promise<number> {
+  private dueUntil(user: User, bound: Date, language?: string): Promise<number> {
     return this.prisma.reviewState.count({
       where: {
         userId: user.id,
         isSuspended: false,
         nextReviewAt: { lte: bound },
-        vocabularyItem: { archivedAt: null },
+        vocabularyItem: { archivedAt: null, ...byLanguage(language) },
       },
     });
   }
 
-  /** Días locales con respuestas (zona del usuario), de todo el historial. */
-  private days(user: User): Promise<DayRow[]> {
+  /** Palabras y vencidas por idioma (sin archivadas), ordenadas por código. */
+  private async languages(user: User, now: Date): Promise<LanguageCountDto[]> {
+    const active = { userId: user.id, archivedAt: null };
+    const [totals, due] = await Promise.all([
+      this.prisma.vocabularyItem.groupBy({ by: ['learningLanguageCode'], where: active, _count: { _all: true } }),
+      this.prisma.vocabularyItem.groupBy({
+        by: ['learningLanguageCode'],
+        where: { ...active, reviewState: { isSuspended: false, nextReviewAt: { lte: now } } },
+        _count: { _all: true },
+      }),
+    ]);
+    const dueBy = new Map(due.map((row) => [row.learningLanguageCode, row._count._all]));
+    return totals
+      .map((row) => ({
+        learningLanguage: row.learningLanguageCode,
+        totalWords: row._count._all,
+        dueNow: dueBy.get(row.learningLanguageCode) ?? 0,
+      }))
+      .sort((a, b) => a.learningLanguage.localeCompare(b.learningLanguage));
+  }
+
+  /** Días locales con respuestas (zona del usuario), de todo el historial; opcionalmente de un idioma. */
+  private days(user: User, language?: string): Promise<DayRow[]> {
+    const onlyLanguage = language
+      ? Prisma.sql`AND vocabulary_item_id IN (
+          SELECT id FROM vocabulary_items WHERE user_id = ${user.id}::uuid AND learning_language_code = ${language})`
+      : Prisma.empty;
     return this.prisma.$queryRaw<DayRow[]>`
       SELECT to_char(answered_at AT TIME ZONE ${user.timezone}, 'YYYY-MM-DD') AS day,
              count(*)::int AS attempts,
              (count(*) FILTER (WHERE is_correct))::int AS correct
       FROM review_attempts
-      WHERE user_id = ${user.id}::uuid
+      WHERE user_id = ${user.id}::uuid ${onlyLanguage}
       GROUP BY 1
       ORDER BY 1`;
   }

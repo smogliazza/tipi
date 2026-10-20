@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Errors } from '../../common/errors/app-error';
 import { ApiErrorResponses } from '../../common/errors/error-response.dto';
@@ -6,7 +6,7 @@ import type { AuthContext } from '../auth/auth-context';
 import { Authenticated, CurrentAuth } from '../auth/decorators';
 import { AttemptsService } from '../practice/attempts.service';
 import { AdjustGradeDto, AttemptResultDto, CreateAttemptDto } from '../practice/dto/practice.dto';
-import { DueReviewsDto, ProgressDto, ReviewSummaryStatsDto } from './dto/reviews.dto';
+import { DueReviewsDto, LanguageFilterQueryDto, ProgressDto, ReviewSummaryStatsDto } from './dto/reviews.dto';
 import { StatsService } from './stats.service';
 
 const idPipe = new ParseUUIDPipe({ exceptionFactory: () => Errors.notFound('No encontramos esa respuesta.') });
@@ -24,15 +24,17 @@ export class ReviewsController {
   @Get('reviews/due')
   @ApiOperation({ summary: 'Palabras vencidas (hasta 50) y la próxima revisión futura' })
   @ApiOkResponse({ type: DueReviewsDto })
-  due(@CurrentAuth() auth: AuthContext): Promise<DueReviewsDto> {
-    return this.stats.due(auth.user);
+  due(@CurrentAuth() auth: AuthContext, @Query() query: LanguageFilterQueryDto): Promise<DueReviewsDto> {
+    return this.stats.due(auth.user, query.learningLanguage);
   }
 
   @Get('reviews/summary')
-  @ApiOperation({ summary: 'Conteos por estado, pendientes de hoy, días activos y racha (zona del usuario)' })
+  @ApiOperation({
+    summary: 'Conteos por estado, pendientes de hoy, días activos, racha (zona del usuario) y desglose por idioma',
+  })
   @ApiOkResponse({ type: ReviewSummaryStatsDto })
-  summary(@CurrentAuth() auth: AuthContext): Promise<ReviewSummaryStatsDto> {
-    return this.stats.summary(auth.user);
+  summary(@CurrentAuth() auth: AuthContext, @Query() query: LanguageFilterQueryDto): Promise<ReviewSummaryStatsDto> {
+    return this.stats.summary(auth.user, query.learningLanguage);
   }
 
   @Post('reviews/attempts')
@@ -66,7 +68,7 @@ export class ReviewsController {
   @Get('progress')
   @ApiOperation({ summary: 'Progreso: palabras por estado, actividad de 8 semanas, rachas e hitos' })
   @ApiOkResponse({ type: ProgressDto })
-  progress(@CurrentAuth() auth: AuthContext): Promise<ProgressDto> {
-    return this.stats.progress(auth.user);
+  progress(@CurrentAuth() auth: AuthContext, @Query() query: LanguageFilterQueryDto): Promise<ProgressDto> {
+    return this.stats.progress(auth.user, query.learningLanguage);
   }
 }
