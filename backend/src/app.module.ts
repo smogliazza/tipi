@@ -6,7 +6,12 @@ import { LoggerModule } from 'nestjs-pino';
 import { CommonModule } from './common/common.module';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
 import { loggerParams } from './common/http/logger';
-import { IS_TRANSLATION_ROUTE, RateLimitGuard } from './common/http/rate-limit.guard';
+import {
+  EXPORTS_PER_HOUR,
+  IS_EXPORT_ROUTE,
+  IS_TRANSLATION_ROUTE,
+  RateLimitGuard,
+} from './common/http/rate-limit.guard';
 import { AppConfig } from './config/app-config';
 import { ConfigModule } from './config/config.module';
 import { AuthGuard } from './modules/auth/auth.guard';
@@ -39,6 +44,8 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
           Reflect.getMetadata(IS_LOGIN_ROUTE, context.getHandler() as object) === true;
         const isTranslation = (context: { getHandler: () => unknown }): boolean =>
           Reflect.getMetadata(IS_TRANSLATION_ROUTE, context.getHandler() as object) === true;
+        const isExport = (context: { getHandler: () => unknown }): boolean =>
+          Reflect.getMetadata(IS_EXPORT_ROUTE, context.getHandler() as object) === true;
         return {
           throttlers: [
             {
@@ -65,6 +72,12 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
               ttl: DAY_MS,
               limit: config.env.RATE_LIMIT_TRANSLATIONS_PER_DAY,
               skipIf: (context) => !isTranslation(context),
+            },
+            {
+              name: 'export',
+              ttl: 60 * MINUTE_MS,
+              limit: EXPORTS_PER_HOUR,
+              skipIf: (context) => !isExport(context),
             },
           ],
         };

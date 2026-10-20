@@ -1,4 +1,5 @@
 import { ApiErrorResponses } from '../../common/errors/error-response.dto';
+import { ExportRoute } from '../../common/http/rate-limit.guard';
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Query, Res } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
@@ -29,12 +30,13 @@ export class UsersController {
   }
 
   @Get('export')
+  @ExportRoute()
   @ApiOperation({
     summary: 'Descarga tus datos (portabilidad): JSON completo o CSV del vocabulario',
     description:
       'Se descarga como archivo (`Content-Disposition: attachment`). El JSON (`schemaVersion: tipi-export-v1`) ' +
       'incluye cuenta, preferencias, vocabulario con ejemplos y estado de repaso, respuestas, sesiones, reportes ' +
-      'y dispositivos. Formato en docs/architecture/api-contracts.md.',
+      'y dispositivos. Hasta 10 exportaciones por hora. Formato en docs/architecture/api-contracts.md.',
   })
   @ApiProduces('application/json', 'text/csv')
   @ApiOkResponse({

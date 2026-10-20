@@ -21,3 +21,10 @@ export const IS_TRANSLATION_ROUTE = 'tipi:isTranslationRoute';
  * RATE_LIMIT_TRANSLATIONS_PER_MINUTE y RATE_LIMIT_TRANSLATIONS_PER_DAY por usuario.
  */
 export const TranslationRoute = (): MethodDecorator & ClassDecorator => SetMetadata(IS_TRANSLATION_ROUTE, true);
+
+export const IS_EXPORT_ROUTE = 'tipi:isExportRoute';
+/** Exportaciones por persona y por hora: armar el archivo recorre todos sus datos. */
+export const EXPORTS_PER_HOUR = 10;
+
+/** Ruta de exportación: además del límite general, EXPORTS_PER_HOUR por usuario. */
+export const ExportRoute = (): MethodDecorator & ClassDecorator => SetMetadata(IS_EXPORT_ROUTE, true);

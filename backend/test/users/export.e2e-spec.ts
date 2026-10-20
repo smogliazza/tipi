@@ -133,4 +133,17 @@ describe('GET /me/export', () => {
     expect(body.reviewAttempts).toEqual([]);
     expect(body.exerciseReports).toEqual([]);
   });
+
+  it('hasta 10 exportaciones por hora por persona; después 429 con Retry-After', async () => {
+    const user = await createUser(t);
+    const session = await webSessionFor(t, user);
+    for (let i = 0; i < 10; i += 1) {
+      await request(t.server).get('/api/v1/me/export?format=csv').set(session.headers).expect(200);
+    }
+    const blocked = await request(t.server).get('/api/v1/me/export').set(session.headers).expect(429);
+    expect(blocked.body.error.code).toBe('rate_limited');
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+    // El resto de la API sigue disponible.
+    await request(t.server).get('/api/v1/me').set(session.headers).expect(200);
+  });
 });

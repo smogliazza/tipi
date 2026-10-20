@@ -463,6 +463,12 @@ describe('resumen, abandono y recorrido completo', () => {
       }),
       expect.objectContaining({ term: 'bank', answered: false, isCorrect: null, grade: null }),
     ]);
+
+    // Acceso cruzado: el resumen y "terminar" de una sesión ajena responden 404 y no la cambian.
+    const other = await signedIn();
+    await request(t.server).get(`/api/v1/practice-sessions/${body.id}/summary`).set(other.session.headers).expect(404);
+    await request(t.server).post(`/api/v1/practice-sessions/${body.id}/finish`).set(other.session.headers).expect(404);
+    expect((await t.prisma.practiceSession.findUniqueOrThrow({ where: { id: body.id } })).status).toBe('in_progress');
   });
 
   it('las sesiones sin actividad por más de 2 h pasan a abandoned', async () => {

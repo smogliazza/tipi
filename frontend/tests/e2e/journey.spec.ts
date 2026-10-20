@@ -151,3 +151,52 @@ test('cuenta demo: repasar las vencidas, ver la próxima revisión y el progreso
   await expect(page.getByRole('heading', { name: 'Progreso' })).toBeVisible();
   await expectAccessible(page);
 });
+
+/** Avanza con Tab hasta el control con ese nombre accesible (falla si no llega). */
+async function tabTo(page: Page, name: string | RegExp): Promise<void> {
+  for (let i = 0; i < 60; i += 1) {
+    await page.keyboard.press('Tab');
+    const label = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement | null;
+      if (!element) return '';
+      const labelled =
+        (element.id ? document.querySelector(`label[for="${element.id}"]`) : null) ?? element.closest('label');
+      return (element.getAttribute('aria-label') ?? labelled?.textContent ?? element.innerText ?? '').trim();
+    });
+    if (typeof name === 'string' ? label === name : name.test(label)) return;
+  }
+  throw new Error(`Con Tab no se llega a «${String(name)}».`);
+}
+
+test('solo con teclado: entrar a la demo, traducir y responder un ejercicio', async ({ page }) => {
+  await page.goto('/');
+  await tabTo(page, 'Probar la demo');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Traductor' })).toBeVisible();
+
+  await tabTo(page, /^Texto a traducir/);
+  await page.keyboard.type('borrow');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('pedir prestado').first()).toBeVisible();
+
+  await tabTo(page, 'Practicar');
+  await page.keyboard.press('Enter');
+  await tabTo(page, 'Empezar');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/^Ejercicio 1 de \d+$/)).toBeVisible();
+
+  // Opción múltiple (patrón estándar de radios): Tab entra al grupo, las flechas cambian la opción.
+  const legend = await page.locator('legend').first().innerText();
+  const term = /«(.+?)»/.exec(legend)?.[1] ?? '';
+  const meaning = MEANINGS[term] ?? '';
+  const options = await page.getByRole('radio').count();
+  await tabTo(page, (await page.getByRole('radio').first().locator('xpath=..').innerText()).trim());
+  await page.keyboard.press('Space');
+  for (let i = 0; i < options && !(await page.getByRole('radio', { name: meaning, exact: true }).isChecked()); i += 1) {
+    await page.keyboard.press('ArrowDown');
+  }
+  await expect(page.getByRole('radio', { name: meaning, exact: true })).toBeChecked();
+  await tabTo(page, 'Responder');
+  await page.keyboard.press('Enter');
+  await expect(page.locator(':focus')).toHaveText('¡Bien!');
+});
