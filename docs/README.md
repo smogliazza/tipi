@@ -24,6 +24,7 @@
 | Documento | Contenido |
 |-----------|-----------|
 | [spaced-repetition.md](domain/spaced-repetition.md) | Estrategia `ladder-v1`: escalera, calificaciones, ejemplos, contrato de la función |
+| [notifications.md](domain/notifications.md) | Resumen diario por Web Push: cuándo se envía, consentimiento y fallas |
 | [practice-and-exercises.md](domain/practice-and-exercises.md) | Armado de sesiones, tipos de ejercicio, evaluación, respaldo sin IA |
 
 ## Arquitectura
@@ -64,5 +65,6 @@
 |-----------|-----------|
 | [privacy-and-threat-model.md](security/privacy-and-threat-model.md) | Datos personales, terceros, menores, amenazas y mitigaciones |
 | [environment-variables.md](operations/environment-variables.md) | Todas las variables de entorno |
-| `operations/deployment.md` | *Fase 7* |
-| `operations/backup-restore.md` | *Fase 7* |
+| [deployment.md](operations/deployment.md) | Despliegue en producción, actualización, verificación y operación |
+| [backup-restore.md](operations/backup-restore.md) | Backups, prueba de restauración y restauración |
+| [costs-and-dependencies.md](operations/costs-and-dependencies.md) | Costes estimados, licencias y mantenimiento de dependencias |

@@ -109,6 +109,26 @@ export const envSchema = z
       (value) => (value === '' ? undefined : value),
       z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     ),
+    /** Web Push (Fase 7). Las cuatro juntas o ninguna; sin ellas, las notificaciones quedan apagadas. */
+    VAPID_PUBLIC_KEY: optionalString,
+    VAPID_PRIVATE_KEY: optionalString,
+    VAPID_SUBJECT: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z
+        .string()
+        .regex(/^(mailto:|https:\/\/)/, 'debe empezar con mailto: o https://')
+        .optional(),
+    ),
+    PUSH_SUBSCRIPTION_ENCRYPTION_KEY: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z
+        .string()
+        .refine(
+          (value) => Buffer.from(value, 'base64').length === 32,
+          'debe ser una clave de 32 bytes en base64 (pnpm push:keys)',
+        )
+        .optional(),
+    ),
     OPENAPI_ENABLED: z.preprocess((value) => (value === '' ? undefined : value), z.enum(['true', 'false']).optional()),
   })
   .superRefine((env, context) => {
@@ -138,6 +158,15 @@ export const envSchema = z
         code: 'custom',
         path: ['GOOGLE_OAUTH_TEST_BASE_URL'],
         message: 'solo para pruebas E2E: no se permite en producción',
+      });
+    }
+    const push = [env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, env.VAPID_SUBJECT, env.PUSH_SUBSCRIPTION_ENCRYPTION_KEY];
+    if (push.some(Boolean) && !push.every(Boolean)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['VAPID_PUBLIC_KEY'],
+        message:
+          'VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT y PUSH_SUBSCRIPTION_ENCRYPTION_KEY se configuran juntas (o ninguna)',
       });
     }
     if (env.SESSION_ABSOLUTE_TTL_DAYS < env.SESSION_TTL_DAYS) {

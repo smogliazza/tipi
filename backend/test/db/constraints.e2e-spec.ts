@@ -255,10 +255,12 @@ const DOCUMENTED_CHECKS = [
   'review_attempts_response_ms',
   'provider_usage_logs_non_negative',
   'exercise_reports_comment_not_blank',
+  'push_subscriptions_endpoint_https',
+  'push_subscriptions_failure_count',
 ];
 
 describe('catálogo', () => {
-  it('existen exactamente las 16 tablas documentadas', async () => {
+  it('existen exactamente las 17 tablas documentadas', async () => {
     const { rows } = await client.query<{ tablename: string }>(
       `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY 1`,
     );
@@ -271,6 +273,7 @@ describe('catálogo', () => {
       'practice_session_items',
       'practice_sessions',
       'provider_usage_logs',
+      'push_subscriptions',
       'review_attempts',
       'review_states',
       'scenarios',
@@ -539,6 +542,24 @@ describe('restricciones CHECK', () => {
         await insert('exercise_reports', report({ reason: 'other' }));
       },
       { code: '23505', constraint: 'exercise_reports_user_exercise_key' },
+    );
+  });
+
+  it('push_subscriptions: solo https y fallas no negativas', async () => {
+    const row = (extra: Row = {}): Row => ({
+      id: randomUUID(),
+      user_id: ids.userA,
+      endpoint: `https://fcm.googleapis.com/fcm/send/${randomUUID()}`,
+      keys_encrypted: 'v1.a.b.c',
+      ...extra,
+    });
+    await expectViolation(
+      () => insert('push_subscriptions', row({ endpoint: 'http://fcm.googleapis.com/x' })),
+      check('push_subscriptions_endpoint_https'),
+    );
+    await expectViolation(
+      () => insert('push_subscriptions', row({ failure_count: -1 })),
+      check('push_subscriptions_failure_count'),
     );
   });
 

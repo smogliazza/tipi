@@ -137,7 +137,8 @@ Las respuestas abiertas que no se pueden evaluar por comparación (por ejemplo, 
 ## Topología de despliegue
 
 - **Desarrollo:** Docker Compose con `postgres`, `backend`, `frontend` (Vite dev server con proxy de `/api` al backend) y `language-ai`. Ver [local-setup](../development/local-setup.md).
-- **Producción (propuesta, se confirma en la Fase 7):** un único host o PaaS con un proxy inverso HTTPS que sirve el frontend estático y enruta `/api` al backend; el servicio lingüístico en la red privada; PostgreSQL gestionado o con copias de seguridad automáticas.
+- **Producción (Fase 7, [ADR-0018](decisions/ADR-0018-despliegue-un-servidor.md)):** un servidor con `compose.prod.yaml`. Caddy sirve el frontend estático con HTTPS automático y cabeceras de seguridad, y enruta `/api` al backend. El servicio lingüístico no tiene puertos publicados y PostgreSQL vive en una red interna, con backups diarios fuera del servidor. Guía: [deployment.md](../operations/deployment.md).
+- **PWA y notificaciones (Fase 7, [ADR-0017](decisions/ADR-0017-pwa-y-web-push.md)):** el service worker del frontend guarda lecturas para verlas sin conexión y muestra el resumen diario de Web Push que envía el backend.
 
 Frontend y API se sirven bajo **el mismo dominio** para que la cookie de sesión sea de primera parte (ver [ADR-0005](decisions/ADR-0005-autenticacion-y-sesiones.md)).
 

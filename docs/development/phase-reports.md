@@ -471,3 +471,82 @@ El workflow de CI se validó como YAML y cada uno de sus pasos se ejecutó local
 - Evaluación PWA (manifest, service worker, lectura offline) y Web Push si es viable.
 - Despliegue: cómo se sirve el frontend y sus cabeceras, HTTPS, backups y restauración (`docs/operations/deployment.md`, `backup-restore.md`).
 - Revisión de costes y dependencias; verificar que la API sirve a clientes móviles.
+
+## Fase 7 — PWA y preparación para despliegue (2026-10-20)
+
+> Rama `fase-7-pwa-despliegue`, creada sobre `fase-6-integracion` (la Fase 6 todavía no estaba fusionada en `main`).
+
+### Entregables
+
+- **PWA** ([ADR-0017](../architecture/decisions/ADR-0017-pwa-y-web-push.md)):
+  - Instalable: manifest e íconos 192/512, *maskable* y de Apple.
+  - Service worker escrito a mano, sin dependencias. La interfaz funciona sin conexión y las lecturas (biblioteca, progreso, perfil) se ven con la última copia.
+  - Nunca guarda escrituras. La copia de datos se borra al salir, al eliminar la cuenta o ante un 401.
+  - Practicar sin conexión no está disponible y la pantalla explica por qué.
+- **Web Push con resumen diario** ([notifications.md](../domain/notifications.md)):
+  - Tabla `push_subscriptions` con las claves cifradas (AES-256-GCM) y `user_preferences.last_reminder_on`.
+  - Endpoints `/push/config` y `/push-subscriptions` (con prueba).
+  - Solo URLs de servicios de push conocidos (anti-SSRF).
+  - Aviso a la hora local elegida, fuera del horario silencioso, uno por día, solo con pendientes y sin palabras en el texto.
+  - Pantalla con consentimiento explícito, horario, prueba y desactivar.
+  - Al salir se quita la suscripción del navegador. Sin claves VAPID todo queda apagado y la interfaz lo dice.
+- **Producción** ([ADR-0018](../architecture/decisions/ADR-0018-despliegue-un-servidor.md), [deployment.md](../operations/deployment.md)):
+  - Imágenes `prod` y `compose.prod.yaml` con Caddy: HTTPS automático, CSP y cabeceras de la página, `/api` al backend.
+  - PostgreSQL en una red interna y migraciones en un paso de un solo uso. `.env.prod.example` y `make prod-*`.
+- **Backups** ([backup-restore.md](../operations/backup-restore.md)): `scripts/backup.sh` y `scripts/restore.sh` (con `--check`), probados con una pérdida y restauración reales.
+- **Smoke test de despliegue:** `make smoke URL=…`.
+- **Clientes móviles:** el recorrido completo de una app funciona solo con Bearer, sin cookies, CSRF ni redirecciones (test nuevo).
+- **Costes y dependencias:** [costs-and-dependencies.md](../operations/costs-and-dependencies.md) cubre unos 7–14 USD/mes de infraestructura más ≈ 0,15 USD de IA por usuario activo, licencias y actualizaciones pendientes.
+- **Documentación:**
+  - ADR-0017 y ADR-0018.
+  - `docs/database/` completa para la tabla y la columna nuevas, y `api-contracts.md`.
+  - Revisión de la Fase 7 en [privacidad y amenazas](../security/privacy-and-threat-model.md#revisión-de-la-fase-7).
+  - Variables de entorno, `testing.md`, `local-setup.md`, requisitos y flujos.
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado |
+|---------|-----------|
+| `make contracts` | ✅ OpenAPI y tipos regenerados; sin diferencias pendientes |
+| `make lint` / `make typecheck` | ✅ sin problemas en los tres componentes |
+| `make test-backend` | ✅ **168 tests** (149 antes): cifrado, anti-SSRF, política del resumen, variables de push |
+| `make test-backend-e2e` | ✅ **277 tests** (264 antes): notificaciones, cliente móvil, restricciones nuevas |
+| `make test-language` | ✅ 181 tests (sin cambios en esta fase) |
+| `make test-frontend` | ✅ **64 tests** (57 antes): notificaciones, service worker, práctica sin conexión |
+| `make test-e2e` | ✅ **5 tests** en 46 s (más el nuevo de la PWA contra el build de producción) |
+| `prisma migrate dev --create-only` después de la migración nueva | ✅ vacía (descartada) |
+| `pnpm audit --prod` (backend y frontend) | ✅ sin vulnerabilidades conocidas (con `web-push`) |
+| `docker compose -f compose.prod.yaml … build` | ✅ las cuatro imágenes: backend 847 MB, language-ai 367 MB, web 84 MB (y `migrate`, solo para el despliegue) |
+| `compose.prod.yaml` con `SITE_ADDRESS=localhost` | ✅ `migrate` aplicó 3 migraciones y sembró idiomas; los servicios `healthy`; HTTPS en 8443 y redirección 308 desde HTTP |
+| `curl` de la página, assets, `sw.js`, manifest y API | ✅ CSP, HSTS, `nosniff`, `COOP` y `Permissions-Policy` en la página; assets `immutable` con zstd; `sw.js` `no-cache`; `/api/docs` 404 |
+| `make smoke URL=https://localhost:8443` (con `SMOKE_IGNORE_HTTPS_ERRORS=1`) | ✅ sin errores de CSP, axe sin violaciones, service worker y demo con cookie `httpOnly` + `Secure` |
+| `scripts/backup.sh` → `restore.sh --check` → borrar el vocabulario → `restore.sh` | ✅ backup de 68 KB; la prueba contó 3 migraciones, 1 usuario y 10 palabras; después de borrar las 10, la restauración las devolvió y la API quedó lista |
+| `docker compose up -d --build` (desarrollo) | ✅ los cuatro servicios `healthy` con la dependencia nueva y la migración aplicada |
+
+### Problemas encontrados y corregidos
+
+1. **`POST /push-subscriptions` sin `keys` respondía 500:** `ValidateNested` deja pasar un objeto ausente. Se agregó `IsObject` y un test.
+2. **Practicar sin conexión** mostraba "No pudimos conectarnos con el servidor" en lugar de explicar que hace falta conexión.
+3. **Consultas en pausa sin conexión:** con el modo por defecto de TanStack Query no se llegaba al service worker. Se cambió a `offlineFirst` y las escrituras fallan enseguida.
+4. **Caddyfile:** `email` sin valor por defecto y la sintaxis del filtro de logs; se validó con `caddy validate`.
+5. **Scripts de backup:** no aceptaban una ruta absoluta para el archivo de variables.
+6. **El smoke test con certificado local** no registraba el service worker: hace falta `--ignore-certificate-errors`, que solo se activa con `SMOKE_IGNORE_HTTPS_ERRORS=1`.
+
+### Limitaciones
+
+- **No se desplegó en un servidor público:** no hay dominio ni servidor contratados. Todo lo de producción se probó con `localhost` y certificado local.
+- **Entrega real de Web Push sin probar:** Chromium sin interfaz no admite suscribirse (`permission denied`). La lógica está probada con el emisor simulado; la prueba manual está en `deployment.md`.
+- **Login con el Google real y `make eval-language` con el proveedor elegido:** siguen pendientes, porque necesitan credenciales.
+- **Imagen del backend de 847 MB:** `@prisma/client` arrastra la CLI de Prisma como dependencia *peer*. Reducirla queda como mejora.
+- **Un solo servidor**, sin alta disponibilidad (ADR-0018); el rate limiting y las tareas programadas siguen en memoria.
+- **Pendientes de etapas anteriores:** la importación CSV, la pantalla para revisar reportes, la prueba con lector de pantalla real y la corrección de calificaciones por ejercicios reportados.
+- **`web-push`** no publica versiones desde enero de 2024 (está detrás de un adaptador). **NestJS 12** quedó disponible: actualización mayor a planificar aparte.
+
+### Próximos pasos (a confirmar)
+
+El plan de implementación termina en esta fase. Para lanzar:
+
+1. Contratar el servidor y el dominio, crear el OAuth client de Google y elegir el proveedor de IA. Correr `make eval-language` con ese proveedor.
+2. Desplegar con [deployment.md](../operations/deployment.md), programar los backups con copia externa y correr el smoke test.
+3. Probar a mano el login real y las notificaciones (escritorio y iPhone con la PWA instalada).
+4. Términos de uso y política de privacidad (con asesoramiento legal) antes de abrir el registro.

@@ -26,7 +26,8 @@
     "db:seed": "prisma db seed",
     "db:reset": "tsx scripts/db-reset.ts",
     "seed": "tsx prisma/seed.ts",
-    "openapi:export": "ts-node --transpile-only scripts/openapi-export.ts"
+    "openapi:export": "ts-node --transpile-only scripts/openapi-export.ts",
+    "push:keys": "tsx scripts/push-keys.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.7",
@@ -50,6 +51,7 @@
     "pino-http": "^11.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "web-push": "3.6.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -63,6 +65,7 @@
     "@types/node": "^22.20.5",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
+    "@types/web-push": "3.6.4",
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",

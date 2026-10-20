@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { apiError, mockApi } from '../../test/api-mock';
 import { expectNoA11yViolations } from '../../test/axe';
 import { LANGUAGES, makeMe } from '../../test/fixtures';
@@ -95,7 +95,9 @@ describe('rutas privadas', () => {
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
   });
 
-  it('cerrar sesión llama al backend y vuelve a la landing', async () => {
+  it('cerrar sesión llama al backend, borra la copia offline y vuelve a la landing', async () => {
+    const removeCache = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal('caches', { delete: removeCache });
     const mock = mockApi({
       'GET /me': { body: makeMe() },
       'GET /languages': { body: LANGUAGES },
@@ -107,5 +109,7 @@ describe('rutas privadas', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
     await waitFor(() => expect(mock.callsTo('POST', '/auth/logout')).toHaveLength(1));
     expect(await screen.findByRole('heading', { level: 1, name: /Traducí algo hoy/ })).toBeInTheDocument();
+    expect(removeCache).toHaveBeenCalledWith('tipi-data');
+    vi.unstubAllGlobals();
   });
 });

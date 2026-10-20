@@ -68,6 +68,12 @@ export const Errors = {
       'practice_session_conflict',
       'Se está creando otra sesión de práctica. Probá de nuevo.',
     ),
+  pushNotConfigured: (): AppError =>
+    new AppError(
+      HttpStatus.SERVICE_UNAVAILABLE,
+      'push_not_configured',
+      'Las notificaciones no están configuradas en este servidor.',
+    ),
   emailNotVerified: (): AppError =>
     new AppError(HttpStatus.FORBIDDEN, 'email_not_verified', 'Tu email de Google no está verificado.'),
 };

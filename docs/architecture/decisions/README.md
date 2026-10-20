@@ -22,6 +22,8 @@ Estados posibles: `Propuesto`, `Aceptado`, `Reemplazado por ADR-NNNN`, `Descarta
 | [0014](ADR-0014-proveedor-inicial.md) | Proveedor lingüístico inicial y adaptadores | Aceptado (complementado por 0015) |
 | [0015](ADR-0015-portabilidad-proveedor.md) | Independencia del proveedor de IA y evaluación de DeepSeek | Aceptado |
 | [0016](ADR-0016-e2e-google-simulado.md) | E2E con la aplicación real y Google simulado | Aceptado |
+| [0017](ADR-0017-pwa-y-web-push.md) | PWA con lectura sin conexión y Web Push con resumen diario | Aceptado |
+| [0018](ADR-0018-despliegue-un-servidor.md) | Despliegue inicial en un solo servidor con Docker Compose y Caddy | Aceptado |
 
 ## Plantilla
 

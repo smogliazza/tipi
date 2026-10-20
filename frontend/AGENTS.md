@@ -19,10 +19,12 @@ src/
   app/          App.tsx (rutas, carga por ruta), providers.tsx (TanStack Query, avisos)
   features/     landing · session (useMe, RequireAuth) · onboarding · dashboard · library · settings · status · vocabulary · shared
   components/   UI accesible: Button, Field, Feedback (Alert, Badge, estados), ConfirmDialog, Toasts, PageHeading, AppLayout, OfflineBanner
-  lib/          api/ (client con CSRF, endpoints, types desde schema.d.ts generado), format/dates (zona del usuario), labels
+  lib/          api/ (client con CSRF, endpoints, types desde schema.d.ts generado), format/dates (zona del usuario), labels,
+                pwa/ (registro del service worker, copia offline, Web Push)
   styles/       tokens.css (identidad, claro/oscuro) · index.css (Tailwind + @theme)
   test/         api-mock (fetch simulado por ruta), render (app completa en una URL), axe, fixtures
-tests/          e2e (Playwright, Fase 6)
+public/         sw.js (service worker escrito a mano, ADR-0017), manifest.webmanifest, íconos
+tests/          e2e (Playwright, Fase 6; PWA en Fase 7) · smoke (verificación de un despliegue)
 ```
 
 Convenciones:

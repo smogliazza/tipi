@@ -1,6 +1,6 @@
 # Contrato de la API pública `/api/v1`
 
-> Estado: **implementado** todo salvo notificaciones (Fase 7): salud, autenticación, usuario, preferencias e idiomas (Fases 1–2), vocabulario (Fase 3), traducciones (Fase 4), repasos, práctica y progreso (Fase 5), reporte de ejercicios y exportación (Fase 6). La fuente de verdad es el OpenAPI generado por NestJS: [`openapi.json`](openapi.json) (regenerado con `make contracts`; un test falla si queda desactualizado) y `/api/docs` cuando `OPENAPI_ENABLED`. Este documento explica convenciones y decisiones; si difiere del OpenAPI, manda el OpenAPI y este documento se corrige.
+> Estado: **implementado** completo: salud, autenticación, usuario, preferencias e idiomas (Fases 1–2), vocabulario (Fase 3), traducciones (Fase 4), repasos, práctica y progreso (Fase 5), reporte de ejercicios y exportación (Fase 6), notificaciones (Fase 7). La fuente de verdad es el OpenAPI generado por NestJS: [`openapi.json`](openapi.json) (regenerado con `make contracts`; un test falla si queda desactualizado) y `/api/docs` cuando `OPENAPI_ENABLED`. Este documento explica convenciones y decisiones; si difiere del OpenAPI, manda el OpenAPI y este documento se corrige.
 
 ## Convenciones
 
@@ -72,6 +72,7 @@ Por usuario (o por IP si no hay sesión). Configurables por variables de entorno
 | Generación | creación de sesiones que requieran generar contenido | 20 / hora por usuario |
 | Evaluación | `POST /reviews/attempts` | 120 / minuto por usuario |
 | Exportación | `GET /me/export` | 10 / hora por usuario (fijo; Fase 6) |
+| Prueba de notificaciones | `POST /push-subscriptions/test` | 10 / hora por usuario (fijo; Fase 7) |
 | Resto | todo lo demás | 300 / minuto por usuario |
 
 ## Endpoints
@@ -107,7 +108,7 @@ HTTP `503` solo cuando `status = "error"`; en los demás casos, `200`. Los endpo
 | GET | `/auth/google/callback` | Lo llama Google. Redirige al frontend (`/app` o `/?authError=<code>`). Códigos: `cancelled`, `state_mismatch`, `email_not_verified`, `account_disabled`, `provider_error`. |
 | POST | `/auth/demo` | Crea cuenta demo efímera y su sesión (si `DEMO_MODE=true`; si no, `404`). `201` con el mismo cuerpo que `GET /me`. Exige `Content-Type: application/json` (cuerpo `{}`): un formulario de otro sitio no puede enviarlo, lo que evita el *login CSRF*. |
 | POST | `/auth/logout` | Revoca la sesión actual. `204`. |
-| POST | `/auth/logout-all` | Revoca todas las sesiones del usuario. `204`. |
+| POST | `/auth/logout-all` | Revoca todas las sesiones del usuario y borra sus suscripciones Web Push (Fase 7). `204`. |
 | GET | `/auth/sessions` | `{ data: [{ id, clientType, userAgent, createdAt, lastUsedAt, expiresAt, current }] }`, solo sesiones activas. |
 | DELETE | `/auth/sessions/{id}` | Revoca una sesión propia. `204`; sesión ajena, inexistente o id inválido → `404`. |
 | POST | `/auth/mobile/google` | `{ idToken }` → `201 { accessToken, expiresAt, user }`. Preparado para apps móviles. `404` si `GOOGLE_MOBILE_CLIENT_IDS` está vacío; `401` si el token no verifica. |
@@ -304,18 +305,22 @@ Ejemplo `POST /reviews/attempts` → `200`:
 |--------|------|-------------|
 | GET | `/progress` | `{ byStatus, archived, totalWords, activity: [{ date, attempts, correct }] (56 días locales, del más antiguo a hoy), activeDays, streak \| null, milestones: [{ key, title, achieved }] }`. Hitos: primera palabra, 10 y 50 guardadas, primera y 10 dominadas, 100 repasos y (con rachas) 7 días seguidos. Sin comparaciones con otras personas. |
 
-### Notificaciones (Fase 7)
+### Notificaciones
+
+**Implementado en la Fase 7** ([ADR-0017](decisions/ADR-0017-pwa-y-web-push.md), [notifications.md](../domain/notifications.md)). La hora, el horario silencioso y `notificationsEnabled` se guardan con `PUT /preferences`.
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| GET | `/push/public-key` | Clave pública VAPID. |
-| POST | `/push-subscriptions` | Registrar suscripción. |
-| DELETE | `/push-subscriptions` | Eliminar suscripción (por `endpoint`). |
+| GET | `/push/config` | `{ enabled, publicKey }`. Sin claves VAPID en el servidor: `{ enabled: false, publicKey: null }` y la interfaz no ofrece notificaciones. |
+| POST | `/push-subscriptions` | `{ endpoint, keys: { p256dh, auth } }` (lo que da `PushSubscription.toJSON()`) → `200 { id, createdAt }`. Alta o actualización por `endpoint`; si el navegador estaba con otra cuenta, pasa a la actual. Solo `endpoint` HTTPS hacia FCM, Mozilla, Apple o Windows (si no, `400`). Sin claves VAPID → `503 push_not_configured`. |
+| DELETE | `/push-subscriptions` | `{ endpoint }` → `204`. Solo borra suscripciones propias. |
+| POST | `/push-subscriptions/test` | Notificación de prueba a tus navegadores activos → `{ sent }`. 10 por hora. |
 
-No existen hasta la Fase 7; el frontend no muestra controles de notificaciones mientras `/auth/providers` (o un endpoint de capacidades) no las informe disponibles.
+Las suscripciones se borran también con `POST /auth/logout-all` y al eliminar la cuenta.
 
 ## Reutilización desde apps móviles
 
 - Mismos endpoints y formatos; autenticación por Bearer (sin cookies ni CSRF).
 - Sin respuestas que dependan de HTML ni redirecciones, salvo el flujo OAuth web.
+- **Verificado en la Fase 7** (`backend/test/mobile/mobile-client.e2e-spec.ts`): el recorrido completo de una app (login con `/auth/mobile/google`, preferencias, traducir, guardar, practicar con respuestas idempotentes, reportar, progreso, notificaciones, exportar, rotar el token y salir) funciona solo con `Authorization: Bearer`, sin que ninguna respuesta ponga cookies ni redirija. Una app nativa no necesita CORS.
 - Fechas siempre en UTC; el cliente formatea en la zona del usuario (que también está en `/me`).

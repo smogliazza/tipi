@@ -1,6 +1,6 @@
 # Privacidad y modelo de amenazas
 
-> Estado: aprobado (Fase 0); revisado al cerrar la Fase 2 ([Revisión de la Fase 2](#revisión-de-la-fase-2)) y, completo, al cerrar la Fase 6 ([Revisión de la Fase 6](#revisión-de-la-fase-6)). Próxima revisión: Fase 7 (despliegue).
+> Estado: aprobado (Fase 0); revisado al cerrar la Fase 2 ([Revisión de la Fase 2](#revisión-de-la-fase-2)), completo al cerrar la Fase 6 ([Revisión de la Fase 6](#revisión-de-la-fase-6)) y para el despliegue en la Fase 7 ([Revisión de la Fase 7](#revisión-de-la-fase-7)). Se revisa de nuevo antes de abrir el registro al público y ante cualquier integración nueva.
 
 ## Inventario de datos personales
 
@@ -12,6 +12,9 @@
 | Zona horaria, preferencias | `users`, `user_preferences` | Mostrar fechas y configurar la práctica | Hasta eliminar la cuenta |
 | Vocabulario, notas, ejemplos | `vocabulary_*` | Función principal | Hasta que la persona lo borre o elimine la cuenta |
 | Respuestas a ejercicios | `review_attempts` | Planificación e historial | Hasta eliminar la cuenta |
+| Suscripciones Web Push (URL del servicio de push, claves cifradas, navegador) | `push_subscriptions` | Mandar el resumen diario | Hasta desactivar, cerrar sesión en el navegador, cerrar todas las sesiones o eliminar la cuenta; se borran solas si el navegador las anula |
+| Copia offline de lecturas (vocabulario, progreso, perfil) | Cache Storage del navegador (`tipi-data`) | Ver la biblioteca sin conexión | Hasta cerrar sesión, eliminar la cuenta o un 401 |
+| Backups de la base | `BACKUP_DIR` en el servidor + almacenamiento externo | Recuperación ante desastres | 14 días locales; la copia externa según su política (documentar al contratarla) |
 | Reportes de ejercicios (motivo y comentario opcional) | `exercise_reports` | Retirar contenido defectuoso y revisarlo | Hasta eliminar la cuenta o la palabra |
 | Consultas de traducción (sin usuario) | `translation_cache` | Ahorrar coste y latencia | 30 días |
 | Metadatos de llamadas a proveedores | `provider_usage_logs` | Coste y fiabilidad | 90 días; `user_id` se anula al borrar la cuenta |
@@ -24,6 +27,8 @@
 | Tercero | Qué recibe | Cuándo |
 |---------|-----------|--------|
 | Google (OAuth) | El flujo de login estándar | Al iniciar sesión |
+| Servicio de push del navegador (Google FCM, Mozilla, Apple, Microsoft) | Un aviso cifrado de extremo a extremo (RFC 8291) con "Tenés N palabras para repasar". Nunca palabras, nombre ni email | Una vez por día, si la persona activó las notificaciones |
+| Let's Encrypt | El dominio, para emitir el certificado | Al desplegar y renovar |
 | Proveedor de IA/traducción | El término o frase a traducir, idiomas, nivel y, para ejercicios, el término con su significado y ejemplos. **Nunca** IDs, emails ni nombres de usuario. | Al traducir y generar contenido |
 
 La política de datos de cada proveedor (retención, uso para entrenamiento) se documenta en la evaluación de la Fase 4 y se elige la opción que no use datos para entrenar cuando el proveedor lo permita.
@@ -157,4 +162,34 @@ Las auditorías de producción ahora corren en CI (`.github/workflows/ci.yml`) y
 - Contadores de rate limiting en memoria (ADR-0012): con varias instancias, cada una tiene su propio límite.
 - Cabeceras de la página del frontend en producción: Fase 7.
 - Un reporte no corrige la calificación de una respuesta evaluada con una solución equivocada (se evalúa en una fase posterior).
+
+## Revisión de la Fase 7
+
+Despliegue, HTTPS, backups, PWA y Web Push. Fecha: 2026-10-20.
+
+| Amenaza | Mitigación | Verificación |
+|---------|-----------|--------------|
+| Tráfico sin cifrar / *downgrade* | Caddy con HTTPS automático, redirección 80 → 443, HSTS de un año en la página y en la API; cookies `Secure` en producción | Stack de producción local: `curl` (308 a HTTPS, cabeceras) y smoke test (cookie `httpOnly` + `Secure`) |
+| XSS / *clickjacking* en la página | CSP de la página en Caddy (`script-src 'self'`, sin scripts inline; `frame-ancestors 'none'`, `object-src 'none'`, `base-uri` y `form-action 'self'`), `nosniff`, `COOP`, `Permissions-Policy`. El `index.html` del build no tiene scripts inline | `curl` + smoke test: ningún error de CSP en consola |
+| Exposición de servicios internos | Solo Caddy publica puertos. PostgreSQL en una red `internal` (sin salida); language-ai sin puertos; `/api/docs` apagado | `compose.prod.yaml`; smoke test (`/api/docs` → 404) |
+| Contenedores con privilegios | Backend con usuario `node` y language-ai con un usuario de sistema; sin herramientas de desarrollo en las imágenes `prod` | Dockerfiles |
+| Secretos filtrados | Solo en `.env.prod` (600, ignorado por git) o en un gestor; logs de Caddy sin query strings, cookies, `Authorization` ni `X-CSRF-Token` | `.gitignore`, Caddyfile |
+| Pérdida de datos | Backup diario en formato custom, verificado con `pg_restore --list`; copia externa con versionado; restauración de prueba mensual | Backup → `--check` → borrado → restauración real (10/10 palabras) |
+| Backups robados | Carpeta 700 y archivos 600; la copia externa debería cifrarse (por ejemplo `rclone crypt`) | Documentado; **el cifrado de la copia externa queda a cargo de quien la configure** |
+| SSRF con Web Push | `endpoint` solo HTTPS, sin puerto ni credenciales, hacia hosts de FCM/Mozilla/Apple/Windows; `CHECK` en la base | `notifications.spec.ts` (metadata de nube, localhost, sufijos falsos) y `push.e2e-spec.ts` |
+| Claves de suscripción robadas de la base | AES-256-GCM con una clave de aplicación fuera de la base; IV aleatorio por fila | `notifications.spec.ts`, `push.e2e-spec.ts` (no aparecen en claro) |
+| Avisos que exponen datos en la pantalla bloqueada | El texto solo dice cuántas palabras hay; sin palabras ni nombre | `push.e2e-spec.ts` |
+| Notificaciones no deseadas | Permiso pedido solo al tocar el botón, después de explicar; horario silencioso; uno por día; desactivar en un toque | `NotificationsSection.test.tsx`, `push.e2e-spec.ts` |
+| Avisos de una cuenta en un navegador compartido | Al cerrar sesión se quita la suscripción del navegador; "cerrar sesión en todos los dispositivos" las borra todas | `LandingPage.test.tsx`, `push.e2e-spec.ts` |
+| Datos personales en un dispositivo compartido (PWA) | Solo se guardan lecturas; se borran al cerrar sesión, al eliminar la cuenta y ante un 401 | E2E `pwa.spec.ts` (sin `tipi-data` después de salir) |
+| Abuso de la notificación de prueba | 10 por hora por persona | `push.e2e-spec.ts` (429) |
+| Apps móviles | El recorrido completo funciona con Bearer, sin cookies, CSRF ni redirecciones | `mobile/mobile-client.e2e-spec.ts` |
+
+**Pendiente o aceptado:**
+
+- **Entrega real de Web Push** (FCM, Mozilla, Apple) sin probar: Chromium sin interfaz no admite suscribirse. Prueba manual descrita en [deployment.md](../operations/deployment.md).
+- **Login con el Google real:** sin probar (no hay credenciales en el entorno del agente).
+- **Un solo servidor:** sin alta disponibilidad (ADR-0018). Mitigado con backups y un procedimiento de reconstrucción.
+- Faltan en el servidor un firewall (solo 22, 80 y 443) y SSH solo con clave. Son parte del aprovisionamiento ([deployment.md](../operations/deployment.md)); no los gestiona el repositorio.
+- Antes de abrir el registro al público: términos de uso con edad mínima y política de privacidad publicada (con asesoramiento legal; ver "Menores").
 

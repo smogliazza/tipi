@@ -47,7 +47,7 @@ export default defineConfig(() => {
       setupFiles: ['./src/test/setup.ts'],
       restoreMocks: true,
       // El E2E corre con Playwright (`pnpm test:e2e`).
-      exclude: [...configDefaults.exclude, 'tests/e2e/**'],
+      exclude: [...configDefaults.exclude, 'tests/e2e/**', 'tests/smoke/**'],
     },
   };
 });

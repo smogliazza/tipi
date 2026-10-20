@@ -24,8 +24,11 @@ export function createQueryClient(): QueryClient {
       },
     }),
     defaultOptions: {
-      queries: { retry: shouldRetry, staleTime: 15_000, refetchOnWindowFocus: false },
-      mutations: { retry: false },
+      // offlineFirst: sin conexión igual se intenta una vez, así el service worker puede
+      // responder con la última copia guardada (ADR-0017). Las escrituras fallan enseguida
+      // con un error de red en lugar de quedar en pausa.
+      queries: { retry: shouldRetry, staleTime: 15_000, refetchOnWindowFocus: false, networkMode: 'offlineFirst' },
+      mutations: { retry: false, networkMode: 'always' },
     },
   });
   return client;

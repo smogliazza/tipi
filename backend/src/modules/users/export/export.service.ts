@@ -24,7 +24,7 @@ export class ExportService {
 
   async json(user: User): Promise<Record<string, unknown>> {
     const userId = user.id;
-    const [account, vocabulary, attempts, sessions, reports, devices] = await Promise.all([
+    const [account, vocabulary, attempts, sessions, reports, devices, pushSubscriptions] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
         include: { preferences: true, oauthAccounts: { select: { provider: true, email: true, createdAt: true } } },
@@ -45,6 +45,11 @@ export class ExportService {
         where: { userId },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         select: { clientType: true, userAgent: true, createdAt: true, lastUsedAt: true, revokedAt: true },
+      }),
+      this.prisma.pushSubscription.findMany({
+        where: { userId },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: { endpoint: true, userAgent: true, createdAt: true, lastSuccessAt: true, disabledAt: true },
       }),
     ]);
     const prefs = account.preferences;
@@ -142,6 +147,14 @@ export class ExportService {
         createdAt: iso(device.createdAt),
         lastUsedAt: iso(device.lastUsedAt),
         revokedAt: iso(device.revokedAt),
+      })),
+      // Solo el servicio de push: la URL completa y las claves funcionan como credencial.
+      pushSubscriptions: pushSubscriptions.map((subscription) => ({
+        service: new URL(subscription.endpoint).hostname,
+        userAgent: subscription.userAgent,
+        createdAt: iso(subscription.createdAt),
+        lastSuccessAt: iso(subscription.lastSuccessAt),
+        disabledAt: iso(subscription.disabledAt),
       })),
     };
   }

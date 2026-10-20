@@ -56,8 +56,8 @@ Leyenda: **Oblig.** = obligatoria siempre; **Prod.** = obligatoria en producció
 | `CORS_ALLOWED_ORIGINS` | (vacío) | Opc. | Solo si el frontend se sirve desde otro origen. |
 | `LOG_LEVEL` | `info` | Opc. | `debug`, `info`, `warn`, `error`. |
 | `OPENAPI_ENABLED` | `true` | Opc. | `/api/docs`. Por defecto `false` en producción. |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | — | Opc. (Fase 7) | Web Push. |
-| `PUSH_SUBSCRIPTION_ENCRYPTION_KEY` | — | Opc. (Fase 7) | Cifrado de claves de suscripción en reposo. |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | — | Opc.* | Web Push (Fase 7). `VAPID_SUBJECT` empieza con `mailto:` o `https://`. Generalas con `cd backend && pnpm push:keys`. |
+| `PUSH_SUBSCRIPTION_ENCRYPTION_KEY` | — | Opc.* | 32 bytes en base64: cifra las claves de las suscripciones en reposo (AES-256-GCM). Las cuatro de Web Push van juntas o ninguna; sin ellas, las notificaciones quedan apagadas y la interfaz lo dice. **Cambiarla invalida las suscripciones existentes.** |
 
 ## Servicio lingüístico (Python)
 
@@ -123,3 +123,17 @@ Solo variables públicas (todo lo que empieza con `VITE_` termina en el navegado
 |----------|---------|-----------|-------------|
 | `VITE_API_BASE_URL` | `/api/v1` | Opc. | Base de la API (relativa, mismo origen). |
 | `VITE_DEV_API_PROXY_TARGET` | `http://localhost:3000` | Opc. (dev) | Destino del proxy de Vite (`http://backend:3000` en Docker). |
+
+## Producción (`compose.prod.yaml`, Fase 7)
+
+Además de las anteriores, `.env.prod` (plantilla: `.env.prod.example`; guía: [deployment.md](deployment.md)) define:
+
+| Variable | Ejemplo | Obligatoria | Descripción |
+|----------|---------|-------------|-------------|
+| `SITE_ADDRESS` | `tipi.example.com` | Oblig. | Dominio público, sin `https://`. Caddy pide el certificado; `APP_URL` y `FRONTEND_URL` del backend se derivan de este valor. |
+| `ACME_EMAIL` | `ops@example.com` | Oblig. | Contacto para Let's Encrypt. |
+| `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Opc. | Solo para probar localmente con otros puertos. |
+| `BACKUP_DIR` / `BACKUP_RETENTION_DAYS` | `./backups` / `14` | Opc. | `scripts/backup.sh`. |
+
+En producción `OPENAPI_ENABLED` queda en `false` y `DEMO_MODE` en `false` salvo decisión explícita.
+

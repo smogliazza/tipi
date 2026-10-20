@@ -150,3 +150,10 @@ Una palabra fuera del diccionario responde `422 demo_term_not_available` con sug
 ## Configurar un proveedor de IA (opcional)
 
 Ver [ai-providers.md](../architecture/ai-providers.md) y los ejemplos de [environment-variables.md](../operations/environment-variables.md#servicio-lingüístico-python) (OpenAI u Ollama local). Si se configura `TRANSLATION_PROVIDER=llm` sin `LLM_BASE_URL` o `LLM_MODEL`, el servicio no arranca (no cae al modo demo en silencio). Antes de usar un modelo, conviene medirlo con `make eval-language` (cuesta tokens).
+
+## Probar la PWA y las notificaciones (Fase 7)
+
+- **Sin conexión:** el service worker solo guarda copias en el build de producción. Probalo con `cd frontend && pnpm build && pnpm preview` (o con `make test-e2e`, que incluye el proyecto `pwa`). En `pnpm dev` el service worker se registra con `?cache=off` y no intercepta nada.
+- **Notificaciones:** generá las claves con `cd backend && pnpm push:keys`, copialas al `.env` y reiniciá el backend (`docker compose up -d backend`). En Configuración → Notificaciones, tocá "Activar notificaciones" y después "Enviar una de prueba". Hace falta un navegador con interfaz (Chrome, Edge o Firefox); en iPhone, la PWA instalada y servida por HTTPS.
+- **Producción en tu máquina:** [deployment.md](../operations/deployment.md) explica cómo levantar `compose.prod.yaml` con `SITE_ADDRESS=localhost` y otros puertos.
+

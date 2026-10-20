@@ -107,6 +107,30 @@ test-frontend: ## Frontend: Vitest
 test-e2e: ## E2E con Playwright: app completa, demo y Google simulado (PostgreSQL en localhost:5432)
 	cd frontend && pnpm test:e2e
 
+# --- Producción (ver docs/operations/deployment.md) --------------------------
+
+PROD := docker compose -f compose.prod.yaml --env-file .env.prod
+
+.PHONY: prod-up
+prod-up: ## Producción: construye y levanta (migraciones incluidas) con .env.prod
+	$(PROD) up -d --build
+
+.PHONY: prod-logs
+prod-logs: ## Producción: logs
+	$(PROD) logs -f --tail=100
+
+.PHONY: prod-backup
+prod-backup: ## Producción: backup de PostgreSQL en BACKUP_DIR (docs/operations/backup-restore.md)
+	scripts/backup.sh
+
+.PHONY: prod-restore-check
+prod-restore-check: ## Producción: prueba un backup en una base aparte: make prod-restore-check FILE=backups/x.dump
+	scripts/restore.sh --check $(FILE)
+
+.PHONY: smoke
+smoke: ## Smoke test de un despliegue: make smoke URL=https://tipi.example.com
+	cd frontend && SMOKE_BASE_URL=$(URL) pnpm test:smoke
+
 # --- Base de datos (ver docs/database/migrations.md) -------------------------
 
 .PHONY: db-migrate

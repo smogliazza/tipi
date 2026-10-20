@@ -1,6 +1,6 @@
 # Base de datos — índice y guía de lectura
 
-> **Estado:** implementado en la Fase 1 (2026-10-15): [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) y la migración inicial `backend/prisma/migrations/20261015202956_init/`. La Fase 6 agregó `exercise_reports` (`20261020002014_exercise_reports`).
+> **Estado:** implementado en la Fase 1 (2026-10-15): [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) y la migración inicial `backend/prisma/migrations/20261015202956_init/`. La Fase 6 agregó `exercise_reports` (`20261020002014_exercise_reports`) y la Fase 7, `push_subscriptions` y `user_preferences.last_reminder_on` (`20261020010323_push_subscriptions`).
 > `schema.prisma` es la **fuente de verdad** del modelo y esta carpeta explica sus decisiones. Todo PR que modifique `schema.prisma` o una migración debe actualizar estos documentos en el mismo cambio ([ADR-0002](../architecture/decisions/ADR-0002-nestjs-prisma-dueno-del-esquema.md)).
 
 - Motor: **PostgreSQL 16**.
@@ -40,6 +40,6 @@
 | Práctica | `practice_sessions` | Una sesión de práctica y su resumen. |
 | Práctica | `practice_session_items` | Los ejercicios de una sesión, en orden. |
 | Operación | `provider_usage_logs` | Metadatos de cada llamada a proveedores de IA/traducción (sin contenido). |
-| *Planificada (Fase 7)* | `push_subscriptions` | Suscripciones Web Push. **No forma parte de la migración inicial.** |
+| Notificaciones | `push_subscriptions` | Suscripciones Web Push por navegador, con claves cifradas (Fase 7). |
 
-15 tablas en la migración inicial; 16 desde la Fase 6.
+15 tablas en la migración inicial; 16 desde la Fase 6; 17 desde la Fase 7.

@@ -1,0 +1,134 @@
+# TIPI — producción en un solo servidor (ADR-0018, docs/operations/deployment.md).
+#
+#   cp .env.prod.example .env.prod   # completar valores reales (nunca se versiona)
+#   docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
+#
+# - web (Caddy): único servicio expuesto (80/443). HTTPS automático, frontend estático y /api → backend.
+# - migrate: corre `prisma migrate deploy` + idiomas y termina; el backend arranca después.
+# - backend: NestJS. Única pieza que habla con PostgreSQL (AGENTS.md).
+# - language-ai: sin DATABASE_URL ni puertos publicados; solo lo alcanza el backend.
+# - postgres: sin puertos publicados; red interna. Backups: scripts/backup.sh.
+
+name: ${COMPOSE_PROJECT_NAME:-tipi-prod}
+
+x-backend-env: &backend-env
+  NODE_ENV: production
+  PORT: 3000
+  APP_URL: https://${SITE_ADDRESS:?Definí SITE_ADDRESS}
+  FRONTEND_URL: https://${SITE_ADDRESS}
+  DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:?}
+  SESSION_COOKIE_SECRET: ${SESSION_COOKIE_SECRET:?Definí SESSION_COOKIE_SECRET}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+  GOOGLE_MOBILE_CLIENT_IDS: ${GOOGLE_MOBILE_CLIENT_IDS:-}
+  DEMO_MODE: ${DEMO_MODE:-false}
+  DEMO_MODE_ALLOW_IN_PRODUCTION: ${DEMO_MODE_ALLOW_IN_PRODUCTION:-false}
+  LANGUAGE_SERVICE_URL: http://language-ai:8000
+  INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Definí INTERNAL_SERVICE_TOKEN}
+  RATE_LIMIT_TRANSLATIONS_PER_MINUTE: ${RATE_LIMIT_TRANSLATIONS_PER_MINUTE:-}
+  RATE_LIMIT_TRANSLATIONS_PER_DAY: ${RATE_LIMIT_TRANSLATIONS_PER_DAY:-}
+  OPENAPI_ENABLED: 'false'
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+  PUSH_SUBSCRIPTION_ENCRYPTION_KEY: ${PUSH_SUBSCRIPTION_ENCRYPTION_KEY:-}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    build: { context: ./backend, dockerfile: ../docker/backend/Dockerfile, target: migrate }
+    environment: *backend-env
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: 'no'
+
+  language-ai:
+    build: { context: ./services/language-ai, dockerfile: ../../docker/language-ai/Dockerfile, target: prod }
+    restart: unless-stopped
+    # Lista explícita: nunca DATABASE_URL ni credenciales de Google.
+    environment:
+      APP_ENV: production
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      TRANSLATION_PROVIDER: ${TRANSLATION_PROVIDER:-demo}
+      CONTENT_PROVIDER: ${CONTENT_PROVIDER:-demo}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_STRUCTURED_OUTPUT: ${LLM_STRUCTURED_OUTPUT:-}
+      LLM_PROVIDER_LABEL: ${LLM_PROVIDER_LABEL:-}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-}
+      LLM_PRICE_INPUT_PER_MTOK: ${LLM_PRICE_INPUT_PER_MTOK:-}
+      LLM_PRICE_OUTPUT_PER_MTOK: ${LLM_PRICE_OUTPUT_PER_MTOK:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks: [services]
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  backend:
+    build: { context: ./backend, dockerfile: ../docker/backend/Dockerfile, target: prod }
+    restart: unless-stopped
+    environment: *backend-env
+    networks: [data, services, edge]
+    depends_on:
+      postgres: { condition: service_healthy }
+      language-ai: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+
+  web:
+    build: { context: ./frontend, dockerfile: ../docker/frontend/Dockerfile, target: prod }
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+      ACME_EMAIL: ${ACME_EMAIL:?Definí ACME_EMAIL}
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+      - '${HTTPS_PORT:-443}:443/udp'
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    depends_on:
+      backend: { condition: service_healthy }
+
+networks:
+  # PostgreSQL sin salida a Internet ni acceso desde el proxy.
+  data: { internal: true }
+  # El servicio lingüístico necesita salir a Internet (proveedor de IA).
+  services: {}
+  edge: {}
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

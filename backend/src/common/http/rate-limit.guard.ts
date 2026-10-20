@@ -28,3 +28,9 @@ export const EXPORTS_PER_HOUR = 10;
 
 /** Ruta de exportación: además del límite general, EXPORTS_PER_HOUR por usuario. */
 export const ExportRoute = (): MethodDecorator & ClassDecorator => SetMetadata(IS_EXPORT_ROUTE, true);
+
+export const IS_PUSH_TEST_ROUTE = 'tipi:isPushTestRoute';
+/** Notificaciones de prueba por persona y por hora. */
+export const PUSH_TESTS_PER_HOUR = 10;
+
+export const PushTestRoute = (): MethodDecorator & ClassDecorator => SetMetadata(IS_PUSH_TEST_ROUTE, true);
