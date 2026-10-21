@@ -81,7 +81,7 @@
 
 Ideas aprobadas o en discusión, todavía sin implementar. Cada una se planifica y documenta al tomarla.
 
-1. ✅ **Hecho (rama `notificaciones-bienvenida`). Ofrecer las notificaciones al empezar** (pedido después del primer despliegue, 2026-10-21). Hoy quedan en Más → Configuración y casi nadie las encuentra.
+1. **Ofrecer las notificaciones al empezar** (pedido después del primer despliegue, 2026-10-21). Hoy quedan en Más → Configuración y casi nadie las encuentra.
    - Paso 3 de la bienvenida: "¿Te avisamos cuando tengas palabras para repasar?", con la hora ya elegida (editable), **Sí, avisame** (activa, pide el permiso y guarda la hora en el mismo toque) y **Ahora no**.
    - El permiso del navegador solo se pide desde un toque del usuario, nunca al cargar.
    - iPhone sin la app instalada: en vez del botón, cómo instalarla (Compartir → Agregar a inicio); sin botones que no funcionan.
