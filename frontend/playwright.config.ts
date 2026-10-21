@@ -68,6 +68,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     acceptDownloads: true,
+    // Chromium completo (headless nuevo), no el headless shell: en el shell `Notification.permission`
+    // queda en `denied` aunque se conceda, y la bienvenida no ofrecería los recordatorios como a una persona.
+    channel: 'chromium',
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
       : {},
