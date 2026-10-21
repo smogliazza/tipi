@@ -76,3 +76,15 @@
 ## Fase 7 — PWA y despliegue
 
 **Entregables:** evaluación PWA (manifest, service worker, offline de solo lectura), Web Push si es viable (con `push_subscriptions`), `docs/operations/deployment.md` y `backup-restore.md`, revisión de costes y dependencias, verificación de que la API sirve a clientes móviles.
+
+## Próximas mejoras (backlog)
+
+Ideas aprobadas o en discusión, todavía sin implementar. Cada una se planifica y documenta al tomarla.
+
+1. **Ofrecer las notificaciones al empezar** (pedido después del primer despliegue, 2026-10-21). Hoy quedan en Más → Configuración y casi nadie las encuentra.
+   - Paso 3 de la bienvenida: "¿Te avisamos cuando tengas palabras para repasar?", con la hora ya elegida (editable), **Sí, avisame** (activa, pide el permiso y guarda la hora en el mismo toque) y **Ahora no**.
+   - El permiso del navegador solo se pide desde un toque del usuario, nunca al cargar.
+   - iPhone sin la app instalada: en vez del botón, cómo instalarla (Compartir → Agregar a inicio); sin botones que no funcionan.
+   - Quien ya pasó la bienvenida: una sola invitación discreta, por ejemplo al terminar la primera práctica.
+   - Sin cambios de backend ni de base: activar ya guarda la suscripción y la hora.
+2. **Contenido compartido entre usuarios para bajar el gasto de IA** (en discusión). Traducciones con caché sin vencimiento práctico y un banco de ejercicios compartido por palabra y significado (hasta ~5 variantes por tipo, rotando). En PostgreSQL (JSONB), sin otra base de datos. Requiere ADR antes de implementar.
