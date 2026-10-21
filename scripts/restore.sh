@@ -16,8 +16,10 @@ DUMP=${1:?Uso: scripts/restore.sh [--check] <archivo.dump>}
 COMPOSE_FILE=${COMPOSE_FILE:-compose.prod.yaml}
 ENV_FILE=${ENV_FILE:-.env.prod}
 [ -f "$ENV_FILE" ] || { echo "Falta $ENV_FILE" >&2; exit 1; }
-ENV_PATH=$ENV_FILE; case "$ENV_PATH" in */*) ;; *) ENV_PATH="./$ENV_PATH" ;; esac
-set -a; . "$ENV_PATH"; set +a
+. scripts/lib/env.sh
+POSTGRES_USER=$(env_value "$ENV_FILE" POSTGRES_USER)
+POSTGRES_DB=$(env_value "$ENV_FILE" POSTGRES_DB)
+SITE_ADDRESS=$(env_value "$ENV_FILE" SITE_ADDRESS)
 compose() { docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
 psql_admin() { compose exec -T postgres psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres "$@"; }
 
