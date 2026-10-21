@@ -13,6 +13,8 @@ import { errorMessage } from '../../lib/api/client';
 import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { Me } from '../../lib/api/types';
 import { detectTimeZone, supportedTimeZones } from '../../lib/format/dates';
+import { NotificationOffer } from '../notifications/NotificationOffer';
+import { useOfferState } from '../notifications/notificationOffer';
 import { useMe } from '../session/useMe';
 import { languageName, useLanguages } from '../shared/useLanguages';
 
@@ -24,7 +26,7 @@ const languagesSchema = z
   });
 type LanguagesForm = z.infer<typeof languagesSchema>;
 
-function LanguagesStep({ me, onNext }: { me: Me; onNext: (value: LanguagesForm) => void }) {
+function LanguagesStep({ me, total, onNext }: { me: Me; total: number; onNext: (value: LanguagesForm) => void }) {
   const languages = useLanguages();
   const form = useForm<LanguagesForm>({
     resolver: zodResolver(languagesSchema),
@@ -41,7 +43,7 @@ function LanguagesStep({ me, onNext }: { me: Me; onNext: (value: LanguagesForm) 
 
   return (
     <form onSubmit={form.handleSubmit(onNext)} noValidate className="flex flex-col gap-5">
-      <h2 className="text-xl font-semibold">Paso 1 de 2 · Tus idiomas</h2>
+      <h2 className="text-xl font-semibold">Paso 1 de {total} · Tus idiomas</h2>
       <SelectField label="Tu idioma nativo" {...form.register('nativeLanguage')}>
         {languages.data.data.map((language) => (
           <option key={language.code} value={language.code}>
@@ -69,12 +71,14 @@ function LanguagesStep({ me, onNext }: { me: Me; onNext: (value: LanguagesForm) 
 
 function ReviewStep({
   languages,
+  total,
   onBack,
   onFinish,
   busy,
   error,
 }: {
   languages: LanguagesForm;
+  total: number;
   onBack: () => void;
   onFinish: (timezone: string) => void;
   busy: boolean;
@@ -86,7 +90,7 @@ function ReviewStep({
 
   return (
     <div className="flex flex-col gap-5">
-      <h2 className="text-xl font-semibold">Paso 2 de 2 · Cómo funciona el repaso</h2>
+      <h2 className="text-xl font-semibold">Paso 2 de {total} · Cómo funciona el repaso</h2>
       <p>
         Vas a aprender <strong>{languageName(names, languages.learningLanguage)}</strong> desde{' '}
         <strong>{languageName(names, languages.nativeLanguage)}</strong>.
@@ -129,9 +133,22 @@ function ReviewStep({
   );
 }
 
-/** Onboarding de dos pasos (flujo A): idiomas y explicación del repaso + zona horaria. */
+/**
+ * Onboarding (flujo A): idiomas, explicación del repaso + zona horaria y, si este dispositivo
+ * puede recibirlos, el recordatorio diario (backlog 1). El tercer paso se saltea si no aplica.
+ */
 export function OnboardingPage() {
   const me = useMe().data;
+  if (!me) return null;
+  return <Onboarding me={me} />;
+}
+
+function Onboarding({ me }: { me: Me }) {
+  const offer = useOfferState(me);
+  const withReminders = offer === 'offer' || offer === 'install-ios';
+  const total = withReminders ? 3 : 2;
+  // Se fija al entrar al paso 3: activar cambia `me` y no debe volver a un paso anterior.
+  const [reminders, setReminders] = useState<'offer' | 'install-ios' | null>(null);
   const navigate = useNavigate();
   const client = useQueryClient();
   const [languages, setLanguages] = useState<LanguagesForm | null>(null);
@@ -143,30 +160,38 @@ export function OnboardingPage() {
       return endpoints.updateMe({ timezone, onboardingCompleted: true });
     },
     onSuccess: (updated) => {
+      if (offer === 'offer' || offer === 'install-ios') setReminders(offer);
       client.setQueryData(queryKeys.me, updated);
       void client.invalidateQueries({ queryKey: queryKeys.vocabularyLists });
-      void navigate('/app', { replace: true });
+      if (!withReminders) void navigate('/app', { replace: true });
     },
   });
 
-  if (!me) return null;
-  if (me.onboardingCompleted) return <Navigate to="/app" replace />;
+  if (me.onboardingCompleted && reminders === null) return <Navigate to="/app" replace />;
 
   return (
     <main id="main" className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-10">
       <Wordmark />
       <PageHeading title={`¡Hola, ${me.displayName}!`} />
       <Card>
-        {languages ? (
+        {reminders ? (
+          <NotificationOffer
+            me={me}
+            state={reminders}
+            title="Paso 3 de 3 · ¿Te avisamos cuando tengas palabras para repasar?"
+            onDone={() => void navigate('/app', { replace: true })}
+          />
+        ) : languages ? (
           <ReviewStep
             languages={languages}
+            total={total}
             onBack={() => setLanguages(null)}
             onFinish={(timezone) => finish.mutate({ me, timezone })}
             busy={finish.isPending}
             error={finish.error}
           />
         ) : (
-          <LanguagesStep me={me} onNext={setLanguages} />
+          <LanguagesStep me={me} total={total} onNext={setLanguages} />
         )}
       </Card>
     </main>

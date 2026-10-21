@@ -5,56 +5,11 @@ import type { Me } from '../../lib/api/types';
 import { mockApi, type MockRequest } from '../../test/api-mock';
 import { expectNoA11yViolations } from '../../test/axe';
 import { LANGUAGES, makeMe } from '../../test/fixtures';
+import { ENDPOINT, fakeBrowser } from '../../test/fakePush';
 import { renderApp } from '../../test/render';
 
-const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/abc';
 // "AQAB" en base64url → bytes [1, 0, 1].
 const CONFIG = { enabled: true, publicKey: 'AQAB' };
-
-/** Navegador con Web Push simulado. */
-function fakeBrowser(
-  permission: NotificationPermission = 'granted',
-  subscribed = false,
-  options: { serverKey?: number[]; subscribeError?: Error } = {},
-) {
-  let current: {
-    endpoint: string;
-    options: { applicationServerKey: ArrayBuffer | null };
-    toJSON: () => unknown;
-    unsubscribe: () => Promise<boolean>;
-  } | null = null;
-  const unsubscribe = vi.fn(() => {
-    current = null;
-    return Promise.resolve(true);
-  });
-  const make = (key: number[] | null = null) => ({
-    endpoint: ENDPOINT,
-    options: { applicationServerKey: key ? new Uint8Array(key).buffer : null },
-    toJSON: () => ({ endpoint: ENDPOINT, keys: { p256dh: 'BPub', auth: 'auth1' } }),
-    unsubscribe,
-  });
-  if (subscribed) current = make(options.serverKey ?? null);
-  const subscribe = vi.fn(() => {
-    if (options.subscribeError) return Promise.reject(options.subscribeError);
-    current = make([1, 0, 1]);
-    return Promise.resolve(current);
-  });
-  const registration = {
-    pushManager: { getSubscription: () => Promise.resolve(current), subscribe },
-  };
-  const requestPermission = vi.fn(() => Promise.resolve(permission));
-  vi.stubGlobal('PushManager', class {});
-  vi.stubGlobal('Notification', { permission: 'default', requestPermission });
-  Object.defineProperty(navigator, 'serviceWorker', {
-    configurable: true,
-    value: {
-      getRegistration: () => Promise.resolve(registration),
-      register: () => Promise.resolve(registration),
-      ready: Promise.resolve(registration),
-    },
-  });
-  return { subscribe, unsubscribe, requestPermission };
-}
 
 function api(me: Me = makeMe()) {
   return mockApi({

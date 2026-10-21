@@ -13,6 +13,7 @@ import { endpoints, queryKeys } from '../../lib/api/endpoints';
 import type { AttemptResult, Me, PracticeSession, SessionItem } from '../../lib/api/types';
 import { formatDateTime, formatRelative } from '../../lib/format/dates';
 import { playSound } from '../../lib/sound/sounds';
+import { NotificationInvite } from '../notifications/NotificationInvite';
 import { useMe } from '../session/useMe';
 import { LanguageChips } from '../shared/LanguageChips';
 import { ReportExercise } from './ReportExercise';
@@ -305,63 +306,66 @@ function Summary({ sessionId, me, onRestart }: { sessionId: string; me: Me; onRe
   const ratio = data.answeredCount > 0 ? data.correctCount / data.answeredCount : 0;
   const stars = data.answeredCount === 0 ? 0 : ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1;
   return (
-    <Card>
-      <div className="flex flex-col items-center gap-3 text-center">
-        <div className="flex gap-1" role="img" aria-label={`${stars} de 3 estrellas`}>
-          {[1, 2, 3].map((value) => (
-            <Star
-              key={value}
-              aria-hidden
-              className={`size-12 ${value <= stars ? 'animate-pop fill-sun text-sun' : 'text-line'}`}
-              style={{ animationDelay: `${value * 120}ms` }}
-            />
-          ))}
+    <>
+      <Card>
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="flex gap-1" role="img" aria-label={`${stars} de 3 estrellas`}>
+            {[1, 2, 3].map((value) => (
+              <Star
+                key={value}
+                aria-hidden
+                className={`size-12 ${value <= stars ? 'animate-pop fill-sun text-sun' : 'text-line'}`}
+                style={{ animationDelay: `${value * 120}ms` }}
+              />
+            ))}
+          </div>
+          <h2 ref={headingRef} tabIndex={-1} className="font-display text-3xl font-semibold outline-none">
+            {data.status === 'completed' ? '¡Terminaste la sesión!' : 'Terminaste antes'}
+          </h2>
+          <p className="text-lg">
+            Respondiste {data.answeredCount} de {data.plannedCount}
+            {data.answeredCount > 0 && <> · {data.correctCount} bien</>}.
+          </p>
         </div>
-        <h2 ref={headingRef} tabIndex={-1} className="font-display text-3xl font-semibold outline-none">
-          {data.status === 'completed' ? '¡Terminaste la sesión!' : 'Terminaste antes'}
-        </h2>
-        <p className="text-lg">
-          Respondiste {data.answeredCount} de {data.plannedCount}
-          {data.answeredCount > 0 && <> · {data.correctCount} bien</>}.
-        </p>
-      </div>
-      <ul className="mt-5 flex flex-col gap-2">
-        {data.items.map((item) => (
-          <li
-            key={item.vocabularyId}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface-muted px-4 py-3"
-          >
-            <Link
-              to={`/app/biblioteca/${item.vocabularyId}`}
-              className="flex items-center gap-2 font-display text-lg font-semibold"
+        <ul className="mt-5 flex flex-col gap-2">
+          {data.items.map((item) => (
+            <li
+              key={item.vocabularyId}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface-muted px-4 py-3"
             >
-              {item.answered && item.isCorrect && <CheckCircle2 className="size-5 text-accent-text" aria-hidden />}
-              {item.term}
-            </Link>
-            <span className="text-muted">
-              {!item.answered
-                ? 'Sin responder'
-                : item.isCorrect
-                  ? `Bien${item.grade === 'easy' ? ' (fácil)' : item.grade === 'hard' ? ' (te costó)' : ''}`
-                  : 'Para repasar pronto'}
-              {item.nextReviewAt && !item.isExtraPractice && (
-                <> · próximo repaso {formatDateTime(item.nextReviewAt, me.timezone)}</>
-              )}
-              {item.isExtraPractice && <> · práctica extra</>}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <Button onClick={onRestart}>Practicar otra vez</Button>
-        <LinkButton to="/app" variant="secondary">
-          Volver a traducir
-        </LinkButton>
-        <LinkButton to="/app/progreso" variant="secondary">
-          Ver tu progreso
-        </LinkButton>
-      </div>
-    </Card>
+              <Link
+                to={`/app/biblioteca/${item.vocabularyId}`}
+                className="flex items-center gap-2 font-display text-lg font-semibold"
+              >
+                {item.answered && item.isCorrect && <CheckCircle2 className="size-5 text-accent-text" aria-hidden />}
+                {item.term}
+              </Link>
+              <span className="text-muted">
+                {!item.answered
+                  ? 'Sin responder'
+                  : item.isCorrect
+                    ? `Bien${item.grade === 'easy' ? ' (fácil)' : item.grade === 'hard' ? ' (te costó)' : ''}`
+                    : 'Para repasar pronto'}
+                {item.nextReviewAt && !item.isExtraPractice && (
+                  <> · próximo repaso {formatDateTime(item.nextReviewAt, me.timezone)}</>
+                )}
+                {item.isExtraPractice && <> · práctica extra</>}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <Button onClick={onRestart}>Practicar otra vez</Button>
+          <LinkButton to="/app" variant="secondary">
+            Volver a traducir
+          </LinkButton>
+          <LinkButton to="/app/progreso" variant="secondary">
+            Ver tu progreso
+          </LinkButton>
+        </div>
+      </Card>
+      {data.answeredCount > 0 && <NotificationInvite me={me} />}
+    </>
   );
 }
 
