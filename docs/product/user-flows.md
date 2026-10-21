@@ -31,9 +31,10 @@ La cabecera muestra la racha solo si es mayor que cero (sin culpas por cortarla)
 1. La persona entra a la **landing**: una explicación breve ("Traducí algo hoy y practicalo para recordarlo") y un ejemplo visual del recorrido traducir → practicar.
 2. Puede **probar el modo demo** sin cuenta, si el servidor tiene `DEMO_MODE=true`. El modo demo usa una cuenta de demostración identificada y datos de ejemplo; todo está marcado con la etiqueta "Modo demo".
 3. Para guardar vocabulario propio y sincronizar progreso, elige **Continuar con Google**.
-4. Al volver del login por primera vez, ve un **onboarding de dos pasos**:
+4. Al volver del login por primera vez, ve un **onboarding de dos o tres pasos**:
    1. Idioma nativo e idioma que aprende (preseleccionados: español → inglés; cambiables).
    2. Cómo funciona el repaso: "Vas a ver cada palabra de nuevo justo antes de que se te olvide; podés practicar cuando quieras". Se confirma la zona horaria detectada por el navegador.
+   3. **Recordatorios** (solo si el servidor tiene Web Push y este dispositivo puede recibirlos): "¿Te avisamos cuando tengas palabras para repasar?", con la hora editable (19:00 por defecto). **Sí, avisame** pide el permiso en ese toque, suscribe el navegador y guarda la hora; **Ahora no** sigue sin preguntar nada. En iPhone sin la app instalada explica cómo instalarla en lugar de mostrar el botón.
 5. Llega al **inicio** (Traducir) con el traductor enfocado.
 
 Errores contemplados: la persona cancela en Google → vuelve a la landing con el aviso "Cancelaste el inicio de sesión"; el `state` OAuth no coincide o expiró → "No pudimos verificar el inicio de sesión, probá de nuevo"; Google no está configurado → el botón se reemplaza por un aviso explícito (no hay botón falso).
@@ -69,7 +70,7 @@ Errores contemplados: proveedor caído o timeout → "No pudimos traducir ahora.
    - **Significado en contexto**: elegir qué sentido tiene la palabra en un escenario breve.
 4. Al responder, el servidor evalúa y devuelve si fue correcta, la respuesta esperada y una explicación breve. Si fue incorrecta, la corrección es amable ("Casi: era *bark*. En esta frase significa ladrar").
 5. Si fue correcta, la persona puede indicar opcionalmente cómo le resultó: **Me costó** / **Bien** (predeterminado) / **Fácil**. Si no elige nada, se toma "Bien".
-6. Al terminar se muestra el **resumen**: de una a tres estrellas según la proporción de aciertos, palabras practicadas y cuándo es la próxima revisión de cada una (en la zona horaria del usuario). No hay puntos inventados ni rankings.
+6. Al terminar se muestra el **resumen**: de una a tres estrellas según la proporción de aciertos, palabras practicadas y cuándo es la próxima revisión de cada una (en la zona horaria del usuario). No hay puntos inventados ni rankings. Si este dispositivo puede recibir notificaciones y todavía no se le ofrecieron, debajo aparece **una sola vez** "¿Te recordamos cuándo repasar?" (Sí, avisame / Ahora no). La respuesta se recuerda en el dispositivo (`localStorage`, clave `tipi.notify-asked`).
 7. Si la persona abandona la sesión a la mitad, lo respondido queda guardado y la sesión se marca como abandonada; nada se pierde.
 
 Errores contemplados: no hay palabras guardadas → estado vacío con invitación a traducir; el servicio lingüístico no está disponible → se usan ejercicios de respaldo generados de forma determinista a partir del propio vocabulario (sin IA, identificados como tales); conexión perdida a mitad de respuesta → reintento seguro gracias a la clave de idempotencia.

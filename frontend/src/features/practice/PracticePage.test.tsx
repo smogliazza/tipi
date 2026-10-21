@@ -5,6 +5,7 @@ import type { AttemptResult, PracticeSession, Progress, SessionItem } from '../.
 import { apiError, LAYOUT_DEFAULTS, mockApi, type MockRequest } from '../../test/api-mock';
 import { expectNoA11yViolations } from '../../test/axe';
 import { LANGUAGES, makeMe } from '../../test/fixtures';
+import { fakeBrowser, restoreBrowser } from '../../test/fakePush';
 import { renderApp } from '../../test/render';
 
 const CHOICE: SessionItem = {
@@ -275,6 +276,38 @@ describe('Práctica', () => {
     expect(await screen.findByRole('heading', { name: 'Terminaste antes' })).toBeInTheDocument();
     expect(screen.getByText('Sin responder', { exact: false })).toBeInTheDocument();
     expect(mock.callsTo('POST', '/practice-sessions/session-1/finish')).toHaveLength(1);
+  });
+
+  it('al terminar, invita una sola vez a activar los recordatorios (backlog 1)', async () => {
+    const browser = fakeBrowser();
+    const finished = {
+      'GET /me': { body: makeMe() },
+      'GET /practice-sessions/current': {
+        body: {
+          session: session([
+            { ...CHOICE, answered: true },
+            { ...CLOZE, answered: true },
+          ]),
+        },
+      },
+      'GET /practice-sessions/session-1/summary': { body: SUMMARY },
+      'GET /push/config': { body: { enabled: true, publicKey: 'AQAB' } },
+    };
+    mockApi(finished);
+    const first = renderApp('/app/practica');
+    expect(await screen.findByRole('heading', { name: '¿Te recordamos cuándo repasar?' })).toBeInTheDocument();
+    await expectNoA11yViolations();
+    await userEvent.click(screen.getByRole('button', { name: 'Ahora no' }));
+    expect(screen.queryByRole('heading', { name: '¿Te recordamos cuándo repasar?' })).not.toBeInTheDocument();
+    expect(browser.requestPermission).not.toHaveBeenCalled();
+    first.unmount();
+
+    // En la próxima práctica ya no se ofrece.
+    renderApp('/app/practica');
+    expect(await screen.findByRole('heading', { name: '¡Terminaste la sesión!' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: '¿Te recordamos cuándo repasar?' })).not.toBeInTheDocument();
+    restoreBrowser();
+    localStorage.clear();
   });
 
   it('recuerdo: muestra el significado y la persona se autoevalúa', async () => {

@@ -32,14 +32,17 @@ test('Google simulado: entrar, configurar, traducir, guardar, practicar, reporta
   await expect(page.getByRole('heading', { name: 'Google simulado (solo pruebas)' })).toBeVisible();
   await page.getByRole('button', { name: 'Ana Prueba (ana.e2e@example.com)' }).click();
 
-  // Bienvenida en dos pasos.
-  await expect(page.getByRole('heading', { name: 'Paso 1 de 2 · Tus idiomas' })).toBeVisible();
+  // Bienvenida: idiomas, repaso y (con Web Push en el servidor) recordatorios.
+  await expect(page.getByRole('heading', { name: 'Paso 1 de 3 · Tus idiomas' })).toBeVisible();
   await expectAccessible(page);
   await page.getByLabel('Tu idioma nativo').selectOption('es');
   await page.getByLabel('El idioma que estás aprendiendo').selectOption('en');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByLabel('Tu zona horaria').selectOption('America/Montevideo');
   await page.getByRole('button', { name: 'Empezar' }).click();
+  await expect(page.getByRole('heading', { name: /^Paso 3 de 3/ })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Ahora no' }).click();
 
   // Traducir (demo identificado) y guardar.
   await expect(page.getByRole('heading', { level: 1, name: '¿Qué querés aprender hoy?' })).toBeVisible();
