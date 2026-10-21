@@ -232,8 +232,8 @@ Evalúa una respuesta abierta con una rúbrica y devuelve una **propuesta**: `{ 
 
 ## Prompts versionados
 
-- Ubicación: `services/language-ai/app/prompts/<tarea>/v<N>.md` (por ejemplo, `translate/v1.md`, `exercises/v1.md`), con un encabezado que documenta propósito, entradas, salida esperada y cambios respecto a la versión anterior.
-- La versión activa por tarea se configura (`PROMPT_VERSION_TRANSLATE=v1`…) y se devuelve en `usage.prompt_version`.
+- Ubicación: `services/language-ai/app/prompts/<tarea>/v<N>.md` (por ejemplo, `translate/v1.md`, `exercises/v2.md`), con un encabezado que documenta propósito, entradas, salida esperada y cambios respecto a la versión anterior.
+- La versión activa por tarea se configura (`PROMPT_VERSION_TRANSLATE=v1`…) y se devuelve en `usage.prompt_version`. Ejercicios usa `v2` por defecto: el sentido a practicar es siempre `meaning`, aunque no sea el más común.
 - Si una versión configurada no existe, el servicio no arranca.
 - Al regenerar, el mensaje de usuario agrega los problemas detectados (nunca la salida anterior completa).
 - Casos de evaluación reproducibles en `services/language-ai/tests/eval_cases/`; los tests de contrato usan fixtures (sin tokens). Las evaluaciones contra proveedores reales se ejecutan a mano con `make eval-language` y su resultado se guarda en `docs/architecture/ai-evaluations/`.

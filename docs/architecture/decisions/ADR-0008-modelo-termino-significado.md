@@ -18,11 +18,13 @@ Opción 2. Cada elemento de vocabulario tiene:
 
 - `learning_language_code` y `native_language_code` (pares distintos entre sí);
 - `term`: palabra o expresión en el idioma que se aprende;
-- `meaning`: traducción principal al idioma nativo;
+- `meaning`: el significado que se practica. Por defecto, la traducción principal; buscando hacia el idioma nativo, la persona puede elegir otro de los sentidos (agregado 2026-10-21);
 - `senses`: lista JSONB validada de sentidos alternativos;
 - `lookup_direction`: `to_native` o `to_learning` (cómo la buscó la persona).
 
 Al guardar desde una traducción, el backend mapea el resultado: si la persona tradujo hacia el idioma que aprende, `term` es la traducción principal y `meaning` es lo que escribió; si tradujo hacia su idioma nativo, al revés.
+
+**Elegir el significado (agregado 2026-10-21).** Buscando hacia el idioma nativo, los sentidos están en el idioma de la persona y son significados posibles: puede elegir con cuál guardar la palabra. Los demás quedan en `senses` (sirven de distractores). El backend reconoce el origen de la traducción también para un sentido no principal, pero los ejemplos de la traducción (que ilustran la principal) no heredan ese origen y el cliente no los envía. Cambiar `meaning` de una palabra guardada conserva su calendario y retira los ejercicios guardados (practicaban el significado anterior). Una palabra sigue teniendo un solo significado; varios por palabra queda en el backlog (implementation-plan, punto 3).
 
 ## Consecuencias
 

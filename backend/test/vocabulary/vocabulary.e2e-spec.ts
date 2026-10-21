@@ -242,6 +242,37 @@ describe('GET/PATCH/DELETE /vocabulary/:id', () => {
     ]);
   });
 
+  it('cambiar el significado retira los ejercicios del significado anterior; lo demás no', async () => {
+    const session = await signedIn();
+    const id = (await save(session, BARK)).body.id as string;
+    const exercise = await t.prisma.exercise.create({
+      data: {
+        vocabularyItemId: id,
+        type: 'recall',
+        prompt: { term: 'bark' },
+        solution: { expected_meaning: 'ladrar' },
+        explanation: 'x',
+        schemaVersion: 'exercise-v1',
+        origin: 'fallback',
+      },
+    });
+    const patch = (data: Record<string, unknown>) =>
+      request(t.server).patch(`/api/v1/vocabulary/${id}`).set(session.headers).send(data).expect(200);
+
+    // Mismo significado (otra capitalización) o solo notas: el ejercicio sigue activo.
+    await patch({ meaning: 'Ladrar', notes: 'otra nota' });
+    expect((await t.prisma.exercise.findUniqueOrThrow({ where: { id: exercise.id } })).retiredAt).toBeNull();
+
+    await patch({ meaning: 'corteza', examples: [] });
+    const retired = await t.prisma.exercise.findUniqueOrThrow({ where: { id: exercise.id } });
+    expect(retired.retiredAt).not.toBeNull();
+    // El calendario de la palabra no cambia.
+    expect(await t.prisma.reviewState.findUniqueOrThrow({ where: { vocabularyItemId: id } })).toMatchObject({
+      step: 0,
+      isSuspended: false,
+    });
+  });
+
   it('archivar suspende los repasos y desarchivar los reanuda', async () => {
     const session = await signedIn();
     const id = (await save(session, BARK)).body.id as string;

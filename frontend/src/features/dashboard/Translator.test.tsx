@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Translation } from '../../lib/api/types';
 import { apiError, LAYOUT_DEFAULTS, mockApi, type MockRequest } from '../../test/api-mock';
 import { expectNoA11yViolations } from '../../test/axe';
-import { LANGUAGES, makeItem, makeMe, page } from '../../test/fixtures';
+import { LANGUAGES, makeDetail, makeItem, makeMe, page } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
 
 function translation(overrides: Partial<Translation> = {}): Translation {
@@ -55,7 +55,7 @@ describe('Traductor', () => {
     await userEvent.type(within(section).getByRole('textbox', { name: /Texto a traducir/ }), ' bark ');
     await userEvent.click(within(section).getByRole('button', { name: 'Traducir' }));
 
-    expect(await within(section).findByText('ladrar')).toBeInTheDocument();
+    expect(await within(section).findByRole('radio', { name: /^ladrar/ })).toBeChecked();
     expect(within(section).getByText('verbo')).toBeInTheDocument();
     expect(within(section).getByText('Modo demo')).toBeInTheDocument();
     expect(within(section).getByText('corteza (de un árbol)')).toBeInTheDocument();
@@ -117,6 +117,7 @@ describe('Traductor', () => {
   it('si ya está guardada, enlaza a la biblioteca en vez de ofrecer guardar', async () => {
     mockApi({
       ...BASE,
+      'GET /vocabulary/abc': { body: makeDetail({ id: 'abc', meaning: 'ladrar' }) },
       'POST /translations': {
         body: translation({ saveHint: { ...translation().saveHint!, alreadySavedId: 'abc' } }),
       },
@@ -146,7 +147,7 @@ describe('Traductor', () => {
     await userEvent.click(within(section).getByRole('button', { name: 'Traducir' }));
     expect(await within(section).findByText('Esa palabra no está en el diccionario de la demo')).toBeInTheDocument();
     await userEvent.click(within(section).getByRole('button', { name: 'bark' }));
-    expect(await within(section).findByText('ladrar')).toBeInTheDocument();
+    expect(await within(section).findByRole('radio', { name: /^ladrar/ })).toBeChecked();
     expect(mock.callsTo('POST', '/translations')[1]?.body).toMatchObject({ text: 'bark' });
   });
 
@@ -211,5 +212,56 @@ describe('Traductor', () => {
     await userEvent.type(within(section).getByRole('textbox', { name: /Texto a traducir/ }), 'cachorro');
     await userEvent.click(within(section).getByRole('button', { name: 'Traducir' }));
     expect(await within(section).findByText('La demo solo traduce entre inglés y español')).toBeInTheDocument();
+  });
+
+  it('elegir otro significado: se guarda y se practica con ese, sin los ejemplos de la principal', async () => {
+    const mock = mockApi({
+      ...BASE,
+      'POST /translations': { body: translation() },
+      'POST /vocabulary': { status: 201, body: makeItem({ meaning: 'corteza (de un árbol)' }) },
+    });
+    renderApp('/app');
+    const section = await translatorSection();
+    await userEvent.type(within(section).getByRole('textbox', { name: /Texto a traducir/ }), 'bark');
+    await userEvent.click(within(section).getByRole('button', { name: 'Traducir' }));
+    const group = await within(section).findByRole('group', { name: '¿Con qué significado la querés practicar?' });
+    await userEvent.click(within(group).getByRole('radio', { name: /corteza/ }));
+    await expectNoA11yViolations();
+    await userEvent.click(within(section).getByRole('button', { name: 'Guardar como «corteza (de un árbol)»' }));
+    expect(await within(section).findByText('¡Guardada!')).toBeInTheDocument();
+    expect(mock.callsTo('POST', '/vocabulary')[0]?.body).toMatchObject({
+      meaning: 'corteza (de un árbol)',
+      partOfSpeech: 'noun',
+      senses: [{ meaning: 'ladrar', partOfSpeech: 'verb' }],
+      examples: [],
+    });
+  });
+
+  it('ya guardada con otro significado: ofrece cambiarlo y conserva la palabra', async () => {
+    const mock = mockApi({
+      ...BASE,
+      'POST /translations': {
+        body: translation({ saveHint: { ...translation().saveHint!, alreadySavedId: 'abc' } }),
+      },
+      'GET /vocabulary/abc': { body: makeDetail({ id: 'abc', meaning: 'ladrar' }) },
+      'PATCH /vocabulary/abc': {
+        body: makeDetail({ id: 'abc', meaning: 'corteza (de un árbol)' }),
+      },
+    });
+    renderApp('/app');
+    const section = await translatorSection();
+    await userEvent.type(within(section).getByRole('textbox', { name: /Texto a traducir/ }), 'bark');
+    await userEvent.click(within(section).getByRole('button', { name: 'Traducir' }));
+    expect(await within(section).findByText(/La practicás como/)).toHaveTextContent('«ladrar»');
+    expect(within(section).queryByRole('button', { name: /^Cambiar a/ })).not.toBeInTheDocument();
+
+    await userEvent.click(within(section).getByRole('radio', { name: /corteza/ }));
+    await userEvent.click(within(section).getByRole('button', { name: 'Cambiar a «corteza (de un árbol)»' }));
+    await waitFor(() => expect(mock.callsTo('PATCH', '/vocabulary/abc')).toHaveLength(1));
+    expect(mock.callsTo('PATCH', '/vocabulary/abc')[0]?.body).toMatchObject({
+      meaning: 'corteza (de un árbol)',
+      examples: [],
+    });
+    expect(await within(section).findByText(/La practicás como/)).toHaveTextContent('«corteza (de un árbol)»');
   });
 });

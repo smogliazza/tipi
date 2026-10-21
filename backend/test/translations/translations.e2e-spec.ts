@@ -377,6 +377,35 @@ describe('guardar desde una traducción (origen verificado)', () => {
     expect(unbacked.body.origin).toBe('manual');
   });
 
+  it('elegir otro sentido de la traducción conserva el origen, pero no hereda los ejemplos', async () => {
+    const session = await signedIn();
+    const translation = await translate(session, {}).expect(200);
+    const example = translation.body.examples[0] as { sentence: string; translation: string };
+    const saved = await request(t.server)
+      .post('/api/v1/vocabulary')
+      .set(session.headers)
+      .send({ ...body, meaning: 'Corteza (de un árbol)', origin: 'provider', examples: [example] })
+      .expect(201);
+    expect(saved.body.origin).toBe('demo');
+    const item = await t.prisma.vocabularyItem.findUniqueOrThrow({
+      where: { id: saved.body.id as string },
+      include: { examples: true },
+    });
+    // Los ejemplos de la traducción ilustran «ladrar»: con «corteza» quedan como propios.
+    expect(item.examples.map((e) => e.origin)).toEqual(['manual']);
+  });
+
+  it('en sentido inverso (es → en) los sentidos no son significados: queda como manual', async () => {
+    const session = await signedIn();
+    await translate(session, {}).expect(200);
+    const saved = await request(t.server)
+      .post('/api/v1/vocabulary')
+      .set(session.headers)
+      .send({ ...body, meaning: 'corteza (de un árbol)', lookupDirection: 'to_learning', origin: 'provider' })
+      .expect(201);
+    expect(saved.body.origin).toBe('manual');
+  });
+
   it('el significado editado no hereda el origen del proveedor', async () => {
     const session = await signedIn();
     await translate(session, {}).expect(200);

@@ -7,7 +7,7 @@
  *
  * Nunca llama a Google ni a proveedores reales: no gasta tokens.
  */
-import { randomBytes } from 'node:crypto';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseEnv } from 'node:util';
@@ -34,6 +34,23 @@ const DATABASE_URL =
 const INTERNAL_SERVICE_TOKEN = randomBytes(24).toString('hex');
 const SESSION_COOKIE_SECRET = randomBytes(24).toString('hex');
 
+/**
+ * Web Push siempre activo en el E2E, con claves VAPID descartables (P-256, como `pnpm push:keys`):
+ * así la bienvenida tiene sus 3 pasos igual en CI que en local, tenga o no claves el .env.
+ */
+function vapidKeys(): { publicKey: string; privateKey: string } {
+  const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const pub = publicKey.export({ format: 'jwk' });
+  const priv = privateKey.export({ format: 'jwk' });
+  const raw = Buffer.concat([
+    Buffer.from([4]),
+    Buffer.from(pub.x as string, 'base64url'),
+    Buffer.from(pub.y as string, 'base64url'),
+  ]);
+  return { publicKey: raw.toString('base64url'), privateKey: priv.d as string };
+}
+const VAPID = vapidKeys();
+
 export default defineConfig({
   testDir: './tests/e2e',
   outputDir: './test-results',
@@ -51,6 +68,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     acceptDownloads: true,
+    // Chromium completo (headless nuevo), no el headless shell: en el shell `Notification.permission`
+    // queda en `denied` aunque se conceda, y la bienvenida no ofrecería los recordatorios como a una persona.
+    channel: 'chromium',
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
       : {},
@@ -127,6 +147,10 @@ export default defineConfig({
         SRS_LADDER: '',
         OPENAPI_ENABLED: 'false',
         CORS_ALLOWED_ORIGINS: '',
+        VAPID_PUBLIC_KEY: VAPID.publicKey,
+        VAPID_PRIVATE_KEY: VAPID.privateKey,
+        VAPID_SUBJECT: 'mailto:e2e@example.com',
+        PUSH_SUBSCRIPTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
         LOG_LEVEL: 'warn',
       },
       reuseExistingServer: false,

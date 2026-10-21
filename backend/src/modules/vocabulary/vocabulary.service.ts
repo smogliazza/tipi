@@ -191,7 +191,10 @@ export class VocabularyService {
   async update(user: User, id: string, input: UpdateVocabularyDto): Promise<VocabularyDetailDto> {
     const now = this.clock.now();
     await this.prisma.$transaction(async (tx) => {
-      const existing = await tx.vocabularyItem.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+      const existing = await tx.vocabularyItem.findFirst({
+        where: { id, userId: user.id },
+        select: { id: true, meaning: true, nativeLanguageCode: true },
+      });
       if (!existing) {
         throw Errors.notFound('No encontramos esa palabra.');
       }
@@ -204,6 +207,15 @@ export class VocabularyService {
           ...(input.archived !== undefined ? { archivedAt: input.archived ? now : null } : {}),
         },
       });
+      const meaningChanged =
+        input.meaning !== undefined &&
+        normalizeTerm(input.meaning, existing.nativeLanguageCode) !==
+          normalizeTerm(existing.meaning, existing.nativeLanguageCode);
+      if (meaningChanged) {
+        // Los ejercicios guardados practican el significado anterior: se retiran (no se borran,
+        // las respuestas pasadas los siguen referenciando) y la próxima práctica genera nuevos.
+        await tx.exercise.updateMany({ where: { vocabularyItemId: id, retiredAt: null }, data: { retiredAt: now } });
+      }
       if (input.examples !== undefined) {
         await tx.vocabularyExample.deleteMany({ where: { vocabularyItemId: id } });
         await tx.vocabularyExample.createMany({
@@ -227,8 +239,10 @@ export class VocabularyService {
 
   /**
    * Origen real de una palabra que dice venir de una traducción: busca en la caché la
-   * traducción que la produjo (misma dirección, término y significado). Sin coincidencia
-   * (consulta larga no cacheada, entrada vencida o contenido editado), es `manual`.
+   * traducción que la produjo (misma dirección y término; el significado es la traducción
+   * principal o uno de sus otros sentidos). Sin coincidencia (consulta larga no cacheada,
+   * entrada vencida o contenido editado), es `manual`. Los ejemplos de la traducción ilustran
+   * la traducción principal: si se eligió otro sentido, no heredan el origen.
    */
   private async verifyOrigin(input: CreateVocabularyDto, now: Date): Promise<VerifiedOrigin> {
     const toNative = input.lookupDirection === 'to_native';
@@ -249,15 +263,23 @@ export class VocabularyService {
     });
     const expected = normalizeTerm(translated, target);
     for (const entry of entries) {
-      const result = entry.result as { primaryTranslation?: unknown; examples?: Array<{ sentence?: unknown }> };
-      if (
-        typeof result.primaryTranslation !== 'string' ||
-        normalizeTerm(result.primaryTranslation, target) !== expected
-      ) {
+      const result = entry.result as {
+        primaryTranslation?: unknown;
+        senses?: Array<{ meaning?: unknown }>;
+        examples?: Array<{ sentence?: unknown }>;
+      };
+      const matches = (value: unknown) => typeof value === 'string' && normalizeTerm(value, target) === expected;
+      const primary = matches(result.primaryTranslation);
+      // Elegir otro sentido solo vale yendo hacia el idioma nativo: ahí los sentidos son significados.
+      if (!primary && !(toNative && (result.senses ?? []).some((sense) => matches(sense.meaning)))) {
         continue;
       }
       const sentences = new Set(
-        (result.examples ?? []).map((example) => example.sentence).filter((s): s is string => typeof s === 'string'),
+        primary
+          ? (result.examples ?? [])
+              .map((example) => example.sentence)
+              .filter((sentence): sentence is string => typeof sentence === 'string')
+          : [],
       );
       return {
         origin: entry.provider === 'demo' ? 'demo' : 'provider',
