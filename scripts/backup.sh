@@ -13,8 +13,11 @@ cd "$(dirname "$0")/.."
 COMPOSE_FILE=${COMPOSE_FILE:-compose.prod.yaml}
 ENV_FILE=${ENV_FILE:-.env.prod}
 [ -f "$ENV_FILE" ] || { echo "Falta $ENV_FILE" >&2; exit 1; }
-ENV_PATH=$ENV_FILE; case "$ENV_PATH" in */*) ;; *) ENV_PATH="./$ENV_PATH" ;; esac
-set -a; . "$ENV_PATH"; set +a
+. scripts/lib/env.sh
+POSTGRES_USER=$(env_value "$ENV_FILE" POSTGRES_USER)
+POSTGRES_DB=$(env_value "$ENV_FILE" POSTGRES_DB)
+BACKUP_DIR=$(env_value "$ENV_FILE" BACKUP_DIR)
+BACKUP_RETENTION_DAYS=$(env_value "$ENV_FILE" BACKUP_RETENTION_DAYS)
 
 BACKUP_DIR=${BACKUP_DIR:-./backups}
 RETENTION=${BACKUP_RETENTION_DAYS:-14}
@@ -22,6 +25,7 @@ STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 TARGET="$BACKUP_DIR/tipi-$STAMP.dump"
 
 mkdir -p "$BACKUP_DIR"
+trap 'rm -f "$TARGET.partial"' EXIT
 chmod 700 "$BACKUP_DIR"
 umask 077
 docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" exec -T postgres \

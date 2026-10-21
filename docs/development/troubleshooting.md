@@ -225,3 +225,11 @@ Desde la Fase 7 (ajustes), "Enviar una de prueba" dice qué pasó, y el backend 
 **Causa:** jsdom trae `undici` 8, que exige Node ≥ 22.19 (usa `zlib.createZstdDecompress`). La CI estaba fijada en Node 22.12.
 
 **Solución:** CI en Node 22.22 y `engines.node` en `>=22.19 <23` (frontend y backend). Las imágenes Docker ya usan `node:22`, que es más nuevo.
+
+## `make prod-backup`: "unbound variable" o "unexpected EOF"
+
+**Síntoma:** `./.env.prod: line 11: $3: unbound variable` (o un error de comillas) al hacer backup o restaurar.
+
+**Causa:** hasta octubre de 2026 los scripts ejecutaban `.env.prod` con bash; un valor con `$`, comillas o espacios (por ejemplo, una contraseña) se interpretaba como código.
+
+**Solución:** los scripts leen el archivo literalmente (`scripts/lib/env.sh`). Con una versión vieja, hacer `git pull`.
