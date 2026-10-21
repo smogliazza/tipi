@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftRight, BookmarkPlus, CheckCircle2, ChevronDown, Languages, Target } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
@@ -16,39 +16,136 @@ import { LearningLanguagePicker, PICKER_ID } from './LearningLanguagePicker';
 
 const MAX_CHARS = 200;
 
-/** Cuerpo para guardar según el saveHint del backend (ADR-0008). */
-function toVocabulary(result: Translation): CreateVocabulary | null {
+type Sense = Translation['senses'][number];
+
+/**
+ * Significados entre los que se puede elegir al guardar: la traducción principal y los otros
+ * sentidos. Solo yendo hacia el idioma nativo (ahí los sentidos son significados, ADR-0008).
+ */
+function meaningOptions(result: Translation): Sense[] {
+  if (result.saveHint?.lookupDirection !== 'to_native') return [];
+  const primary: Sense = {
+    meaning: result.primaryTranslation,
+    partOfSpeech: result.partOfSpeech ?? undefined,
+    register: result.register ?? undefined,
+  };
+  return [primary, ...result.senses];
+}
+
+const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+
+/**
+ * Cuerpo para guardar según el saveHint del backend (ADR-0008), con el significado elegido.
+ * Los demás sentidos quedan como sentidos conocidos (sirven de distractores). Los ejemplos de la
+ * traducción ilustran la traducción principal: con otro sentido no se guardan.
+ */
+function toVocabulary(result: Translation, chosen: string | null): CreateVocabulary | null {
   const hint = result.saveHint;
   if (!hint) return null;
   const toNative = hint.lookupDirection === 'to_native';
+  const options = meaningOptions(result);
+  const pick = options.find((option) => chosen !== null && same(option.meaning, chosen));
+  const isPrimary = !pick || same(pick.meaning, result.primaryTranslation);
   return {
     term: hint.term,
-    meaning: hint.meaning,
+    meaning: isPrimary ? hint.meaning : pick.meaning,
     learningLanguage: hint.learningLanguage,
     nativeLanguage: hint.nativeLanguage,
     lookupDirection: hint.lookupDirection,
-    partOfSpeech: result.partOfSpeech,
-    register: result.register,
+    partOfSpeech: isPrimary ? result.partOfSpeech : (pick.partOfSpeech ?? null),
+    register: isPrimary ? result.register : (pick.register ?? result.register),
     // Los sentidos están en el idioma de destino: solo son significados si el destino es el nativo.
-    senses: toNative ? result.senses : [],
-    examples: result.examples.map(({ sentence, translation }) => ({ sentence, translation })),
+    senses: toNative ? options.filter((option) => option !== (pick ?? options[0])) : [],
+    examples: isPrimary ? result.examples.map(({ sentence, translation }) => ({ sentence, translation })) : [],
     // El backend lo verifica contra la caché de traducciones; el cliente no decide el origen.
     origin: result.mode === 'demo' ? 'demo' : 'provider',
   };
 }
 
+/** Elegir con qué significado se guarda (y se practica) la palabra. */
+function MeaningChoice({
+  options,
+  value,
+  onChange,
+  lang,
+}: {
+  options: Sense[];
+  value: string;
+  onChange: (meaning: string) => void;
+  lang: string;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-1 font-sans text-base font-bold">¿Con qué significado la querés practicar?</legend>
+      <p className="mb-2 text-sm text-muted">Elegí el que corresponde a donde la viste.</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map((option, index) => (
+          <label
+            key={option.meaning}
+            className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border-2 border-line bg-surface px-3 py-2 has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
+          >
+            <input
+              type="radio"
+              name="meaning"
+              value={option.meaning}
+              checked={same(option.meaning, value)}
+              onChange={() => onChange(option.meaning)}
+              className="mt-1 size-4 shrink-0 accent-[var(--tipi-accent)]"
+            />
+            <span>
+              <span lang={lang} className="font-semibold">
+                {option.meaning}
+              </span>
+              {option.partOfSpeech && (
+                <span className="text-muted"> · {PART_OF_SPEECH_LABELS[option.partOfSpeech]}</span>
+              )}
+              {index === 0 && <span className="text-muted"> · la más común</span>}
+              {option.note && <span className="block text-sm text-muted">{option.note}</span>}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function Result({ result }: { result: Translation }) {
   const client = useQueryClient();
   const { notify } = useToast();
-  const body = toVocabulary(result);
+  const options = meaningOptions(result);
+  const [chosen, setChosen] = useState(result.primaryTranslation);
+  const body = toVocabulary(result, chosen);
   const [savedId, setSavedId] = useState<string | null>(result.saveHint?.alreadySavedId ?? null);
   const [justSaved, setJustSaved] = useState(false);
+  // Con qué significado está guardada: lo que se acaba de guardar o, si ya existía, su detalle.
+  const [savedMeaning, setSavedMeaning] = useState<string | null>(null);
+  const existing = useQuery({
+    queryKey: queryKeys.vocabularyItem(savedId ?? ''),
+    queryFn: () => endpoints.vocabularyItem(savedId ?? ''),
+    enabled: savedId !== null && savedMeaning === null && options.length > 1,
+  });
+  const currentMeaning = savedMeaning ?? existing.data?.meaning ?? null;
+  const change = useMutation({
+    mutationFn: (input: CreateVocabulary) =>
+      endpoints.updateVocabulary(savedId ?? '', {
+        meaning: input.meaning,
+        senses: input.senses,
+        examples: input.examples,
+      }),
+    onSuccess: (item) => {
+      playSound('save');
+      notify(`Ahora practicás «${item.term}» como «${item.meaning}».`);
+      setSavedMeaning(item.meaning);
+      void client.invalidateQueries({ queryKey: queryKeys.vocabulary });
+    },
+  });
   const save = useMutation({
     mutationFn: (input: CreateVocabulary) => endpoints.createVocabulary(input),
     onSuccess: (item) => {
       playSound('save');
       notify(`Guardaste «${item.term}». La vas a repasar en unos minutos.`);
       setSavedId(item.id);
+      setSavedMeaning(item.meaning);
       setJustSaved(true);
       void client.invalidateQueries({ queryKey: queryKeys.vocabularyLists });
       void client.invalidateQueries({ queryKey: queryKeys.reviews });
@@ -82,21 +179,25 @@ function Result({ result }: { result: Translation }) {
         </div>
       </div>
 
-      {result.senses.length > 0 && (
-        <div>
-          <h2 className="mb-2 font-sans text-base font-bold">Otros sentidos</h2>
-          <ul className="flex flex-wrap gap-2">
-            {result.senses.map((sense) => (
-              <li key={sense.meaning} lang={target} className="rounded-2xl bg-surface-muted px-3 py-1.5">
-                {sense.meaning}
-                {sense.partOfSpeech && (
-                  <span className="text-muted"> · {PART_OF_SPEECH_LABELS[sense.partOfSpeech]}</span>
-                )}
-                {sense.note && <span className="block text-sm text-muted">{sense.note}</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
+      {body && options.length > 1 ? (
+        <MeaningChoice options={options} value={chosen} onChange={setChosen} lang={target} />
+      ) : (
+        result.senses.length > 0 && (
+          <div>
+            <h2 className="mb-2 font-sans text-base font-bold">Otros sentidos</h2>
+            <ul className="flex flex-wrap gap-2">
+              {result.senses.map((sense) => (
+                <li key={sense.meaning} lang={target} className="rounded-2xl bg-surface-muted px-3 py-1.5">
+                  {sense.meaning}
+                  {sense.partOfSpeech && (
+                    <span className="text-muted"> · {PART_OF_SPEECH_LABELS[sense.partOfSpeech]}</span>
+                  )}
+                  {sense.note && <span className="block text-sm text-muted">{sense.note}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
       )}
 
       {result.examples.length > 0 && (
@@ -120,6 +221,17 @@ function Result({ result }: { result: Translation }) {
               <CheckCircle2 className="size-6" aria-hidden />
               {justSaved ? '¡Guardada!' : 'Ya está en tu biblioteca.'}
             </p>
+            {currentMeaning && options.length > 1 && (
+              <p>
+                La practicás como «<span lang={target}>{currentMeaning}</span>».
+              </p>
+            )}
+            {change.isError && <Alert tone="error">{errorMessage(change.error)}</Alert>}
+            {currentMeaning && !same(currentMeaning, body.meaning) && (
+              <Button onClick={() => change.mutate(body)} busy={change.isPending} className="w-full">
+                Cambiar a «{body.meaning}»
+              </Button>
+            )}
             {justSaved && <p>La vas a poder practicar en unos minutos.</p>}
             <div className="flex flex-wrap items-center gap-3">
               <Link to={`/app/biblioteca/${savedId}`} className="font-bold underline">
@@ -136,7 +248,9 @@ function Result({ result }: { result: Translation }) {
             {save.isError && <Alert tone="error">{errorMessage(save.error)}</Alert>}
             <Button onClick={() => save.mutate(body)} busy={save.isPending} className="w-full">
               <BookmarkPlus className="size-6" aria-hidden />
-              Guardar para practicar
+              {options.length > 1 && !same(chosen, result.primaryTranslation)
+                ? `Guardar como «${body.meaning}»`
+                : 'Guardar para practicar'}
             </Button>
             <p className="text-center text-sm text-muted">
               Se guarda como «{body.term}» = «{body.meaning}».

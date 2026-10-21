@@ -81,10 +81,19 @@
 
 Ideas aprobadas o en discusión, todavía sin implementar. Cada una se planifica y documenta al tomarla.
 
-1. **Ofrecer las notificaciones al empezar** (pedido después del primer despliegue, 2026-10-21). Hoy quedan en Más → Configuración y casi nadie las encuentra.
+1. ✅ **Hecho (PR #17). Ofrecer las notificaciones al empezar** (pedido después del primer despliegue, 2026-10-21). Hoy quedan en Más → Configuración y casi nadie las encuentra.
    - Paso 3 de la bienvenida: "¿Te avisamos cuando tengas palabras para repasar?", con la hora ya elegida (editable), **Sí, avisame** (activa, pide el permiso y guarda la hora en el mismo toque) y **Ahora no**.
    - El permiso del navegador solo se pide desde un toque del usuario, nunca al cargar.
    - iPhone sin la app instalada: en vez del botón, cómo instalarla (Compartir → Agregar a inicio); sin botones que no funcionan.
    - Quien ya pasó la bienvenida: una sola invitación discreta, por ejemplo al terminar la primera práctica.
    - Sin cambios de backend ni de base: activar ya guarda la suscripción y la hora.
-2. **Contenido compartido entre usuarios para bajar el gasto de IA** (en discusión). Traducciones con caché sin vencimiento práctico y un banco de ejercicios compartido por palabra y significado (hasta ~5 variantes por tipo, rotando). En PostgreSQL (JSONB), sin otra base de datos. Requiere ADR antes de implementar.
+2. **Contenido compartido entre usuarios para bajar el gasto de IA** (acordado, falta ADR). Hoy la caché de traducciones ya es compartida pero vence a 30 días y depende del proveedor; los ejercicios son por usuario y hay 1 por tipo.
+   - Traducciones: vencimiento de 180 días que se renueva con cada uso; el proveedor deja de ser parte de la clave.
+   - Banco de ejercicios compartido (sin usuario) por idioma + término + significado: cada persona nunca repite una variante; se genera una nueva solo cuando ya vio todas; tope de 8 por tipo (cubre el recorrido de la escalera, ~4–6 por tipo, con margen). 2–3 variantes por llamada al modelo.
+   - Los reportes retiran la variante para todos. Las palabras agregadas a mano no entran al banco (pueden tener datos personales).
+   - PostgreSQL (JSONB), sin otra base de datos.
+3. **Más de un significado por palabra** (importante, a diseñar con cuidado). Poder practicar, por ejemplo, *bark* = «ladrar» y *bark* = «corteza», cada uno con su calendario.
+   - Hoy hay una sola entrada por palabra (`vocabulary_items_user_term_key`): requiere migración y revisar la exportación, la biblioteca y el detalle.
+   - UI: cómo se muestran dos entradas de la misma palabra sin confundir (biblioteca, contador, "Ya está en tu biblioteca").
+   - Ejercicios: el otro significado de la misma palabra no puede ser distractor ni respuesta ambigua; las preguntas tienen que dejar claro qué sentido se practica.
+   - Antecedente: elegir un significado al guardar (rama `elegir-significado`) ya resuelve el caso de uno solo.

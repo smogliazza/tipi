@@ -49,6 +49,8 @@ Errores contemplados: la persona cancela en Google → vuelve a la landing con e
    - entre 1 y 3 ejemplos naturales con su traducción.
 3. Si el navegador soporta síntesis de voz para el idioma, aparece el botón **Escuchar**. Si no, el botón no se muestra.
 4. Acción principal: **Guardar para practicar**. Acción secundaria: descartar (simplemente se limpia el resultado).
+   - Buscando desde el idioma que se aprende, si hay otros sentidos se elige **con qué significado practicarla** (la más común viene marcada). Con otro sentido, el botón dice **Guardar como «corteza (de un árbol)»**, los ejemplos de la traducción no se guardan y los ejercicios se arman para ese sentido.
+   - Si ya estaba guardada, se ve con qué significado se practica y, al elegir otro, **Cambiar a «…»** (conserva el calendario y renueva los ejercicios).
 5. Al guardar:
    - se crea el elemento de vocabulario con sus sentidos y ejemplos;
    - se crea su estado de repaso con la **primera práctica en 5 minutos**;
