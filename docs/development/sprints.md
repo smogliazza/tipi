@@ -28,10 +28,11 @@ Tamaño: **S** = unas horas · **M** = uno o dos días · **L** = varios días, 
 | [LAN-02](#lan-02--presentación-a-plan-ceibal) | Presentación a Plan Ceibal | Lanzamiento | P1 | M | LAN-01 |
 | [IA-03](#ia-03--medir-uso-y-costo) | Medir uso y costo | Costo de IA | P2 | S | IA-01 |
 | [PRD-01](#prd-01--varios-significados-por-palabra) | Varios significados por palabra | Producto | P2 | L | — |
+| [PRD-02](#prd-02--repaso-del-mes-historia-con-palabras-dominadas) | Repaso del mes: historia con palabras dominadas | Producto | P1 | L | decisiones D1–D4 |
 | [TEC-01](#tec-01--mantenimiento-de-ci-y-dependencias) | Mantenimiento de CI y dependencias | Técnica | P2 | S | — |
 | [TEC-02](#tec-02--actualizaciones-en-pausa) | Actualizaciones en pausa | Técnica | P3 | M | — |
 
-**Orden recomendado:** OPS-01 → OPS-02 → LAN-01 → DOC-01 → IA-01 → IA-02 → OPS-03 / OPS-04 → LAN-02 → el resto.
+**Orden recomendado:** OPS-01 → OPS-02 → LAN-01 → DOC-01 → IA-01 → IA-02 → OPS-03 / OPS-04 → LAN-02 → el resto. PRD-02 puede ir en paralelo a IA-01/IA-02 una vez decididas D1–D4.
 
 ---
 
@@ -178,6 +179,72 @@ Poder practicar *bark* = «ladrar» y *bark* = «corteza» como dos entradas, ca
    - Tests y documentación.
 
 **Listo cuando:** se pueden guardar y practicar los dos sentidos sin preguntas ambiguas, y la biblioteca los muestra sin confusión.
+
+### PRD-02 · Repaso del mes: historia con palabras dominadas
+
+**P1 · L · Necesito de vos:** decidir D1–D4, más abajo, antes de implementar.
+
+**Idea:** un ejercicio nuevo que une varias palabras **dominadas** en un párrafo con sentido. Cada palabra dominada entra en este repaso **una vez por mes, 4 veces** (meses 1 a 4 después de dominarla). Así se sigue usando entre los repasos largos de la escalera (`… → 30 d → 180 d`).
+
+#### Cómo funcionaría
+
+- **Quién entra:** solo palabras en estado `mastered` (último escalón), no archivadas, del mismo par de idiomas.
+- **Calendario propio:** al dominarse, la palabra queda con su primer repaso del mes a los 30 días y `consolidation_count = 0`. Cada repaso del mes hecho suma 1 y agenda el siguiente a +30 días; con 4 hechos, sale de este circuito. Lo calcula **NestJS**, como toda la repetición espaciada (AGENTS.md).
+- **Armado:** se juntan las palabras que tocan este mes, de 2 a 6 por ejercicio. Si toca una sola, se suma alguna que toque en los próximos 7 días; si no hay ninguna, espera hasta que haya dos. Con más de 6, se arman varios ejercicios.
+- **Largo del texto**, aproximado y con tolerancia de ±30 %:
+
+  | Palabras | 2 | 3 | 4 | 5 | 6 |
+  |----------|---|---|---|---|---|
+  | Palabras del texto (aprox.) | 30 | 50 | 70 | 90 | 100 |
+
+- **Qué hace la persona** (propuesta, D1): lee el párrafo con **huecos numerados** y elige para cada hueco una palabra de un **banco** con las palabras del repaso, desordenadas. Funciona bien en celular, se evalúa sin ambigüedad y el sonido y el festejo son los de siempre.
+- **Dónde aparece:** en **Practicar**, una tarjeta "Repaso del mes" (con estrella) cuando hay uno disponible. El contador de pendientes no lo cuenta, para no mezclar. Opcional: el aviso diario lo menciona una vez.
+
+#### ¿Python o Groq directo?
+
+**Por el servicio Python**, que ya es quien llama a Groq. AGENTS.md lo exige: el backend nunca habla con proveedores de IA. Endpoint interno nuevo `POST /v1/stories`, con su contrato (JSON Schema + fixtures), prompt versionado `stories/v1` y reglas de calidad propias:
+
+- cada término aparece exactamente una vez y queda como hueco `____N`;
+- el largo respeta la tabla;
+- el texto está en el idioma que se aprende y es apto para todas las edades;
+- en el texto no aparecen otras palabras del repaso fuera de los huecos.
+
+Si la salida no cumple, se regenera una vez, como hoy con los ejercicios.
+
+- **Modo demo** (identificado): arma el párrafo uniendo los ejemplos del diccionario demo de esas palabras.
+- **Respaldo sin IA** (servicio caído): el mismo armado, con los ejemplos guardados de cada palabra y origen `fallback`, siempre etiquetado.
+- **Costo:** una llamada por ejercicio y como mucho 4 repasos por palabra en toda su vida. Es acotado y se mide con IA-03.
+
+#### Etapas
+
+1. **PRD-02a · Diseño y ADR (S):**
+   - ADR-0022: calendario mensual, relación con la escalera (D2), formato del ejercicio y privacidad.
+   - Boceto de la pantalla y textos.
+2. **PRD-02b · Servicio Python (M):**
+   - `POST /v1/stories`: esquemas Pydantic, prompt `stories/v1`, reglas de calidad, modo demo.
+   - Contrato exportado con `make contracts`, fixtures, tests y `language-service-contract.md`.
+3. **PRD-02c · Backend (L):**
+   - Migración con el calendario del repaso del mes por palabra y una tabla de ejercicios de varias palabras (con sus palabras y el número de hueco de cada una).
+   - Tipo de ejercicio nuevo `story_cloze`.
+   - Endpoints `GET /reviews/monthly` y `POST /practice-sessions` con `kind: "monthly"` (o equivalente).
+   - Evaluación por hueco y registro de intentos por palabra.
+   - OpenAPI, `api-contracts.md`, `docs/database/` y tests e2e.
+4. **PRD-02d · Frontend (M):**
+   - Tarjeta en Practicar, ejercicio con huecos y banco (selección accesible por teclado y lector de pantalla), resultado por hueco y resumen.
+   - Tests con axe y un E2E.
+5. **PRD-02e · Verificación (S):**
+   - Evaluación del prompt con Groq real (`make eval-language`) sobre casos de 2 a 6 palabras.
+   - Medición de largo y calidad.
+   - Capturas.
+
+#### Decisiones que necesito
+
+- **D1 · Qué hace la persona.** (a) Huecos con banco de palabras, *recomendado*. (b) Escribir cada palabra, más difícil. (c) Párrafo completo y preguntas de qué significa cada palabra ahí.
+- **D2 · ¿Afecta la escalera?** (a) No, es un repaso extra que no cambia `next_review_at`, *recomendado*. (b) Si falla una palabra, vuelve a "repasando" (un lapso).
+- **D3 · Si no completa el del mes:** (a) queda pendiente y se suma al mes siguiente, *recomendado*; (b) se pierde ese mes y cuenta igual.
+- **D4 · Palabras ya dominadas hoy:** (a) entran también, con su primer repaso del mes a partir del despliegue, *recomendado*; (b) solo las que se dominen desde ahora.
+
+**Listo cuando:** una palabra dominada aparece en 4 repasos del mes, uno por mes, siempre junto a otras 1 a 5 palabras, en un párrafo del largo esperado. En demo y sin IA también funciona, identificado.
 
 ---
 
