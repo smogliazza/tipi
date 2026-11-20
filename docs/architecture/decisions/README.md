@@ -26,6 +26,8 @@ Estados posibles: `Propuesto`, `Aceptado`, `Reemplazado por ADR-NNNN`, `Descarta
 | [0018](ADR-0018-despliegue-un-servidor.md) | Despliegue inicial en un solo servidor con Docker Compose y Caddy | Aceptado |
 | [0019](ADR-0019-rediseno-app-de-juego.md) | Rediseño: una app con objetivo claro y aire de juego | Aceptado |
 | [0020](ADR-0020-idioma-activo.md) | Idioma activo: cambiarlo desde el inicio y practicar por idioma | Aceptado |
+| [0022](ADR-0022-repaso-del-mes.md) | Repaso del mes: una historia con palabras dominadas | Aceptado |
+
 
 ## Plantilla
 

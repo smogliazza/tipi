@@ -183,7 +183,7 @@ Poder practicar *bark* = «ladrar» y *bark* = «corteza» como dos entradas, ca
 
 ### PRD-02 · Repaso del mes: historia con palabras dominadas
 
-**P1 · L · Decidido (2026-11-20):** D1 b · D2 b · D3 a · D4 a, más abajo. Listo para arrancar por PRD-02a.
+**P1 · L · Decidido (2026-11-20):** D1 b · D2 b · D3 a · D4 a, más abajo. **PRD-02a hecho** (ADR-0022); sigue PRD-02b.
 
 **Idea:** un ejercicio nuevo que une varias palabras **dominadas** en un párrafo con sentido. Cada palabra dominada entra en este repaso **una vez por mes, 4 veces** (meses 1 a 4 después de dominarla). Así se sigue usando entre los repasos largos de la escalera (`… → 30 d → 180 d`).
 
@@ -224,7 +224,7 @@ Si la salida no cumple, se regenera una vez, como hoy con los ejercicios.
 
 #### Etapas
 
-1. **PRD-02a · Diseño y ADR (S):**
+1. ✅ **PRD-02a · Diseño y ADR (S)** (hecho: [ADR-0022](../architecture/decisions/ADR-0022-repaso-del-mes.md), con boceto):
    - ADR-0022: calendario mensual, relación con la escalera (D2), formato del ejercicio y privacidad.
    - Boceto de la pantalla y textos.
 2. **PRD-02b · Servicio Python (M):**
