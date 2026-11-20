@@ -29,10 +29,11 @@ Tamaño: **S** = unas horas · **M** = uno o dos días · **L** = varios días, 
 | [IA-03](#ia-03--medir-uso-y-costo) | Medir uso y costo | Costo de IA | P2 | S | IA-01 |
 | [PRD-01](#prd-01--varios-significados-por-palabra) | Varios significados por palabra | Producto | P2 | L | — |
 | [PRD-02](#prd-02--repaso-del-mes-historia-con-palabras-dominadas) | Repaso del mes: historia con palabras dominadas | Producto | P1 | L | — |
+| [PRD-03](#prd-03--pista-que-evoluciona-traducción--definición) | Pista que evoluciona: traducción → definición | Producto | P1 | M | decisiones E1–E3 |
 | [TEC-01](#tec-01--mantenimiento-de-ci-y-dependencias) | Mantenimiento de CI y dependencias | Técnica | P2 | S | — |
 | [TEC-02](#tec-02--actualizaciones-en-pausa) | Actualizaciones en pausa | Técnica | P3 | M | — |
 
-**Orden recomendado:** OPS-01 → OPS-02 → LAN-01 → DOC-01 → IA-01 → IA-02 → OPS-03 / OPS-04 → LAN-02 → el resto. PRD-02 puede ir en paralelo a IA-01/IA-02.
+**Orden recomendado:** OPS-01 → OPS-02 → LAN-01 → DOC-01 → IA-01 → IA-02 → OPS-03 / OPS-04 → LAN-02 → el resto. PRD-02 y PRD-03 pueden ir en paralelo a IA-01/IA-02; conviene PRD-03 antes que PRD-02, así el repaso del mes ya usa definiciones.
 
 ---
 
@@ -197,7 +198,7 @@ Poder practicar *bark* = «ladrar» y *bark* = «corteza» como dos entradas, ca
   |----------|---|---|---|---|---|
   | Palabras del texto (aprox.) | 30 | 50 | 70 | 90 | 100 |
 
-- **Qué hace la persona** (D1 b): lee el párrafo con **huecos numerados** y **escribe** la palabra de cada hueco. Junto a cada hueco va la pista con el **significado** en su idioma (el que eligió al guardarla), como en los ejercicios de completar. Sin banco de palabras: es recuperación activa, el ejercicio más exigente de TIPI. Se aceptan formas flexionadas (*barks*, *barked*) y un error de tipeo, como en `cloze`.
+- **Qué hace la persona** (D1 b): lee el párrafo con **huecos numerados** y **escribe** la palabra de cada hueco. Junto a cada hueco va una pista: la **definición en el idioma que se aprende** si la palabra la tiene (PRD-03), o si no el significado en su idioma, el que eligió al guardarla. Sin banco de palabras: es recuperación activa, el ejercicio más exigente de TIPI. Se aceptan formas flexionadas (*barks*, *barked*) y un error de tipeo, como en `cloze`.
 - **Resultado por palabra** (D2 b, lo decide NestJS):
   - **Correcta:** suma un repaso del mes (`consolidation_count + 1`) y agenda el siguiente a +30 días. La escalera no cambia.
   - **Con un error de tipeo:** cuenta como correcta, con calificación `hard`.
@@ -251,6 +252,73 @@ Si la salida no cumple, se regenera una vez, como hoy con los ejercicios.
 - **D4 · Palabras ya dominadas hoy → (a) entran también**, escalonadas en los primeros 30 días después del despliegue.
 
 **Listo cuando:** una palabra dominada aparece en 4 repasos del mes, uno por mes, siempre junto a otras 1 a 5 palabras, en un párrafo del largo esperado. En demo y sin IA también funciona, identificado.
+
+### PRD-03 · Pista que evoluciona: traducción → definición
+
+**P1 · M · Necesito de vos:** decidir E1–E3, más abajo.
+
+**Idea:** en los ejercicios de completar (`cloze`), la pista se vuelve más exigente a medida que la palabra avanza:
+
+| Momento | Pista para *bark* (inglés → español) |
+|---------|--------------------------------------|
+| Primer ejercicio de completar (recién pasó de opción múltiple) | `Pista: ladrar`, la traducción, como hoy |
+| Del siguiente en adelante | `Pista (en inglés): to make the short, loud sound that a dog makes`, una **definición en el idioma que se aprende**, sin la palabra |
+
+Sirve para cualquier par de idiomas: la definición siempre va en el idioma que se aprende (francés → definición en francés).
+
+#### Cómo funcionaría
+
+- **De dónde sale la definición** (sin costo extra en el caso común):
+  1. **Al traducir:** el prompt de traducción devuelve también una definición breve, para la traducción principal y para cada sentido. Queda en la caché compartida, así que cada palabra se paga una sola vez para todos.
+  2. **Al guardar:** se guarda la definición **del significado elegido** en la palabra (campo nuevo `definition`). Así respeta la elección de «corteza» en lugar de «ladrar».
+  3. **Palabras viejas o agregadas a mano:** la próxima vez que se generen sus ejercicios, el mismo lote pide la definición, sin una llamada aparte, y se guarda.
+  4. **Sin definición** (servicio caído, sin IA): se sigue usando la traducción. Nunca queda un hueco sin pista.
+- **Quién decide qué pista mostrar:** NestJS, al servir el ejercicio, según el avance de la palabra (E1). La pista deja de estar guardada en cada ejercicio y se arma a partir de la palabra, así los ejercicios ya existentes sirven igual, y también el banco compartido de IA-02.
+- **Reglas de calidad** en Python para la definición:
+  - no contiene el término ni sus formas (*bark*, *barks*, *barking*);
+  - tiene como mucho unos 120 caracteres;
+  - usa vocabulario simple, según el nivel de la persona;
+  - corresponde al sentido elegido.
+
+  Si no cumple, se descarta y se usa la traducción.
+- **Pantalla:** "Pista (en inglés): …", con `lang="en"` para el lector de pantalla. Opcional (E3): un botón **«Ver en español»** que muestra la traducción y, si se usa, la respuesta cuenta como `hard` ("Me costó"), nunca como incorrecta.
+- **Repaso del mes (PRD-02):** como las palabras ya están dominadas, sus huecos usan la definición. Ese plan cambia la pista de traducción a definición.
+
+#### Etapas
+
+1. **PRD-03a · Servicio Python (M):**
+   - `translate/v2`, con `definition` en la principal y en cada sentido. Es un cambio aditivo del contrato: las respuestas viejas siguen siendo válidas.
+   - `exercises/v3`, que devuelve `definition` por palabra cuando se pide.
+   - Reglas de calidad y definiciones del diccionario demo.
+   - Contratos con `make contracts`, fixtures y tests.
+2. **PRD-03b · Backend (M):**
+   - Migración: `vocabulary_items.definition` (nullable, en el idioma que se aprende).
+   - Guardarla al crear desde una traducción (verificada contra la caché, como el origen) y al generar ejercicios.
+   - Elegir la pista al servir según E1–E2, y E3 si se aprueba.
+   - Exponerla en el detalle de la palabra, editable a mano.
+   - Que la exportación la incluya.
+   - OpenAPI, `docs/database/` y tests e2e.
+3. **PRD-03c · Frontend (S):**
+   - Etiqueta de la pista con su idioma.
+   - "Ver en español" (si E3).
+   - Definición visible y editable en el detalle de la palabra.
+   - Tests con axe.
+4. **PRD-03d · Verificación (S):**
+   - Evaluar las definiciones con Groq real sobre palabras del diccionario: que no filtren la respuesta y que sean entendibles a nivel A2–B1.
+
+#### Decisiones que necesito
+
+- **E1 · Cuándo pasa a la definición.**
+  - (a) **Después del primer ejercicio de completar respondido bien**, *recomendado*: es literal a lo que pediste y no depende de la escalera.
+  - (b) Por escalón: el escalón 2 lleva traducción y del 3 en adelante, definición.
+- **E2 · Después de un lapso** (la palabra vuelve a "Aprendiendo").
+  - (a) El primer completar vuelve a tener traducción y después otra vez definición, *recomendado*.
+  - (b) Sigue con definición.
+- **E3 · Botón «Ver en español».**
+  - (a) Sí, y si se usa cuenta como "Me costó", *recomendado*: evita frustración sin regalar la respuesta.
+  - (b) No, solo definición.
+
+**Listo cuando:** una palabra nueva muestra la traducción en su primer completar y la definición en inglés desde el segundo. La definición nunca contiene la palabra. Sin IA se sigue viendo la traducción.
 
 ---
 
