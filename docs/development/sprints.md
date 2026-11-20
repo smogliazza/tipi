@@ -255,7 +255,7 @@ Si la salida no cumple, se regenera una vez, como hoy con los ejercicios.
 
 ### PRD-03 · Pista que evoluciona: traducción → definición
 
-**P1 · M · Decidido (2026-11-20):** E1 a · E2 a · E3 a, más abajo. Listo para arrancar por PRD-03a.
+**P1 · M · Decidido (2026-11-20):** E1 a · E2 a · E3 a, más abajo. **PRD-03a hecho**; sigue PRD-03b.
 
 **Idea:** en los ejercicios de completar (`cloze`), la pista se vuelve más exigente a medida que la palabra avanza:
 
@@ -286,7 +286,7 @@ Sirve para cualquier par de idiomas: la definición siempre va en el idioma que 
 
 #### Etapas
 
-1. **PRD-03a · Servicio Python (M):**
+1. ✅ **PRD-03a · Servicio Python (M)** (hecho, rama `prd-03a-definiciones`):
    - `translate/v2`, con `definition` en la principal y en cada sentido. Es un cambio aditivo del contrato: las respuestas viejas siguen siendo válidas.
    - `exercises/v3`, que devuelve `definition` por palabra cuando se pide.
    - Reglas de calidad y definiciones del diccionario demo.

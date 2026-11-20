@@ -7,11 +7,12 @@
     {
       "term": "bark",
       "primary_translation": "ladrar",
+      "definition": "to make the short, loud sound that a dog makes",
       "part_of_speech": "verb",
       "register": "neutral",
       "senses": [
-        { "meaning": "corteza (de un árbol)", "part_of_speech": "noun", "register": "neutral", "note": "Sustantivo, no confundir con el verbo." },
-        { "meaning": "ladrido", "part_of_speech": "noun" }
+        { "meaning": "corteza (de un árbol)", "part_of_speech": "noun", "register": "neutral", "note": "Sustantivo, no confundir con el verbo.", "definition": "the hard outer covering of a tree" },
+        { "meaning": "ladrido", "part_of_speech": "noun", "definition": "the short, loud sound a dog makes" }
       ],
       "examples": [
         { "sentence": "Dogs bark when strangers come near the house.", "translation": "Los perros ladran cuando se acercan desconocidos a la casa." },
@@ -50,10 +51,11 @@
     {
       "term": "bank",
       "primary_translation": "banco",
+      "definition": "a business that keeps money for people and lends it",
       "part_of_speech": "noun",
       "register": "neutral",
       "senses": [
-        { "meaning": "orilla (de un río)", "part_of_speech": "noun", "note": "Sobre todo en «river bank»." }
+        { "meaning": "orilla (de un río)", "part_of_speech": "noun", "note": "Sobre todo en «river bank».", "definition": "the land along the side of a river" }
       ],
       "examples": [
         { "sentence": "I need to go to the bank to open an account.", "translation": "Tengo que ir al banco para abrir una cuenta." },
@@ -92,10 +94,11 @@
     {
       "term": "run out of",
       "primary_translation": "quedarse sin",
+      "definition": "to use all of something so that there is none left",
       "part_of_speech": "phrase",
       "register": "neutral",
       "senses": [
-        { "meaning": "agotarse, acabarse", "part_of_speech": "phrase", "note": "Sin «of»: «The milk ran out» (se acabó la leche)." }
+        { "meaning": "agotarse, acabarse", "part_of_speech": "phrase", "note": "Sin «of»: «The milk ran out» (se acabó la leche).", "definition": "to be used until nothing is left" }
       ],
       "examples": [
         { "sentence": "We ran out of coffee, so I'm going to the store.", "translation": "Nos quedamos sin café, así que voy al almacén." },
@@ -134,10 +137,11 @@
     {
       "term": "cozy",
       "primary_translation": "acogedor",
+      "definition": "warm, comfortable and pleasant to be in",
       "part_of_speech": "adjective",
       "register": "neutral",
       "senses": [
-        { "meaning": "cómodo y calentito", "part_of_speech": "adjective", "register": "informal" }
+        { "meaning": "cómodo y calentito", "part_of_speech": "adjective", "register": "informal", "definition": "feeling warm, safe and relaxed" }
       ],
       "examples": [
         { "sentence": "It's a small but very cozy café near the station.", "translation": "Es un café chico pero muy acogedor cerca de la estación." },
@@ -176,10 +180,11 @@
     {
       "term": "deadline",
       "primary_translation": "fecha límite",
+      "definition": "the time or date by which something must be finished",
       "part_of_speech": "noun",
       "register": "neutral",
       "senses": [
-        { "meaning": "plazo", "part_of_speech": "noun" }
+        { "meaning": "plazo", "part_of_speech": "noun", "definition": "the amount of time you are given to finish something" }
       ],
       "examples": [
         { "sentence": "The deadline for the report is next Friday.", "translation": "La fecha límite para el informe es el viernes que viene." },
@@ -218,10 +223,11 @@
     {
       "term": "borrow",
       "primary_translation": "pedir prestado",
+      "definition": "to take something from someone and give it back later",
       "part_of_speech": "verb",
       "register": "neutral",
       "senses": [
-        { "meaning": "tomar prestado", "part_of_speech": "verb", "note": "Lo opuesto es «lend» (prestar)." }
+        { "meaning": "tomar prestado", "part_of_speech": "verb", "note": "Lo opuesto es «lend» (prestar).", "definition": "to use something that belongs to someone else for a while" }
       ],
       "examples": [
         { "sentence": "Can I borrow your charger for a minute?", "translation": "¿Me prestás el cargador un minuto?" },
@@ -260,10 +266,11 @@
     {
       "term": "lend",
       "primary_translation": "prestar",
+      "definition": "to give something to someone for a time, expecting it back",
       "part_of_speech": "verb",
       "register": "neutral",
       "senses": [
-        { "meaning": "dar (ayuda, apoyo)", "part_of_speech": "verb", "note": "En expresiones como «lend a hand» (dar una mano)." }
+        { "meaning": "dar (ayuda, apoyo)", "part_of_speech": "verb", "note": "En expresiones como «lend a hand» (dar una mano).", "definition": "to give help or support to someone or something" }
       ],
       "examples": [
         { "sentence": "Could you lend me twenty dollars until Monday?", "translation": "¿Me podés prestar veinte dólares hasta el lunes?" },
@@ -302,10 +309,11 @@
     {
       "term": "actually",
       "primary_translation": "en realidad",
+      "definition": "used to say what is really true, often when it is surprising",
       "part_of_speech": "adverb",
       "register": "neutral",
       "senses": [
-        { "meaning": "de hecho", "part_of_speech": "adverb", "note": "Falso amigo: no significa «actualmente» (eso es «currently»)." }
+        { "meaning": "de hecho", "part_of_speech": "adverb", "note": "Falso amigo: no significa «actualmente» (eso es «currently»).", "definition": "used to add a fact that supports what you said" }
       ],
       "examples": [
         { "sentence": "I thought it was expensive, but it's actually quite cheap.", "translation": "Pensé que era caro, pero en realidad es bastante barato." },
@@ -344,10 +352,11 @@
     {
       "term": "meanwhile",
       "primary_translation": "mientras tanto",
+      "definition": "at the same time as something else is happening",
       "part_of_speech": "adverb",
       "register": "neutral",
       "senses": [
-        { "meaning": "en cambio, por otro lado", "part_of_speech": "adverb", "note": "Para contrastar dos situaciones." }
+        { "meaning": "en cambio, por otro lado", "part_of_speech": "adverb", "note": "Para contrastar dos situaciones.", "definition": "used to compare two situations that are different" }
       ],
       "examples": [
         { "sentence": "Dinner will be ready at eight. Meanwhile, let's set the table.", "translation": "La cena va a estar a las ocho. Mientras tanto, pongamos la mesa." },
@@ -386,10 +395,11 @@
     {
       "term": "overwhelmed",
       "primary_translation": "abrumado",
+      "definition": "feeling that you have too much to deal with",
       "part_of_speech": "adjective",
       "register": "neutral",
       "senses": [
-        { "meaning": "desbordado", "part_of_speech": "adjective", "note": "Por exceso de trabajo, emociones o información." }
+        { "meaning": "desbordado", "part_of_speech": "adjective", "note": "Por exceso de trabajo, emociones o información.", "definition": "having more work or problems than you can handle" }
       ],
       "examples": [
         { "sentence": "I felt overwhelmed during my first week at the new job.", "translation": "Me sentí abrumada durante mi primera semana en el trabajo nuevo." },
@@ -428,10 +438,11 @@
     {
       "term": "get along",
       "primary_translation": "llevarse bien",
+      "definition": "to have a friendly relationship with someone",
       "part_of_speech": "phrase",
       "register": "neutral",
       "senses": [
-        { "meaning": "arreglárselas", "part_of_speech": "phrase", "register": "informal" }
+        { "meaning": "arreglárselas", "part_of_speech": "phrase", "register": "informal", "definition": "to manage to do something, even if it is not easy" }
       ],
       "examples": [
         { "sentence": "I get along really well with my roommates.", "translation": "Me llevo muy bien con mis compañeros de departamento." },
@@ -470,10 +481,11 @@
     {
       "term": "look forward to",
       "primary_translation": "esperar con ganas",
+      "definition": "to feel happy and excited about something that will happen",
       "part_of_speech": "phrase",
       "register": "neutral",
       "senses": [
-        { "meaning": "tener ganas de", "part_of_speech": "phrase", "note": "Va seguido de sustantivo o verbo con -ing: «look forward to seeing you»." }
+        { "meaning": "tener ganas de", "part_of_speech": "phrase", "note": "Va seguido de sustantivo o verbo con -ing: «look forward to seeing you».", "definition": "to want something to happen and enjoy thinking about it" }
       ],
       "examples": [
         { "sentence": "I'm really looking forward to the holidays.", "translation": "Tengo muchas ganas de que lleguen las vacaciones." },
@@ -512,10 +524,11 @@
     {
       "term": "eventually",
       "primary_translation": "finalmente",
+      "definition": "in the end, after a long time or many problems",
       "part_of_speech": "adverb",
       "register": "neutral",
       "senses": [
-        { "meaning": "con el tiempo, tarde o temprano", "part_of_speech": "adverb", "note": "Falso amigo: no significa «eventualmente» (ocasionalmente)." }
+        { "meaning": "con el tiempo, tarde o temprano", "part_of_speech": "adverb", "note": "Falso amigo: no significa «eventualmente» (ocasionalmente).", "definition": "at some time in the future, sooner or later" }
       ],
       "examples": [
         { "sentence": "After two hours of waiting, the bus eventually arrived.", "translation": "Después de dos horas de espera, el colectivo finalmente llegó." },
@@ -554,12 +567,13 @@
     {
       "term": "bill",
       "primary_translation": "cuenta",
+      "definition": "a paper that shows how much you must pay in a restaurant",
       "part_of_speech": "noun",
       "register": "neutral",
       "senses": [
-        { "meaning": "factura", "part_of_speech": "noun", "note": "De luz, gas, teléfono." },
-        { "meaning": "billete", "part_of_speech": "noun", "note": "Uso de Estados Unidos." },
-        { "meaning": "proyecto de ley", "part_of_speech": "noun", "register": "formal" }
+        { "meaning": "factura", "part_of_speech": "noun", "note": "De luz, gas, teléfono.", "definition": "a document that says how much you owe for a service" },
+        { "meaning": "billete", "part_of_speech": "noun", "note": "Uso de Estados Unidos.", "definition": "a piece of paper money" },
+        { "meaning": "proyecto de ley", "part_of_speech": "noun", "register": "formal", "definition": "a written plan for a new law that politicians discuss" }
       ],
       "examples": [
         { "sentence": "Can we have the bill, please?", "translation": "¿Nos trae la cuenta, por favor?" },
@@ -598,11 +612,12 @@
     {
       "term": "awkward",
       "primary_translation": "incómodo",
+      "definition": "making you feel embarrassed or uncomfortable",
       "part_of_speech": "adjective",
       "register": "neutral",
       "senses": [
-        { "meaning": "torpe", "part_of_speech": "adjective" },
-        { "meaning": "complicado (de manejar)", "part_of_speech": "adjective" }
+        { "meaning": "torpe", "part_of_speech": "adjective", "definition": "moving in a way that is not smooth or easy" },
+        { "meaning": "complicado (de manejar)", "part_of_speech": "adjective", "definition": "difficult to deal with or to handle" }
       ],
       "examples": [
         { "sentence": "There was an awkward silence after his joke.", "translation": "Hubo un silencio incómodo después de su chiste." },
@@ -641,11 +656,12 @@
     {
       "term": "figure out",
       "primary_translation": "darse cuenta",
+      "definition": "to understand or find the answer to something after thinking",
       "part_of_speech": "phrase",
       "register": "informal",
       "senses": [
-        { "meaning": "resolver, descifrar", "part_of_speech": "phrase", "register": "informal" },
-        { "meaning": "entender (a alguien)", "part_of_speech": "phrase", "register": "informal" }
+        { "meaning": "resolver, descifrar", "part_of_speech": "phrase", "register": "informal", "definition": "to find the solution to a problem" },
+        { "meaning": "entender (a alguien)", "part_of_speech": "phrase", "register": "informal", "definition": "to understand why a person behaves the way they do" }
       ],
       "examples": [
         { "sentence": "I can't figure out how this coffee machine works.", "translation": "No logro descifrar cómo funciona esta cafetera." },
@@ -684,10 +700,11 @@
     {
       "term": "remind",
       "primary_translation": "recordar (a alguien)",
+      "definition": "to make someone remember something",
       "part_of_speech": "verb",
       "register": "neutral",
       "senses": [
-        { "meaning": "hacer acordar", "part_of_speech": "verb", "note": "«Remind me of…»: me hace acordar a…; «remember» es acordarse uno mismo." }
+        { "meaning": "hacer acordar", "part_of_speech": "verb", "note": "«Remind me of…»: me hace acordar a…; «remember» es acordarse uno mismo.", "definition": "to help someone not forget something they need to do" }
       ],
       "examples": [
         { "sentence": "Please remind me to call the dentist tomorrow.", "translation": "Por favor, recordame que llame al dentista mañana." },
@@ -726,10 +743,11 @@
     {
       "term": "rent",
       "primary_translation": "alquiler",
+      "definition": "the money you pay regularly to live in a place that is not yours",
       "part_of_speech": "noun",
       "register": "neutral",
       "senses": [
-        { "meaning": "alquilar", "part_of_speech": "verb" }
+        { "meaning": "alquilar", "part_of_speech": "verb", "definition": "to pay money to use a house or car that belongs to someone else" }
       ],
       "examples": [
         { "sentence": "The rent is due on the first of every month.", "translation": "El alquiler vence el primero de cada mes." },
@@ -768,10 +786,11 @@
     {
       "term": "sore",
       "primary_translation": "dolorido",
+      "definition": "painful, usually because of an injury or too much exercise",
       "part_of_speech": "adjective",
       "register": "neutral",
       "senses": [
-        { "meaning": "irritado (garganta, ojos)", "part_of_speech": "adjective", "note": "«A sore throat»: dolor de garganta." }
+        { "meaning": "irritado (garganta, ojos)", "part_of_speech": "adjective", "note": "«A sore throat»: dolor de garganta.", "definition": "red and painful, for example a throat or eyes" }
       ],
       "examples": [
         { "sentence": "My legs are sore after yesterday's run.", "translation": "Tengo las piernas doloridas después de correr ayer." },
@@ -810,12 +829,13 @@
     {
       "term": "pick up",
       "primary_translation": "pasar a buscar",
+      "definition": "to go and get someone or something from a place",
       "part_of_speech": "phrase",
       "register": "neutral",
       "senses": [
-        { "meaning": "levantar (del piso)", "part_of_speech": "phrase" },
-        { "meaning": "aprender (sin estudiar formalmente)", "part_of_speech": "phrase", "register": "informal" },
-        { "meaning": "atender (el teléfono)", "part_of_speech": "phrase" }
+        { "meaning": "levantar (del piso)", "part_of_speech": "phrase", "definition": "to lift something from the floor or a table" },
+        { "meaning": "aprender (sin estudiar formalmente)", "part_of_speech": "phrase", "register": "informal", "definition": "to learn something by watching or doing it, without studying" },
+        { "meaning": "atender (el teléfono)", "part_of_speech": "phrase", "definition": "to answer a phone call" }
       ],
       "examples": [
         { "sentence": "I'll pick you up at the station at seven.", "translation": "Te paso a buscar por la estación a las siete." },
@@ -854,10 +874,11 @@
     {
       "term": "nap",
       "primary_translation": "siesta",
+      "definition": "a short sleep during the day",
       "part_of_speech": "noun",
       "register": "neutral",
       "senses": [
-        { "meaning": "dormir la siesta", "part_of_speech": "verb" }
+        { "meaning": "dormir la siesta", "part_of_speech": "verb", "definition": "to sleep for a short time during the day" }
       ],
       "examples": [
         { "sentence": "I usually take a short nap after lunch.", "translation": "Suelo dormir una siesta corta después de almorzar." },
@@ -896,10 +917,11 @@
     {
       "term": "groceries",
       "primary_translation": "compras del súper",
+      "definition": "food and other things for the house that you buy at a supermarket",
       "part_of_speech": "noun",
       "register": "neutral",
       "senses": [
-        { "meaning": "mercadería, provisiones", "part_of_speech": "noun", "note": "Se usa en plural." }
+        { "meaning": "mercadería, provisiones", "part_of_speech": "noun", "note": "Se usa en plural.", "definition": "the food and supplies you buy for your home" }
       ],
       "examples": [
         { "sentence": "Can you help me carry the groceries upstairs?", "translation": "¿Me ayudás a subir las compras del súper?" },

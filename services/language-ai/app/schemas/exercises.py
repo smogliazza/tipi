@@ -17,6 +17,7 @@ from app.schemas.common import (
     Usage,
 )
 from app.schemas.scenarios import TargetSpan
+from app.schemas.translation import Definition
 
 EXERCISE_SCHEMA_VERSION = "exercise-v1"
 CLOZE_GAP = "____"
@@ -41,6 +42,10 @@ class ExerciseItemRequest(RequestModel):
     )
     scenario: ScenarioRef | None = None
     exercise_types: list[ExerciseType] = Field(min_length=1, max_length=4)
+    want_definition: bool = Field(
+        default=False,
+        description="Pedir también la definición de `term` en el sentido de `meaning` (PRD-03).",
+    )
 
     @model_validator(mode="after")
     def unique_types(self) -> Self:
@@ -138,6 +143,7 @@ class ItemError(OutputModel):
 class ExerciseItemResult(OutputModel):
     ref: str
     exercises: list[Exercise] = Field(max_length=4)
+    definition: Definition = None
     errors: list[ItemError] = Field(default_factory=list)
 
 
@@ -158,6 +164,7 @@ class ExercisesResponse(OutputModel):
 class GeneratedItem(OutputModel):
     ref: str
     exercises: list[Exercise] = Field(min_length=1, max_length=4)
+    definition: Definition = None
 
 
 class GeneratedBatch(OutputModel):

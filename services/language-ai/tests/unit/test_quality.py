@@ -1,4 +1,7 @@
 from app.pipelines.quality import (
+    DEFINITION_MAX_CHARS,
+    clean_definition,
+    clean_translation_definitions,
     contains_form,
     exercise_issues,
     find_span,
@@ -15,6 +18,73 @@ def test_contains_form_accepts_regular_inflections() -> None:
     assert contains_form("Está CANSADÍSIMO", "cansadisimo")
     assert not contains_form("Cats meow.", "bark")
     assert not contains_form("", "bark")
+
+
+def test_clean_definition_keeps_a_good_clue() -> None:
+    clue = "to make the short, loud sound that a dog makes"
+    assert clean_definition(f"  {clue}  ", "bark") == clue
+    assert clean_definition("to  make   a\nsound", "bark") == "to make a sound"
+
+
+def test_clean_definition_drops_what_gives_the_answer_away_or_is_not_a_clue() -> None:
+    assert clean_definition(None, "bark") is None
+    assert clean_definition("   ", "bark") is None
+    # El término o una flexión regular: regalaría la respuesta.
+    assert clean_definition("what a dog does when it barks", "bark") is None
+    assert clean_definition("Barking is the sound of a dog", "bark") is None
+    assert clean_definition("bark", "bark") is None
+    # Expresiones: con la mitad de sus palabras ya se reconoce.
+    assert clean_definition("to pick something from the floor", "pick up") is None
+    assert clean_definition("to lift something from the floor", "pick up") is not None
+    assert clean_definition("x" * (DEFINITION_MAX_CHARS + 1), "bark") is None
+
+
+def test_clean_translation_definitions_checks_the_learning_language_word() -> None:
+    base = {
+        "primary_translation": "ladrar",
+        "part_of_speech": "verb",
+        "register": None,
+        "examples": [],
+        "source_language": "en",
+        "target_language": "es",
+    }
+    req = TranslationRequest(
+        request_id="r",
+        text="bark",
+        source_language="en",
+        target_language="es",
+        examples_language="en",
+    )
+    data = TranslationData(
+        **base,
+        source_text="bark",
+        definition="the sound that a dog makes",
+        senses=[
+            {"meaning": "corteza", "definition": "the hard outer covering of a tree"},
+            {"meaning": "ladrido", "definition": "a single bark of a dog"},
+        ],
+    )
+    cleaned = clean_translation_definitions(req, data)
+    assert cleaned.definition == "the sound that a dog makes"
+    assert [s.definition for s in cleaned.senses] == ["the hard outer covering of a tree", None]
+
+    # Del español al inglés: la palabra a ocultar es la traducción (o cada sentido).
+    reverse = TranslationRequest(
+        request_id="r",
+        text="ladrar",
+        source_language="es",
+        target_language="en",
+        examples_language="en",
+    )
+    data = TranslationData(
+        **{**base, "primary_translation": "bark", "source_language": "es", "target_language": "en"},
+        source_text="ladrar",
+        definition="when a dog barks",
+        senses=[{"meaning": "yap", "definition": "to bark in a short, high way"}],
+    )
+    cleaned = clean_translation_definitions(reverse, data)
+    assert cleaned.definition is None
+    assert cleaned.senses[0].definition == "to bark in a short, high way"
 
 
 def test_find_span() -> None:

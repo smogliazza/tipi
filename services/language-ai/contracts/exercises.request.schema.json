@@ -69,6 +69,12 @@
           "minItems": 1,
           "title": "Exercise Types",
           "type": "array"
+        },
+        "want_definition": {
+          "default": false,
+          "description": "Pedir también la definición de `term` en el sentido de `meaning` (PRD-03).",
+          "title": "Want Definition",
+          "type": "boolean"
         }
       },
       "required": [

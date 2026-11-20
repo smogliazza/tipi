@@ -92,13 +92,28 @@
           ],
           "default": null,
           "title": "Note"
+        },
+        "definition": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Definición breve en el idioma que se aprende, sin la palabra (PRD-03). `null` si no hay una que pase las reglas de calidad.",
+          "title": "Definition"
         }
       },
       "required": [
         "meaning",
         "part_of_speech",
         "register",
-        "note"
+        "note",
+        "definition"
       ],
       "title": "Sense",
       "type": "object",
@@ -111,6 +126,20 @@
           "minLength": 1,
           "title": "Primary Translation",
           "type": "string"
+        },
+        "definition": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Definición breve en el idioma que se aprende, sin la palabra (PRD-03). `null` si no hay una que pase las reglas de calidad.",
+          "title": "Definition"
         },
         "part_of_speech": {
           "anyOf": [
@@ -191,6 +220,7 @@
       },
       "required": [
         "primary_translation",
+        "definition",
         "part_of_speech",
         "register",
         "senses",

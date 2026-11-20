@@ -24,7 +24,7 @@
   "usage": {
     "provider": "openai_compatible",
     "model": "nombre-del-modelo",
-    "prompt_version": "translate/v1",
+    "prompt_version": "translate/v2",
     "attempts": 1,
     "latency_ms": 840,
     "input_tokens": 412,
@@ -122,10 +122,12 @@ Petición:
   "source_language": "en",
   "target_language": "es",
   "primary_translation": "ladrar",
+  "definition": "to make the short, loud sound that a dog makes",
   "part_of_speech": "verb",
   "register": "neutral",
   "senses": [
-    { "meaning": "corteza (de un árbol)", "part_of_speech": "noun", "register": null, "note": null }
+    { "meaning": "corteza (de un árbol)", "part_of_speech": "noun", "register": null, "note": null,
+      "definition": "the hard outer covering of a tree" }
   ],
   "examples": [
     { "sentence": "Dogs bark when strangers come near.", "translation": "Los perros ladran cuando se acercan desconocidos." }
@@ -137,7 +139,9 @@ Límites de la petición: `text` 1–200 caracteres (no solo espacios), `max_sen
 
 Validaciones de la salida (además del esquema): `primary_translation` no vacía y distinta del texto de entrada; ≤ `max_senses` sentidos sin repetir el principal ni entre sí; ≤ `max_examples` ejemplos con traducción distinta de la frase y sin duplicados; cada ejemplo contiene el término (si `examples_language` es el de origen) o la traducción principal (si es el de destino), admitiendo flexiones regulares. **Limitación:** no se detecta automáticamente el idioma de cada campo; se revisa en las evaluaciones manuales.
 
-Proveedor `demo`: solo `en ↔ es`. En `es → en` busca por la traducción principal del diccionario, no devuelve sentidos (están en español) y prioriza los ejemplos del sentido buscado.
+**Definiciones** (`definition` y `senses[].definition`, agregadas en PRD-03a con el prompt `translate/v2`; cambio aditivo, sigue siendo `translation-v1`): definición breve **en el idioma que se aprende** de la palabra en ese idioma (el texto buscado si se tradujo desde él; si no, la traducción principal o el sentido), para usarla como pista más difícil en los ejercicios de completar. Puede ser `null`. Python la descarta (deja `null`, sin regenerar) si está vacía, supera 160 caracteres o contiene la palabra o una flexión regular, porque regalaría la respuesta. En expresiones alcanza con la mitad de sus palabras.
+
+Proveedor `demo`: solo `en ↔ es`, con definiciones revisadas a mano en el diccionario. En `es → en` busca por la traducción principal del diccionario, no devuelve sentidos (están en español) y prioriza los ejemplos del sentido buscado.
 
 ### `POST /internal/v1/scenarios`
 
@@ -183,11 +187,14 @@ Petición (lote, hasta 10 palabras):
       "known_senses": ["ladrar", "corteza (de un árbol)"],
       "examples": ["Dogs bark when strangers come near."],
       "scenario": { "text": "…", "target_span": { "start": 32, "end": 36 } },
-      "exercise_types": ["multiple_choice", "cloze"]
+      "exercise_types": ["multiple_choice", "cloze"],
+      "want_definition": true
     }
   ]
 }
 ```
+
+`want_definition` (opcional, `false` por defecto; PRD-03a, prompt `exercises/v3`): pedir también la definición de `term` en el sentido de `meaning`, para palabras guardadas sin definición. Vuelve en `items[].definition` con las mismas reglas que en la traducción; si no se pidió, es `null`. Una definición descartada no hace regenerar el ítem.
 
 `ref` es un identificador opaco que NestJS usa para asociar la respuesta; Python lo devuelve sin interpretarlo.
 
@@ -207,6 +214,7 @@ Petición (lote, hasta 10 palabras):
           "difficulty": 2
         }
       ],
+      "definition": "to make the short, loud sound that a dog makes",
       "errors": []
     }
   ]
@@ -232,8 +240,8 @@ Evalúa una respuesta abierta con una rúbrica y devuelve una **propuesta**: `{ 
 
 ## Prompts versionados
 
-- Ubicación: `services/language-ai/app/prompts/<tarea>/v<N>.md` (por ejemplo, `translate/v1.md`, `exercises/v2.md`), con un encabezado que documenta propósito, entradas, salida esperada y cambios respecto a la versión anterior.
-- La versión activa por tarea se configura (`PROMPT_VERSION_TRANSLATE=v1`…) y se devuelve en `usage.prompt_version`. Ejercicios usa `v2` por defecto: el sentido a practicar es siempre `meaning`, aunque no sea el más común.
+- Ubicación: `services/language-ai/app/prompts/<tarea>/v<N>.md` (por ejemplo, `translate/v2.md`, `exercises/v3.md`), con un encabezado que documenta propósito, entradas, salida esperada y cambios respecto a la versión anterior.
+- La versión activa por tarea se configura (`PROMPT_VERSION_TRANSLATE=v1`…) y se devuelve en `usage.prompt_version`. Por defecto: `translate/v2` (con definiciones) y `exercises/v3` (el sentido a practicar es siempre `meaning`, aunque no sea el más común, y devuelve la definición si se pide).
 - Si una versión configurada no existe, el servicio no arranca.
 - Al regenerar, el mensaje de usuario agrega los problemas detectados (nunca la salida anterior completa).
 - Casos de evaluación reproducibles en `services/language-ai/tests/eval_cases/`; los tests de contrato usan fixtures (sin tokens). Las evaluaciones contra proveedores reales se ejecutan a mano con `make eval-language` y su resultado se guarda en `docs/architecture/ai-evaluations/`.

@@ -124,6 +124,29 @@ def test_body_size_limit(client: TestClient) -> None:
 # --- LLM simulado --------------------------------------------------------------
 
 
+def test_llm_definitions_are_kept_or_dropped_without_regenerating() -> None:
+    output = {
+        **VALID,
+        "definition": "to make the short, loud sound that a dog makes",
+        "senses": [
+            {**VALID["senses"][0], "definition": "the bark of a tree"},  # se delata
+        ],
+    }
+    fake = FakeLLM([output])
+    with llm_client(fake) as client:
+        body = post(client).json()
+    assert body["usage"]["attempts"] == 1
+    assert body["data"]["definition"] == "to make the short, loud sound that a dog makes"
+    assert body["data"]["senses"][0]["definition"] is None
+    assert "definition" in fake.calls[0]["messages"][0].content
+
+
+def test_demo_translation_has_reviewed_definitions(client: TestClient) -> None:
+    data = post(client).json()["data"]
+    assert data["definition"] == "to make the short, loud sound that a dog makes"
+    assert data["senses"][0]["definition"] == "the hard outer covering of a tree"
+
+
 def test_llm_valid_output_first_attempt() -> None:
     fake = FakeLLM([VALID])
     with llm_client(fake) as client:
@@ -134,7 +157,7 @@ def test_llm_valid_output_first_attempt() -> None:
     usage = body["usage"]
     assert usage["provider"] == "openai_compatible"
     assert usage["model"] == "fake-model"
-    assert usage["prompt_version"] == "translate/v1"
+    assert usage["prompt_version"] == "translate/v2"
     assert usage["attempts"] == 1
     assert (usage["input_tokens"], usage["output_tokens"]) == (100, 50)
     # 100 * 0,20 + 50 * 1,25 por millón

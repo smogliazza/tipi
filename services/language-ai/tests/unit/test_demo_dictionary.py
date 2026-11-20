@@ -126,3 +126,13 @@ def test_demo_translations_pass_quality_rules(entry: dict[str, Any]) -> None:
         out = asyncio.run(DemoTranslationProvider().translate(req, Budget(per_call_s=1)))
         assert translation_issues(req, out.data) == []
         assert out.data.examples, f"{source}->{target}: sin ejemplos"
+
+
+@pytest.mark.parametrize("entry", ENTRIES, ids=lambda e: e["term"])
+def test_demo_definitions_are_usable_clues(entry: dict[str, Any]) -> None:
+    """Cada sentido tiene una definición revisada que no delata el término (PRD-03)."""
+    from app.pipelines.quality import clean_definition
+
+    definitions = [entry["definition"], *(sense["definition"] for sense in entry["senses"])]
+    for definition in definitions:
+        assert clean_definition(definition, entry["term"]) == definition, definition

@@ -52,6 +52,7 @@ function choiceFor(item: { ref: string; term: string; meaning: string }): Record
         difficulty: 1,
       },
     ],
+    definition: null,
     errors: [],
   };
 }
@@ -529,6 +530,7 @@ describe('resumen, abandono y recorrido completo', () => {
           source_language: 'en',
           target_language: 'es',
           primary_translation: 'ladrar',
+          definition: null,
           part_of_speech: 'verb',
           register: 'neutral',
           senses: [],

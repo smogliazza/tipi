@@ -3,6 +3,7 @@
   "mode": "live",
   "data": {
     "primary_translation": "ladrar",
+    "definition": "to make the short, loud sound that a dog makes",
     "part_of_speech": "verb",
     "register": "neutral",
     "senses": [
@@ -10,13 +11,15 @@
         "meaning": "corteza (de un árbol)",
         "part_of_speech": "noun",
         "register": "neutral",
-        "note": "Sustantivo, no confundir con el verbo."
+        "note": "Sustantivo, no confundir con el verbo.",
+        "definition": "the rough outer covering of a tree trunk"
       },
       {
         "meaning": "ladrido",
         "part_of_speech": "noun",
         "register": null,
-        "note": null
+        "note": null,
+        "definition": "the short, loud sound a dog makes"
       }
     ],
     "examples": [
@@ -36,7 +39,7 @@
   "usage": {
     "provider": "openai_compatible",
     "model": "gpt-5.4-nano",
-    "prompt_version": "translate/v1",
+    "prompt_version": "translate/v2",
     "attempts": 1,
     "latency_ms": 3,
     "input_tokens": 412,

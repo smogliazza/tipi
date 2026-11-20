@@ -15,7 +15,13 @@ from pydantic import Field, TypeAdapter
 
 from app.errors import ServiceError
 from app.pipelines.generate import Budget
-from app.pipelines.quality import contains_form, find_span, fold
+from app.pipelines.quality import (
+    clean_definition,
+    clean_translation_definitions,
+    contains_form,
+    find_span,
+    fold,
+)
 from app.providers.base import ProviderOutput
 from app.schemas.common import OutputModel, PartOfSpeech, Register, Usage
 from app.schemas.exercises import (
@@ -40,6 +46,7 @@ _SPACES = re.compile(r"\s+")
 class DemoEntry(OutputModel):
     term: str
     primary_translation: str
+    definition: str | None = None
     part_of_speech: PartOfSpeech
     register_: Register = Field(alias="register")
     senses: list[Sense] = Field(max_length=8)
@@ -138,12 +145,24 @@ class DemoTranslationProvider:
             source_language=req.source_language,
             target_language=req.target_language,
             primary_translation=primary,
+            # Definición del término en inglés, sentido principal (en las dos direcciones).
+            definition=entry.definition,
             part_of_speech=entry.part_of_speech,
             register=entry.register_,
             senses=senses,
             examples=examples[: req.max_examples],
         )
-        return ProviderOutput(data=data, mode="demo", usage=_usage(started))
+        return ProviderOutput(
+            data=clean_translation_definitions(req, data), mode="demo", usage=_usage(started)
+        )
+
+
+def _definition_for(entry: DemoEntry, meaning: str) -> str | None:
+    """La definición revisada del sentido guardado (principal u otro), si coincide."""
+    if _key(entry.primary_translation) == _key(meaning):
+        return entry.definition
+    sense = next((s for s in entry.senses if _key(s.meaning) == _key(meaning)), None)
+    return sense.definition if sense else None
 
 
 class DemoContentProvider:
@@ -213,7 +232,16 @@ class DemoContentProvider:
                     ItemError(code="demo_term_not_available", message="Not in the demo dictionary.")
                 ]
             )
-            results.append(ExerciseItemResult(ref=item.ref, exercises=exercises, errors=errors))
+            definition = (
+                clean_definition(_definition_for(entry, item.meaning), item.term)
+                if entry is not None and item.want_definition
+                else None
+            )
+            results.append(
+                ExerciseItemResult(
+                    ref=item.ref, exercises=exercises, definition=definition, errors=errors
+                )
+            )
         return ProviderOutput(
             data=ExerciseBatchData(items=results), mode="demo", usage=_usage(started)
         )

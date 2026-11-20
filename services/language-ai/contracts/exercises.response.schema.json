@@ -249,6 +249,20 @@
           "title": "Exercises",
           "type": "array"
         },
+        "definition": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Definición breve en el idioma que se aprende, sin la palabra (PRD-03). `null` si no hay una que pase las reglas de calidad.",
+          "title": "Definition"
+        },
         "errors": {
           "items": {
             "$ref": "#/$defs/ItemError"
@@ -260,6 +274,7 @@
       "required": [
         "ref",
         "exercises",
+        "definition",
         "errors"
       ],
       "title": "ExerciseItemResult",
