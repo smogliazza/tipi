@@ -54,6 +54,7 @@
 | Documento | Contenido |
 |-----------|-----------|
 | [implementation-plan.md](development/implementation-plan.md) | Fases 0–7 con criterios de aceptación |
+| [sprints.md](development/sprints.md) | Sprints pendientes por categoría y prioridad (OPS, LAN, IA, PRD, DOC, TEC) |
 | [phase-reports.md](development/phase-reports.md) | Informe de cierre de cada fase |
 | [local-setup.md](development/local-setup.md) | Levantar el entorno (con y sin Docker) |
 | [testing.md](development/testing.md) | Estrategia y comandos de prueba |

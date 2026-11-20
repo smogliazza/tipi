@@ -19,6 +19,18 @@ from app.schemas.common import (
 
 TRANSLATION_SCHEMA_VERSION = "translation-v1"
 
+Definition = Annotated[
+    str | None,
+    Field(
+        default=None,
+        max_length=300,
+        description=(
+            "Definición breve en el idioma que se aprende, sin la palabra (PRD-03). "
+            "`null` si no hay una que pase las reglas de calidad."
+        ),
+    ),
+]
+
 
 class TranslationRequest(RequestModel):
     request_id: RequestId
@@ -46,6 +58,7 @@ class Sense(OutputModel):
     part_of_speech: PartOfSpeech | None = None
     register_: Register | None = Field(default=None, alias="register")
     note: Annotated[str, Field(max_length=200)] | None = None
+    definition: Definition = None
 
 
 class Example(OutputModel):
@@ -57,6 +70,7 @@ class TranslationContent(OutputModel):
     """Lo que genera el proveedor. El servicio agrega el eco de la petición."""
 
     primary_translation: Annotated[str, NonBlank, Field(max_length=300)]
+    definition: Definition = None
     part_of_speech: PartOfSpeech | None = None
     register_: Register | None = Field(default=None, alias="register")
     senses: list[Sense] = Field(default_factory=list, max_length=8)

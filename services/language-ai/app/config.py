@@ -51,9 +51,9 @@ class Settings(BaseSettings):
     llm_price_input_per_mtok: float | None = Field(default=None, ge=0)
     llm_price_output_per_mtok: float | None = Field(default=None, ge=0)
     generation_max_retries: int = Field(default=1, ge=0, le=2)
-    prompt_version_translate: str = Field(default="v1", pattern=r"^v[0-9]{1,3}$")
+    prompt_version_translate: str = Field(default="v2", pattern=r"^v[0-9]{1,3}$")
     prompt_version_scenarios: str = Field(default="v1", pattern=r"^v[0-9]{1,3}$")
-    prompt_version_exercises: str = Field(default="v2", pattern=r"^v[0-9]{1,3}$")
+    prompt_version_exercises: str = Field(default="v3", pattern=r"^v[0-9]{1,3}$")
     log_level: LogLevel = "info"
 
     @field_validator("internal_service_token")

@@ -156,6 +156,39 @@ def test_exercise_batch_limits(client: TestClient) -> None:
     )
 
 
+def test_llm_exercises_return_a_definition_only_when_asked() -> None:
+    clue = "to make the short, loud sound that a dog makes"
+    batch = {
+        "items": [
+            {"ref": "a", "exercises": [CLOZE], "definition": clue},
+            {"ref": "b", "exercises": [CLOZE], "definition": clue},
+            {"ref": "c", "exercises": [CLOZE], "definition": "what a dog does when it barks"},
+        ]
+    }
+    request = exercise_request("a", "b", "c")
+    request["items"][0]["want_definition"] = True
+    request["items"][2]["want_definition"] = True
+    fake = FakeLLM([batch])
+    with llm_client(fake) as client:
+        body = client.post("/internal/v1/exercises", headers=HEADERS, json=request).json()
+    assert [item["definition"] for item in body["data"]["items"]] == [clue, None, None]
+    # La definición que se delata no regenera el ítem: los ejercicios valen.
+    assert body["usage"]["attempts"] == 1
+    assert all(item["exercises"] for item in body["data"]["items"])
+
+
+def test_demo_exercises_definition_follows_the_saved_sense(client: TestClient) -> None:
+    request = exercise_request("a", "b")
+    request["items"][0]["want_definition"] = True
+    request["items"][1] |= {"meaning": "corteza (de un árbol)", "want_definition": True}
+    body = client.post("/internal/v1/exercises", headers=HEADERS, json=request).json()
+    definitions = [item["definition"] for item in body["data"]["items"]]
+    assert definitions == [
+        "to make the short, loud sound that a dog makes",
+        "the hard outer covering of a tree",
+    ]
+
+
 def test_llm_exercises_retry_only_invalid_items() -> None:
     bad_cloze = {**CLOZE, "prompt": {**CLOZE["prompt"], "context": "The dogs bark all night."}}
     first = {"items": [{"ref": "a", "exercises": [CLOZE]}, {"ref": "b", "exercises": [bad_cloze]}]}

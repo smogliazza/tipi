@@ -6,7 +6,14 @@ from dataclasses import dataclass
 from app.errors import ServiceError
 from app.llm.client import LLMClient
 from app.pipelines.generate import Accounting, Budget, estimate_cost, generate
-from app.pipelines.quality import exercise_issues, find_span, scenario_issues, translation_issues
+from app.pipelines.quality import (
+    clean_definition,
+    clean_translation_definitions,
+    exercise_issues,
+    find_span,
+    scenario_issues,
+    translation_issues,
+)
 from app.prompts import Prompt
 from app.providers.base import ProviderOutput
 from app.schemas.common import Usage
@@ -86,7 +93,8 @@ class LLMTranslationProvider(_LLMBase):
                 target_language=req.target_language,
                 **content.model_dump(),
             )
-            return data, translation_issues(req, data)
+            # Una definición que no sirve se descarta; no es motivo para regenerar.
+            return clean_translation_definitions(req, data), translation_issues(req, data)
 
         data, issues = await generate(
             client=self.client,
@@ -157,6 +165,7 @@ class LLMContentProvider(_LLMBase):
         """Lote con regeneración por ítem: solo se vuelven a pedir los ítems inválidos."""
         acc = Accounting()
         valid: dict[str, list[Exercise]] = {}
+        definitions: dict[str, str | None] = {}
         failed: dict[str, ItemError] = {}
         pending = list(req.items)
         feedback: list[str] | None = None
@@ -178,6 +187,10 @@ class LLMContentProvider(_LLMBase):
                         issues += [f"item {generated.ref}: {issue}" for issue in item_issues]
                     else:
                         accepted[generated.ref] = list(generated.exercises)
+                        if item.want_definition:
+                            definitions[generated.ref] = clean_definition(
+                                generated.definition, item.term
+                            )
                 returned = {generated.ref for generated in batch.items}
                 issues += [
                     f"item {ref}: missing in the answer" for ref in by_ref if ref not in returned
@@ -220,6 +233,7 @@ class LLMContentProvider(_LLMBase):
             ExerciseItemResult(
                 ref=item.ref,
                 exercises=valid.get(item.ref, []),
+                definition=definitions.get(item.ref),
                 errors=[failed[item.ref]] if item.ref in failed else [],
             )
             for item in req.items

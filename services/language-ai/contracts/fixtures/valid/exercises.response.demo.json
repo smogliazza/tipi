@@ -65,11 +65,13 @@
             "difficulty": 1
           }
         ],
+        "definition": "to make the short, loud sound that a dog makes",
         "errors": []
       },
       {
         "ref": "0192f0c1-0000-7000-8000-000000000002",
         "exercises": [],
+        "definition": null,
         "errors": [
           {
             "code": "demo_term_not_available",

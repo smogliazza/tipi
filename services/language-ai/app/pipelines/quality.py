@@ -55,6 +55,52 @@ def contains_form(text: str, term: str) -> bool:
     return matched >= needed
 
 
+# Una pista corta: más larga ya no es "una definición breve" y suele explicar de más.
+DEFINITION_MAX_CHARS = 160
+
+
+def clean_definition(definition: str | None, term: str) -> str | None:
+    """La definición si sirve como pista (PRD-03); si no, `None`.
+
+    No se regenera por una definición: se descarta y la pista queda en la traducción.
+    Se descarta si está vacía, es larga o contiene el término o una flexión regular
+    (sería regalar la respuesta).
+    """
+    if definition is None:
+        return None
+    text = " ".join(definition.split())
+    if not text or len(text) > DEFINITION_MAX_CHARS:
+        return None
+    if contains_form(text, term) or fold(text) == fold(term):
+        return None
+    return text
+
+
+def clean_translation_definitions(
+    req: TranslationRequest, data: TranslationData
+) -> TranslationData:
+    """Filtra las definiciones (en el idioma que se aprende) de la principal y de cada sentido.
+
+    La palabra que no puede aparecer es la del idioma que se aprende: el texto buscado si se
+    tradujo desde ese idioma; si no, la traducción principal o el sentido correspondiente.
+    """
+    from_learning = req.examples_language == req.source_language
+    primary_term = req.text if from_learning else data.primary_translation
+    senses = [
+        sense.model_copy(
+            update={
+                "definition": clean_definition(
+                    sense.definition, req.text if from_learning else sense.meaning
+                )
+            }
+        )
+        for sense in data.senses
+    ]
+    return data.model_copy(
+        update={"definition": clean_definition(data.definition, primary_term), "senses": senses}
+    )
+
+
 def translation_issues(req: TranslationRequest, data: TranslationData) -> list[str]:
     issues: list[str] = []
     primary = fold(data.primary_translation)
