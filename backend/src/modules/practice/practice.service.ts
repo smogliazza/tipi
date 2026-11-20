@@ -10,6 +10,8 @@ import type {
   PracticeSessionEnvelopeDto,
   SessionSummaryDto,
 } from './dto/practice.dto';
+import type { HintKind } from '../../generated/prisma/enums';
+import { hintKindFor } from './domain/hint';
 import { ExerciseSupplyService, type WordForPractice } from './exercise-supply.service';
 import { sessionInclude, toSessionDto } from './practice.mapper';
 
@@ -46,6 +48,7 @@ function toWord(state: StateWithWord): WordForPractice {
     step: state.step,
     senses: sensesOf(item.senses),
     examples: item.examples.map((example) => example.sentence),
+    needsDefinition: item.definition === null && item.definitionRequestedAt === null,
   };
 }
 
@@ -112,6 +115,10 @@ export class PracticeService {
       planned.map((entry) => entry.word),
       { requestId, seed: `${user.id}:${now.toISOString()}`, learnerLevel: preferences?.proficiencyLevel ?? null },
     );
+    const hints = await this.hintKinds(
+      user.id,
+      planned.filter((entry) => chosen.get(entry.word.id)?.type === 'cloze').map((entry) => entry.word.id),
+    );
 
     try {
       const sessionId = await this.prisma.$transaction(async (tx) => {
@@ -131,6 +138,7 @@ export class PracticeService {
                 vocabularyItemId: entry.word.id,
                 exerciseId: (chosen.get(entry.word.id) as { exerciseId: string }).exerciseId,
                 affectsSchedule: entry.affectsSchedule,
+                hintKind: hints.get(entry.word.id) ?? null,
               })),
             },
           },
@@ -149,6 +157,43 @@ export class PracticeService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Pista de cada `cloze` (PRD-03): se fija al armar la sesión, así no cambia si se recarga.
+   * Se lee la definición de la base (puede haber llegado recién, en el lote de ejercicios).
+   */
+  private async hintKinds(userId: string, wordIds: string[]): Promise<Map<string, HintKind>> {
+    if (wordIds.length === 0) return new Map();
+    const [words, attempts] = await Promise.all([
+      this.prisma.vocabularyItem.findMany({
+        where: { id: { in: wordIds }, userId },
+        select: { id: true, definition: true },
+      }),
+      this.prisma.reviewAttempt.findMany({
+        where: {
+          userId,
+          vocabularyItemId: { in: wordIds },
+          affectsSchedule: true,
+          OR: [{ exerciseType: 'cloze', isCorrect: true }, { isCorrect: false }],
+        },
+        select: { vocabularyItemId: true, isCorrect: true, answeredAt: true },
+      }),
+    ]);
+    const latest = (id: string, correct: boolean) =>
+      attempts
+        .filter((attempt) => attempt.vocabularyItemId === id && attempt.isCorrect === correct)
+        .reduce<Date | null>((max, attempt) => (max && max > attempt.answeredAt ? max : attempt.answeredAt), null);
+    return new Map(
+      words.map((word) => [
+        word.id,
+        hintKindFor({
+          hasDefinition: word.definition !== null,
+          lastCorrectClozeAt: latest(word.id, true),
+          lastFailureAt: latest(word.id, false),
+        }),
+      ]),
+    );
   }
 
   async current(user: User): Promise<PracticeSessionEnvelopeDto> {

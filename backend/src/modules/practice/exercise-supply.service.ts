@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Clock } from '../../common/clock';
 import type { Prisma } from '../../generated/prisma/client';
 import type { ContentOrigin, ExerciseType } from '../../generated/prisma/enums';
 import { LanguageServiceClient } from '../../integrations/language-service/language-service.client';
@@ -21,6 +22,8 @@ export interface WordForPractice {
   step: number;
   senses: string[];
   examples: string[];
+  /** La palabra todavía no tiene definición y nunca se le pidió (PRD-03). */
+  needsDefinition: boolean;
 }
 
 export interface ChosenExercise {
@@ -28,6 +31,9 @@ export interface ChosenExercise {
   type: ExerciseType;
   origin: ContentOrigin;
 }
+
+/** Una palabra para el lote y los tipos que se le piden. */
+type WordRequest = { word: WordForPractice; types: ExerciseType[] };
 
 type ExerciseRow = {
   id: string;
@@ -60,6 +66,7 @@ export class ExerciseSupplyService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly languageService: LanguageServiceClient,
+    private readonly clock: Clock,
   ) {}
 
   async choose(
@@ -80,7 +87,15 @@ export class ExerciseSupplyService {
             preferredTypes(word.step).includes(row.type),
         ),
     );
-    if (missing.length > 0 && (await this.generate(userId, missing, context))) {
+    // Palabras con ejercicios pero sin definición (guardadas antes de PRD-03): se pide la
+    // definición una sola vez, junto con un `cloze` más (otra variante, la pista la usa).
+    const toRequest = [
+      ...missing.map((word) => ({ word, types: GENERATED_TYPES })),
+      ...words
+        .filter((word) => word.needsDefinition && !missing.includes(word))
+        .map((word) => ({ word, types: ['cloze'] as ExerciseType[] })),
+    ];
+    if (toRequest.length > 0 && (await this.generate(userId, toRequest, context))) {
       rows = await this.activeExercises(ids);
     }
 
@@ -144,15 +159,15 @@ export class ExerciseSupplyService {
   /** Pide ejercicios en lotes de 10, en paralelo, con el plazo de lote. Devuelve si guardó alguno. */
   private async generate(
     userId: string,
-    words: WordForPractice[],
+    requests: WordRequest[],
     context: { requestId: string; learnerLevel: CefrLevelValue | null },
   ): Promise<boolean> {
-    const groups = new Map<string, WordForPractice[]>();
-    for (const word of words) {
-      const key = `${word.learningLanguage}|${word.nativeLanguage}`;
-      groups.set(key, [...(groups.get(key) ?? []), word]);
+    const groups = new Map<string, WordRequest[]>();
+    for (const request of requests) {
+      const key = `${request.word.learningLanguage}|${request.word.nativeLanguage}`;
+      groups.set(key, [...(groups.get(key) ?? []), request]);
     }
-    const batches: WordForPractice[][] = [];
+    const batches: WordRequest[][] = [];
     for (const group of groups.values()) {
       for (let i = 0; i < group.length; i += BATCH_SIZE) batches.push(group.slice(i, i + BATCH_SIZE));
     }
@@ -162,10 +177,10 @@ export class ExerciseSupplyService {
 
   private async generateBatch(
     userId: string,
-    batch: WordForPractice[],
+    batch: WordRequest[],
     context: { requestId: string; learnerLevel: CefrLevelValue | null },
   ): Promise<boolean> {
-    const first = batch[0] as WordForPractice;
+    const first = (batch[0] as WordRequest).word;
     let envelope;
     try {
       envelope = await this.languageService.generateExercises(
@@ -174,14 +189,15 @@ export class ExerciseSupplyService {
           learning_language: first.learningLanguage,
           native_language: first.nativeLanguage,
           learner_level: context.learnerLevel,
-          items: batch.map((word) => ({
+          items: batch.map(({ word, types }) => ({
             ref: word.id,
             term: word.term.slice(0, 200),
             meaning: word.meaning.slice(0, 300),
             known_senses: word.senses.slice(0, 8).map((sense) => sense.slice(0, 120)),
             examples: word.examples.slice(0, 3).map((sentence) => sentence.slice(0, 400)),
             scenario: null,
-            exercise_types: GENERATED_TYPES,
+            exercise_types: types,
+            want_definition: word.needsDefinition,
           })),
         },
         { requestId: context.requestId, userId },
@@ -192,7 +208,8 @@ export class ExerciseSupplyService {
       return false;
     }
     const origin: ContentOrigin = envelope.mode === 'demo' ? 'demo' : 'provider';
-    const known = new Set(batch.map((word) => word.id));
+    const known = new Set(batch.map(({ word }) => word.id));
+    await this.storeDefinitions(batch, envelope.data.items);
     let stored = 0;
     for (const item of envelope.data.items) {
       if (!known.has(item.ref)) continue;
@@ -209,6 +226,26 @@ export class ExerciseSupplyService {
       }
     }
     return stored > 0;
+  }
+
+  /**
+   * Guarda las definiciones pedidas y marca que ya se pidieron, aunque vengan en `null`, para
+   * no volver a pagarlas. Nunca pisa una definición que la persona haya escrito mientras tanto.
+   */
+  private async storeDefinitions(
+    batch: WordRequest[],
+    items: Array<{ ref: string; definition: string | null }>,
+  ): Promise<void> {
+    const asked = new Set(batch.filter(({ word }) => word.needsDefinition).map(({ word }) => word.id));
+    const now = this.clock.now();
+    for (const item of items) {
+      if (!asked.has(item.ref)) continue;
+      const definition = item.definition?.trim().slice(0, 300) || null;
+      await this.prisma.vocabularyItem.updateMany({
+        where: { id: item.ref, definition: null, definitionRequestedAt: null },
+        data: { definitionRequestedAt: now, ...(definition ? { definition } : {}) },
+      });
+    }
   }
 
   private async buildFallback(userId: string, word: WordForPractice, random: () => number): Promise<ExerciseContent> {

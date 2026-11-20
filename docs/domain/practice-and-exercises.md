@@ -32,8 +32,24 @@ flowchart TD
    - Tipo según escalón: escalones 0–1 → reconocimiento (`multiple_choice`, `meaning_in_context`); escalón ≥ 2 → recuperación activa (`cloze`), con reconocimiento como alternativa.
    - Entre los activos (`retired_at IS NULL`) del tipo preferido, el de menor `times_served`; evitar repetir el mismo ejercicio del último intento.
    - Si no hay ejercicio adecuado: pedir al servicio lingüístico **en un solo lote** los ejercicios faltantes (timeout total 8 s). Si falla o vence el tiempo, usar **ejercicios de respaldo** ([ADR-0009](../architecture/decisions/ADR-0009-modo-demo-y-respaldo.md)).
-5. Insertar `practice_sessions` + `practice_session_items` en una transacción; incrementar `times_served`.
-6. Responder la sesión con los enunciados (`prompt`), **sin** soluciones.
+5. Para cada `cloze`, fijar la **pista** del ítem (`hint_kind`, PRD-03), ver abajo.
+6. Insertar `practice_sessions` + `practice_session_items` en una transacción; incrementar `times_served`.
+7. Responder la sesión con los enunciados (`prompt`), **sin** soluciones.
+
+## Pista de los huecos: traducción → definición (PRD-03)
+
+La pista de un `cloze` se vuelve más exigente a medida que la palabra avanza:
+
+| Situación | Pista |
+|-----------|-------|
+| Primer `cloze` de la palabra | La traducción (`meaning`) |
+| Ya acertó un `cloze` que contó para el calendario | La **definición** en el idioma que se aprende (`vocabulary_items.definition`) |
+| Después de ese acierto hubo una respuesta incorrecta que contó para el calendario (de cualquier tipo) | Otra vez la traducción, hasta acertar un `cloze` |
+| La palabra no tiene definición | Siempre la traducción |
+
+- Se decide al **armar la sesión** (`practice_session_items.hint_kind`), no al mostrar, así no cambia si se recarga. El texto sale siempre de la palabra (significado y definición actuales), no del ejercicio guardado.
+- Con definición, el enunciado trae también la traducción (`translationHint`) para el botón **«Ver en español»**. Si se usa (`hintRevealed: true` al responder) y la respuesta es correcta, la calificación es `hard` y no se puede ajustar después. Una incorrecta sigue siendo `again`.
+- **De dónde sale la definición:** de la caché de traducciones al guardar (la del sentido elegido, nunca del cliente); si falta, se pide **una sola vez** al servicio lingüístico en el próximo lote de ejercicios (`want_definition`), con un `cloze` extra si la palabra ya tenía ejercicios, y se marca `definition_requested_at`. La persona la puede editar o borrar; si cambia el significado sin mandar una nueva, se borra y se vuelve a pedir.
 
 ## Ejercicios de respaldo (sin IA)
 
@@ -47,7 +63,7 @@ Se identifican con `origin = 'fallback'` y la interfaz los presenta como "Ejerci
 
 ## Responder (`POST /api/v1/reviews/attempts`)
 
-Cuerpo: `{ sessionItemId, answer, responseMs, idempotencyKey }`.
+Cuerpo: `{ sessionItemId, answer, responseMs, idempotencyKey, hintRevealed? }` (`hintRevealed`, PRD-03: solo cuenta en un `cloze` con definición).
 
 1. Si ya existe un intento del usuario con esa `idempotencyKey`, devolver ese resultado (sin efectos).
 2. Verificar que el ítem pertenece a una sesión del usuario, está `in_progress` y no fue respondido.

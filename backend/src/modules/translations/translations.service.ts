@@ -25,6 +25,7 @@ export function toResult(data: TranslationData): TranslationResultDto {
     sourceLanguage: data.source_language,
     targetLanguage: data.target_language,
     primaryTranslation: data.primary_translation,
+    ...(data.definition ? { definition: data.definition } : {}),
     partOfSpeech: data.part_of_speech,
     register: data.register,
     senses: data.senses.map((sense) => ({
@@ -32,6 +33,7 @@ export function toResult(data: TranslationData): TranslationResultDto {
       ...(sense.part_of_speech ? { partOfSpeech: sense.part_of_speech } : {}),
       ...(sense.register ? { register: sense.register } : {}),
       ...(sense.note ? { note: sense.note } : {}),
+      ...(sense.definition ? { definition: sense.definition } : {}),
     })),
     examples: data.examples.map((example) => ({ sentence: example.sentence, translation: example.translation })),
   };

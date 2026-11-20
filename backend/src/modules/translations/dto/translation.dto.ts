@@ -35,6 +35,13 @@ export class TranslationSenseDto {
 
   @ApiProperty({ required: false })
   note?: string;
+
+  @ApiProperty({
+    required: false,
+    example: 'the hard outer covering of a tree',
+    description: 'Definición de este sentido en el idioma que se aprende (PRD-03).',
+  })
+  definition?: string;
 }
 
 export class TranslationExampleDto {
@@ -77,6 +84,15 @@ export class TranslationResultDto {
 
   @ApiProperty({ example: 'ladrar' })
   primaryTranslation!: string;
+
+  @ApiProperty({
+    required: false,
+    example: 'to make the short, loud sound that a dog makes',
+    description:
+      'Definición breve en el idioma que se aprende, de la palabra en ese idioma (PRD-03). Falta en ' +
+      'traducciones guardadas antes de esa versión o si no pasó las reglas de calidad.',
+  })
+  definition?: string;
 
   @ApiProperty({ enum: Object.values(PartOfSpeech), nullable: true })
   partOfSpeech!: PartOfSpeech | null;

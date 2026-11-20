@@ -32,9 +32,17 @@ interface VerifiedOrigin {
   model: string | null;
   /** Frases de ejemplo que devolvió esa traducción (solo esas heredan el origen). */
   sentences: Set<string>;
+  /** Definición del sentido elegido, tomada de la caché (PRD-03): nunca la manda el cliente al crear. */
+  definition: string | null;
 }
 
-const MANUAL: VerifiedOrigin = { origin: 'manual', provider: null, model: null, sentences: new Set() };
+const MANUAL: VerifiedOrigin = {
+  origin: 'manual',
+  provider: null,
+  model: null,
+  sentences: new Set(),
+  definition: null,
+};
 
 function examplesData(
   examples: ExampleInputDto[],
@@ -52,6 +60,17 @@ function examplesData(
       model: fromTranslation ? verified.model : null,
     };
   });
+}
+
+/**
+ * Definición al editar (PRD-03): la que manda la persona (vacía = sin definición), o, si cambió el
+ * significado y no mandó una, se borra (describía el anterior) y se vuelve a pedir con los ejercicios.
+ */
+function definitionUpdate(input: UpdateVocabularyDto, meaningChanged: boolean): Prisma.VocabularyItemUpdateInput {
+  if (input.definition !== undefined) {
+    return { definition: input.definition?.trim() || null };
+  }
+  return meaningChanged ? { definition: null, definitionRequestedAt: null } : {};
 }
 
 /**
@@ -86,6 +105,7 @@ export class VocabularyService {
             partOfSpeech: input.partOfSpeech ?? null,
             register: input.register ?? null,
             senses: sensesToJson(input.senses ?? []),
+            definition: verified.definition,
             notes: input.notes?.trim() || null,
             lookupDirection: input.lookupDirection,
             origin: verified.origin,
@@ -198,19 +218,20 @@ export class VocabularyService {
       if (!existing) {
         throw Errors.notFound('No encontramos esa palabra.');
       }
+      const meaningChanged =
+        input.meaning !== undefined &&
+        normalizeTerm(input.meaning, existing.nativeLanguageCode) !==
+          normalizeTerm(existing.meaning, existing.nativeLanguageCode);
       await tx.vocabularyItem.update({
         where: { id },
         data: {
           ...(input.meaning !== undefined ? { meaning: input.meaning.trim() } : {}),
+          ...definitionUpdate(input, meaningChanged),
           ...(input.notes !== undefined ? { notes: input.notes?.trim() || null } : {}),
           ...(input.senses !== undefined ? { senses: sensesToJson(input.senses) } : {}),
           ...(input.archived !== undefined ? { archivedAt: input.archived ? now : null } : {}),
         },
       });
-      const meaningChanged =
-        input.meaning !== undefined &&
-        normalizeTerm(input.meaning, existing.nativeLanguageCode) !==
-          normalizeTerm(existing.meaning, existing.nativeLanguageCode);
       if (meaningChanged) {
         // Los ejercicios guardados practican el significado anterior: se retiran (no se borran,
         // las respuestas pasadas los siguen referenciando) y la próxima práctica genera nuevos.
@@ -265,15 +286,18 @@ export class VocabularyService {
     for (const entry of entries) {
       const result = entry.result as {
         primaryTranslation?: unknown;
-        senses?: Array<{ meaning?: unknown }>;
+        definition?: unknown;
+        senses?: Array<{ meaning?: unknown; definition?: unknown }>;
         examples?: Array<{ sentence?: unknown }>;
       };
       const matches = (value: unknown) => typeof value === 'string' && normalizeTerm(value, target) === expected;
       const primary = matches(result.primaryTranslation);
       // Elegir otro sentido solo vale yendo hacia el idioma nativo: ahí los sentidos son significados.
-      if (!primary && !(toNative && (result.senses ?? []).some((sense) => matches(sense.meaning)))) {
+      const sense = !primary && toNative ? (result.senses ?? []).find((s) => matches(s.meaning)) : undefined;
+      if (!primary && !sense) {
         continue;
       }
+      const definition = primary ? result.definition : sense?.definition;
       const sentences = new Set(
         primary
           ? (result.examples ?? [])
@@ -286,6 +310,7 @@ export class VocabularyService {
         provider: entry.provider,
         model: entry.model,
         sentences,
+        definition: typeof definition === 'string' && definition.trim() ? definition.trim().slice(0, 300) : null,
       };
     }
     return MANUAL;

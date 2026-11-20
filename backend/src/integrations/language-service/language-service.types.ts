@@ -56,6 +56,7 @@ export interface TranslationSense {
   part_of_speech: PartOfSpeechValue | null;
   register: RegisterValue | null;
   note: string | null;
+  definition: string | null;
 }
 
 export interface TranslationExample {
@@ -68,6 +69,8 @@ export interface TranslationData {
   source_language: string;
   target_language: string;
   primary_translation: string;
+  /** Definición en el idioma que se aprende (PRD-03); `null` si no pasó las reglas de calidad. */
+  definition: string | null;
   part_of_speech: PartOfSpeechValue | null;
   register: RegisterValue | null;
   senses: TranslationSense[];
@@ -115,6 +118,8 @@ export interface ExercisesRequest {
     examples: string[];
     scenario: { text: string; target_span: { start: number; end: number } } | null;
     exercise_types: ExerciseTypeValue[];
+    /** Pedir también la definición de `term` en el sentido de `meaning` (PRD-03). */
+    want_definition?: boolean;
   }>;
 }
 
@@ -127,7 +132,12 @@ export interface GeneratedExercise {
 }
 
 export interface ExerciseBatchData {
-  items: Array<{ ref: string; exercises: GeneratedExercise[]; errors: Array<{ code: string; message: string }> }>;
+  items: Array<{
+    ref: string;
+    exercises: GeneratedExercise[];
+    definition: string | null;
+    errors: Array<{ code: string; message: string }>;
+  }>;
 }
 
 export interface LanguageErrorBody {

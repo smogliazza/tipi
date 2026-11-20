@@ -61,6 +61,16 @@ export class CreateAttemptDto {
   @ApiProperty({ format: 'uuid', description: 'Generada por el cliente; un reintento con la misma clave no duplica.' })
   @IsUUID()
   idempotencyKey!: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Se tocó «Ver en español» en un hueco con definición (PRD-03). Si es correcta, cuenta como `hard` ' +
+      'y no se puede cambiar la calificación. En otros ejercicios se ignora.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  hintRevealed?: boolean;
 }
 
 export const ADJUSTABLE_GRADES = ['hard', 'good', 'easy'] as const;
@@ -136,6 +146,24 @@ export class ExercisePromptDto {
 
   @ApiProperty({ required: false, description: 'Pista (huecos).' })
   hint?: string;
+
+  @ApiProperty({
+    required: false,
+    enum: ['translation', 'definition'],
+    description: 'Qué es la pista (PRD-03): la traducción, o la definición en el idioma que se aprende.',
+  })
+  hintKind?: 'translation' | 'definition';
+
+  @ApiProperty({ required: false, example: 'en', description: 'Idioma de la pista, para `lang`.' })
+  hintLanguage?: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Solo con `hintKind: "definition"`: la traducción para «Ver en español». Si se usa, mandar ' +
+      '`hintRevealed: true` al responder (una correcta cuenta como `hard`).',
+  })
+  translationHint?: string;
 
   @ApiProperty({ required: false, description: 'Término a recordar (recuerdo).' })
   term?: string;

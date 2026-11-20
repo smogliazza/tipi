@@ -101,6 +101,14 @@ enum SituationType {
   @@map("situation_type")
 }
 
+/// Pista de un ejercicio de completar (PRD-03): la traducción o la definición en el idioma que se aprende.
+enum HintKind {
+  translation
+  definition
+
+  @@map("hint_kind")
+}
+
 enum ExerciseType {
   multiple_choice
   cloze
@@ -189,13 +197,13 @@ model Language {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  preferencesAsNative     UserPreference[]   @relation("PreferenceNativeLanguage")
-  preferencesAsLearning   UserPreference[]   @relation("PreferenceLearningLanguage")
-  cacheAsSource           TranslationCache[] @relation("CacheSourceLanguage")
-  cacheAsTarget           TranslationCache[] @relation("CacheTargetLanguage")
-  cacheAsExamples         TranslationCache[] @relation("CacheExamplesLanguage")
-  vocabularyAsLearning    VocabularyItem[]   @relation("VocabularyLearningLanguage")
-  vocabularyAsNative      VocabularyItem[]   @relation("VocabularyNativeLanguage")
+  preferencesAsNative   UserPreference[]   @relation("PreferenceNativeLanguage")
+  preferencesAsLearning UserPreference[]   @relation("PreferenceLearningLanguage")
+  cacheAsSource         TranslationCache[] @relation("CacheSourceLanguage")
+  cacheAsTarget         TranslationCache[] @relation("CacheTargetLanguage")
+  cacheAsExamples       TranslationCache[] @relation("CacheExamplesLanguage")
+  vocabularyAsLearning  VocabularyItem[]   @relation("VocabularyLearningLanguage")
+  vocabularyAsNative    VocabularyItem[]   @relation("VocabularyNativeLanguage")
 
   @@map("languages")
 }
@@ -326,29 +334,33 @@ model TranslationCache {
 
 /// Término (idioma que se aprende) + significado (idioma nativo). ADR-0008.
 model VocabularyItem {
-  id                   String            @id @default(uuid(7)) @db.Uuid
-  userId               String            @map("user_id") @db.Uuid
-  learningLanguageCode String            @map("learning_language_code") @db.VarChar(8)
-  nativeLanguageCode   String            @map("native_language_code") @db.VarChar(8)
-  term                 String            @db.VarChar(200)
-  termNormalized       String            @map("term_normalized") @db.VarChar(200)
-  meaning              String            @db.VarChar(300)
-  partOfSpeech         PartOfSpeech?     @map("part_of_speech")
-  register             LanguageRegister?
+  id                    String            @id @default(uuid(7)) @db.Uuid
+  userId                String            @map("user_id") @db.Uuid
+  learningLanguageCode  String            @map("learning_language_code") @db.VarChar(8)
+  nativeLanguageCode    String            @map("native_language_code") @db.VarChar(8)
+  term                  String            @db.VarChar(200)
+  termNormalized        String            @map("term_normalized") @db.VarChar(200)
+  meaning               String            @db.VarChar(300)
+  partOfSpeech          PartOfSpeech?     @map("part_of_speech")
+  register              LanguageRegister?
   /// Sentidos alternativos (0–8). Esquema en docs/database/schema.md#vocabulary_itemssenses.
-  senses               Json              @default("[]")
-  notes                String?
-  lookupDirection      LookupDirection   @map("lookup_direction")
-  origin               ContentOrigin
-  provider             String?           @db.VarChar(40)
-  model                String?           @db.VarChar(120)
-  archivedAt           DateTime?         @map("archived_at") @db.Timestamptz(3)
-  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  senses                Json              @default("[]")
+  /// Definición breve en el idioma que se aprende, del sentido de `meaning` (PRD-03). Pista de `cloze`.
+  definition            String?           @db.VarChar(300)
+  /// Cuándo se le pidió la definición al servicio lingüístico (una sola vez por palabra, PRD-03).
+  definitionRequestedAt DateTime?         @map("definition_requested_at") @db.Timestamptz(3)
+  notes                 String?
+  lookupDirection       LookupDirection   @map("lookup_direction")
+  origin                ContentOrigin
+  provider              String?           @db.VarChar(40)
+  model                 String?           @db.VarChar(120)
+  archivedAt            DateTime?         @map("archived_at") @db.Timestamptz(3)
+  createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user                 User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  learningLanguage     Language               @relation("VocabularyLearningLanguage", fields: [learningLanguageCode], references: [code], onDelete: Restrict)
-  nativeLanguage       Language               @relation("VocabularyNativeLanguage", fields: [nativeLanguageCode], references: [code], onDelete: Restrict)
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  learningLanguage     Language              @relation("VocabularyLearningLanguage", fields: [learningLanguageCode], references: [code], onDelete: Restrict)
+  nativeLanguage       Language              @relation("VocabularyNativeLanguage", fields: [nativeLanguageCode], references: [code], onDelete: Restrict)
   examples             VocabularyExample[]
   scenarios            Scenario[]
   exercises            Exercise[]
@@ -510,6 +522,8 @@ model PracticeSessionItem {
   vocabularyItemId String    @map("vocabulary_item_id") @db.Uuid
   exerciseId       String    @map("exercise_id") @db.Uuid
   affectsSchedule  Boolean   @default(true) @map("affects_schedule")
+  /// Pista elegida al armar la sesión para un `cloze` (PRD-03); `NULL` en otros tipos y sesiones viejas.
+  hintKind         HintKind? @map("hint_kind")
   answeredAt       DateTime? @map("answered_at") @db.Timestamptz(3)
 
   session        PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -544,6 +558,8 @@ model ReviewAttempt {
   idempotencyKey    String           @map("idempotency_key") @db.Uuid
   answeredAt        DateTime         @default(now()) @map("answered_at") @db.Timestamptz(3)
   gradeAdjustedAt   DateTime?        @map("grade_adjusted_at") @db.Timestamptz(3)
+  /// La persona pidió ver la traducción en lugar de la definición (PRD-03): si acertó, cuenta como `hard`.
+  hintRevealed      Boolean          @default(false) @map("hint_revealed")
 
   user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   vocabularyItem VocabularyItem       @relation(fields: [vocabularyItemId, userId], references: [id, userId], onDelete: Cascade)

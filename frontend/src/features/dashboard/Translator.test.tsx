@@ -15,7 +15,9 @@ function translation(overrides: Partial<Translation> = {}): Translation {
     primaryTranslation: 'ladrar',
     partOfSpeech: 'verb',
     register: 'neutral',
-    senses: [{ meaning: 'corteza (de un árbol)', partOfSpeech: 'noun' }],
+    senses: [
+      { meaning: 'corteza (de un árbol)', partOfSpeech: 'noun', definition: 'the hard outer covering of a tree' },
+    ],
     examples: [{ sentence: 'Dogs bark at night.', translation: 'Los perros ladran de noche.' }],
     mode: 'demo',
     cached: false,
@@ -77,6 +79,9 @@ describe('Traductor', () => {
       origin: 'demo',
       senses: [{ meaning: 'corteza (de un árbol)', partOfSpeech: 'noun' }],
     });
+    // La definición la toma el backend de la caché: no se manda en los sentidos (la API la rechazaría).
+    const sent = mock.callsTo('POST', '/vocabulary')[0]?.body as { senses: object[] };
+    expect(sent.senses[0]).not.toHaveProperty('definition');
   });
 
   it('invertir traduce del idioma nativo al que se aprende y no guarda sentidos', async () => {

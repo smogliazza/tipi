@@ -72,7 +72,9 @@ describe('POST /translations', () => {
       partOfSpeech: 'noun',
       register: 'neutral',
       note: 'Sustantivo, no confundir con el verbo.',
+      definition: 'the hard outer covering of a tree',
     });
+    expect(response.body.definition).toBe('to make the short, loud sound that a dog makes');
     expect(response.body.examples.length).toBeGreaterThan(0);
 
     // Petición interna: token, request id, plazo y payload mínimo (sin datos personales).
@@ -404,6 +406,35 @@ describe('guardar desde una traducción (origen verificado)', () => {
       .send({ ...body, meaning: 'corteza (de un árbol)', lookupDirection: 'to_learning', origin: 'provider' })
       .expect(201);
     expect(saved.body.origin).toBe('manual');
+  });
+
+  it('guarda la definición del significado elegido, tomada de la caché (PRD-03)', async () => {
+    const session = await signedIn();
+    await translate(session, {}).expect(200);
+    const save = (meaning: string, definition?: string) =>
+      request(t.server)
+        .post('/api/v1/vocabulary')
+        .set(session.headers)
+        .send({ ...body, meaning, origin: 'provider', ...(definition ? { definition } : {}) });
+    const primary = await save('ladrar').expect(201);
+    expect(primary.body.definition).toBe('to make the short, loud sound that a dog makes');
+
+    await request(t.server)
+      .delete(`/api/v1/vocabulary/${primary.body.id as string}`)
+      .set(session.headers)
+      .expect(204);
+    const sense = await save('corteza (de un árbol)').expect(201);
+    expect(sense.body.definition).toBe('the hard outer covering of a tree');
+  });
+
+  it('sin traducción que la respalde no hay definición (el cliente no la decide)', async () => {
+    const session = await signedIn();
+    const saved = await request(t.server)
+      .post('/api/v1/vocabulary')
+      .set(session.headers)
+      .send({ ...body, origin: 'manual', definition: 'inventada por el cliente' });
+    // El campo no existe al crear: se rechaza, como cualquier campo desconocido.
+    expect(saved.status).toBe(400);
   });
 
   it('el significado editado no hereda el origen del proveedor', async () => {

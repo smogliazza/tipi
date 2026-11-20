@@ -1,5 +1,6 @@
 import { contentIssues, expectedAnswer, fromGenerated, type ChoicePrompt, type ClozePrompt } from './exercise-content';
 import { editDistance, evaluate, InvalidAnswerError } from './evaluation';
+import { hintKindFor } from './hint';
 import { fallbackChoice, fallbackCloze, fallbackRecall, seededRandom, shuffle, type FallbackWord } from './fallback';
 
 const BARK: FallbackWord = {
@@ -133,5 +134,39 @@ describe('contenido generado', () => {
       'correct_option_missing',
     ]);
     expect((choice.prompt as ChoicePrompt).context).toBeUndefined();
+  });
+});
+
+describe('pista de completar (PRD-03)', () => {
+  const at = (minutes: number) => new Date(Date.UTC(2026, 10, 20, 12, minutes));
+
+  it.each([
+    [
+      'primer completar: traducción',
+      { hasDefinition: true, lastCorrectClozeAt: null, lastFailureAt: null },
+      'translation',
+    ],
+    [
+      'ya acertó uno: definición',
+      { hasDefinition: true, lastCorrectClozeAt: at(10), lastFailureAt: null },
+      'definition',
+    ],
+    [
+      'falló antes de acertar: definición',
+      { hasDefinition: true, lastCorrectClozeAt: at(10), lastFailureAt: at(5) },
+      'definition',
+    ],
+    [
+      'falló después de acertar: traducción',
+      { hasDefinition: true, lastCorrectClozeAt: at(10), lastFailureAt: at(20) },
+      'translation',
+    ],
+    [
+      'sin definición guardada: traducción',
+      { hasDefinition: false, lastCorrectClozeAt: at(10), lastFailureAt: null },
+      'translation',
+    ],
+  ] as const)('%s', (_name, history, expected) => {
+    expect(hintKindFor(history)).toBe(expected);
   });
 });

@@ -255,7 +255,7 @@ Si la salida no cumple, se regenera una vez, como hoy con los ejercicios.
 
 ### PRD-03 · Pista que evoluciona: traducción → definición
 
-**P1 · M · Decidido (2026-11-20):** E1 a · E2 a · E3 a, más abajo. **PRD-03a hecho**; sigue PRD-03b.
+**P1 · M · Decidido (2026-11-20):** E1 a · E2 a · E3 a, más abajo. **PRD-03a y PRD-03b hechos**; sigue PRD-03c (frontend).
 
 **Idea:** en los ejercicios de completar (`cloze`), la pista se vuelve más exigente a medida que la palabra avanza:
 
@@ -291,7 +291,7 @@ Sirve para cualquier par de idiomas: la definición siempre va en el idioma que 
    - `exercises/v3`, que devuelve `definition` por palabra cuando se pide.
    - Reglas de calidad y definiciones del diccionario demo.
    - Contratos con `make contracts`, fixtures y tests.
-2. **PRD-03b · Backend (M):**
+2. ✅ **PRD-03b · Backend (M)** (hecho, rama `prd-03b-pista`):
    - Migración: `vocabulary_items.definition` (nullable, en el idioma que se aprende).
    - Guardarla al crear desde una traducción (verificada contra la caché, como el origen) y al generar ejercicios.
    - Elegir la pista al servir (E1 a, E2 a) y registrar en el intento si se pidió la traducción (E3 a → `hard`).

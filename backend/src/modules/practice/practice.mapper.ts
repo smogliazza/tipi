@@ -14,7 +14,16 @@ export const sessionInclude = {
     include: {
       // Solo la persona dueña de la palabra puede reportar sus ejercicios: alcanza con saber si hay uno.
       exercise: { include: { reports: { select: { id: true }, take: 1 } } },
-      vocabularyItem: { select: { id: true, term: true, learningLanguageCode: true, nativeLanguageCode: true } },
+      vocabularyItem: {
+        select: {
+          id: true,
+          term: true,
+          meaning: true,
+          definition: true,
+          learningLanguageCode: true,
+          nativeLanguageCode: true,
+        },
+      },
       reviewAttempt: true,
     },
   },
@@ -54,6 +63,26 @@ export function feedbackFor(isCorrect: boolean, grade: ReviewGrade, expected: st
   return grade === 'again' && expected ? `Casi. Era «${expected}».` : 'Casi.';
 }
 
+/**
+ * Pista de un `cloze` según la elegida al armar la sesión (PRD-03): la definición en el idioma que
+ * se aprende, con la traducción aparte para «Ver en español», o la traducción. Siempre a partir de
+ * la palabra (no del ejercicio guardado), así respeta el significado y la definición actuales.
+ */
+function withHint(prompt: ExercisePromptDto, item: SessionRow['items'][number]): ExercisePromptDto {
+  if (item.exercise.type !== 'cloze' || item.hintKind === null) return prompt;
+  const word = item.vocabularyItem;
+  if (item.hintKind === 'definition' && word.definition) {
+    return {
+      ...prompt,
+      hint: word.definition,
+      hintKind: 'definition',
+      hintLanguage: word.learningLanguageCode,
+      translationHint: word.meaning,
+    };
+  }
+  return { ...prompt, hint: word.meaning, hintKind: 'translation', hintLanguage: word.nativeLanguageCode };
+}
+
 export function toItemDto(item: SessionRow['items'][number]): SessionItemDto {
   const exercise = item.exercise;
   const attempt = item.reviewAttempt;
@@ -70,7 +99,7 @@ export function toItemDto(item: SessionRow['items'][number]): SessionItemDto {
       learningLanguage: item.vocabularyItem.learningLanguageCode,
       nativeLanguage: item.vocabularyItem.nativeLanguageCode,
     },
-    prompt: promptDto(parts.prompt),
+    prompt: withHint(promptDto(parts.prompt), item),
     // Recuerdo: la persona ve el significado y se autoevalúa (docs/domain/practice-and-exercises.md).
     reveal: exercise.type === 'recall' ? (parts.solution as RecallSolution).expectedMeaning : null,
     answered: item.answeredAt !== null,
@@ -103,7 +132,7 @@ export function toSessionDto(session: SessionRow): PracticeSessionDto {
 }
 
 export function toAttemptResult(
-  attempt: Pick<AttemptRow, 'id' | 'isCorrect' | 'grade' | 'affectsSchedule' | 'nextReviewAtAfter'>,
+  attempt: Pick<AttemptRow, 'id' | 'isCorrect' | 'grade' | 'affectsSchedule' | 'nextReviewAtAfter' | 'hintRevealed'>,
   exercise: ExerciseRow | null,
   session: { answeredCount: number; plannedCount: number; correctCount: number; status: string } | null,
   typoOf?: string,
@@ -117,7 +146,7 @@ export function toAttemptResult(
     feedback: feedbackFor(attempt.isCorrect, attempt.grade, expected, typoOf),
     grade: attempt.grade,
     nextReviewAt: attempt.nextReviewAtAfter?.toISOString() ?? null,
-    canAdjustGrade: attempt.isCorrect && attempt.affectsSchedule,
+    canAdjustGrade: attempt.isCorrect && attempt.affectsSchedule && !attempt.hintRevealed,
     session: session
       ? {
           answered: session.answeredCount,

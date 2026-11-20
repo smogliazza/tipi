@@ -110,11 +110,11 @@ describe('GET /me/export', () => {
     expect(response.headers['content-disposition']).toMatch(/filename="tipi-export-\d{4}-\d{2}-\d{2}\.csv"$/);
     const lines = response.text.split('\r\n');
     expect(lines[0]).toBe(
-      '﻿term,meaning,learning_language,native_language,part_of_speech,notes,examples,status,next_review_at,' +
+      '﻿term,meaning,learning_language,native_language,part_of_speech,definition,notes,examples,status,next_review_at,' +
         'review_count,correct_count,created_at,archived_at',
     );
     expect(lines).toHaveLength(4); // encabezado + 2 palabras + línea final vacía
-    expect(lines[1]).toMatch(/^bark,ladrar,en,es,,,"Dogs bark, loudly\.",/);
+    expect(lines[1]).toMatch(/^bark,ladrar,en,es,,,,"Dogs bark, loudly\.",/);
     expect(lines[2]).toContain(`"'=HYPERLINK(""http://x"")"`);
   });
 
