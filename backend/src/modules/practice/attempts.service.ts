@@ -99,6 +99,12 @@ export class AttemptsService {
         throw error;
       }
 
+      // «Ver en español» en un hueco con definición: acertar igual vale, pero como "Me costó" (PRD-03, E3 a).
+      const hintRevealed = input.hintRevealed === true && item.hintKind === 'definition';
+      if (hintRevealed && result.isCorrect && result.grade !== 'hard') {
+        result = { ...result, grade: 'hard' as const };
+      }
+
       // Bloquear el estado de repaso: dos respuestas a la misma palabra no se pisan.
       const [state] = await tx.$queryRaw<LockedState[]>`
         SELECT step, status FROM review_states WHERE vocabulary_item_id = ${item.vocabularyItemId}::uuid FOR UPDATE`;
@@ -151,6 +157,7 @@ export class AttemptsService {
           nextReviewAtAfter,
           idempotencyKey: input.idempotencyKey,
           answeredAt: now,
+          hintRevealed,
         },
       });
       await tx.practiceSessionItem.update({ where: { id: item.id }, data: { answeredAt: now } });
@@ -193,6 +200,7 @@ export class AttemptsService {
       const allowed =
         attempt.isCorrect &&
         attempt.affectsSchedule &&
+        !attempt.hintRevealed &&
         now.getTime() - attempt.answeredAt.getTime() < GRADE_ADJUSTMENT_WINDOW_MS &&
         later === 0;
       if (!allowed) throw Errors.gradeAdjustmentNotAllowed();

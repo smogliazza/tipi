@@ -172,6 +172,7 @@ La misma función se usa al evaluar respuestas de tipo `cloze`, con una toleranc
 | `language_register` | `neutral`, `formal`, `informal`, `colloquial`, `slang`, `technical` | Registro |
 | `situation_type` | `daily_life`, `work`, `study`, `travel`, `shopping`, `social`, `health`, `media` | Tipo de escenario |
 | `exercise_type` | `multiple_choice`, `cloze`, `meaning_in_context`, `recall` | Tipo de ejercicio |
+| `hint_kind` | `translation`, `definition` | Pista de un `cloze` en una sesión (PRD-03) |
 | `evaluation_method` | `option_match`, `normalized_match`, `self_assessed`, `ai_rubric` | Cómo se evaluó una respuesta |
 | `review_status` | `new`, `learning`, `reviewing`, `mastered` | Estado de una palabra en el planificador |
 | `review_grade` | `again`, `hard`, `good`, `easy` | Calificación de un repaso |
@@ -276,14 +277,17 @@ Reglas validadas: 3–4 opciones con `id` únicos y exactamente una correcta; el
   "sourceLanguage": "en",
   "targetLanguage": "es",
   "primaryTranslation": "ladrar",
+  "definition": "to make the short, loud sound that a dog makes",
   "partOfSpeech": "verb",
   "register": "neutral",
-  "senses": [ { "meaning": "corteza (de un árbol)", "partOfSpeech": "noun" } ],
+  "senses": [ { "meaning": "corteza (de un árbol)", "partOfSpeech": "noun", "definition": "the hard outer covering of a tree" } ],
   "examples": [
     { "sentence": "Dogs bark when strangers come near.", "translation": "Los perros ladran cuando se acercan desconocidos." }
   ]
 }
 ```
+
+`definition` y `senses[].definition` (PRD-03) faltan en las entradas guardadas antes de esa versión. Al guardar una palabra, su `definition` sale de acá (la del sentido elegido), nunca del cliente.
 
 Es el mismo formato que devuelve `POST /internal/v1/translations` (sin los metadatos de uso), definido en el [contrato del servicio lingüístico](../architecture/language-service-contract.md).
 

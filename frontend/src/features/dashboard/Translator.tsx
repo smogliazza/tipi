@@ -55,7 +55,12 @@ function toVocabulary(result: Translation, chosen: string | null): CreateVocabul
     partOfSpeech: isPrimary ? result.partOfSpeech : (pick.partOfSpeech ?? null),
     register: isPrimary ? result.register : (pick.register ?? result.register),
     // Los sentidos están en el idioma de destino: solo son significados si el destino es el nativo.
-    senses: toNative ? options.filter((option) => option !== (pick ?? options[0])) : [],
+    // Solo los campos que acepta la API para un sentido (la definición se toma de la caché, PRD-03).
+    senses: toNative
+      ? options
+          .filter((option) => option !== (pick ?? options[0]))
+          .map(({ meaning, partOfSpeech, register, note }) => ({ meaning, partOfSpeech, register, note }))
+      : [],
     examples: isPrimary ? result.examples.map(({ sentence, translation }) => ({ sentence, translation })) : [],
     // El backend lo verifica contra la caché de traducciones; el cliente no decide el origen.
     origin: result.mode === 'demo' ? 'demo' : 'provider',

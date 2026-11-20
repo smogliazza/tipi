@@ -57,13 +57,18 @@ function choiceFor(item: { ref: string; term: string; meaning: string }): Record
   };
 }
 
+/** Definición que devuelve el servicio simulado cuando se la piden (PRD-03). */
+const FAKE_DEFINITION = 'to make the short, loud sound that a dog makes';
+
 function exercisesOk(body: Record<string, unknown>) {
-  const items = body.items as Array<{ ref: string; term: string; meaning: string }>;
+  const items = body.items as Array<{ ref: string; term: string; meaning: string; want_definition?: boolean }>;
   return {
     body: {
       schema_version: 'exercise-v1',
       mode: 'demo',
-      data: { items: items.map(choiceFor) },
+      data: {
+        items: items.map((item) => ({ ...choiceFor(item), definition: item.want_definition ? FAKE_DEFINITION : null })),
+      },
       usage: {
         provider: 'demo',
         model: null,
@@ -244,7 +249,7 @@ describe('POST /practice-sessions', () => {
   it('salida del proveedor que no cumple las reglas de negocio → no se guarda, respaldo', async () => {
     fake.respondWith(EXERCISES, (body) => {
       const ok = exercisesOk(body);
-      const items = ok.body.data.items as Array<{ exercises: Array<{ solution: Record<string, unknown> }> }>;
+      const items = ok.body.data.items as unknown as Array<{ exercises: Array<{ solution: Record<string, unknown> }> }>;
       for (const item of items) item.exercises[0]!.solution = { correct_option_id: 'd' }; // no existe
       return ok;
     });
@@ -636,5 +641,162 @@ describe('POST /exercise-reports ("Este ejercicio está mal")', () => {
     // Un comentario en blanco equivale a no enviarlo.
     await report(session, { sessionItemId: item.id, reason: 'unclear', comment: '   ' }).expect(200);
     expect((await t.prisma.exerciseReport.findFirstOrThrow()).comment).toBeNull();
+  });
+});
+
+describe('pista de los huecos: traducción → definición (PRD-03)', () => {
+  const DEFINITION = 'to make the short, loud sound that a dog makes';
+
+  /** Palabra en el escalón 2 (toca completar), con definición y un `cloze` ya guardado. */
+  async function clozeWord() {
+    const { user, session } = await signedIn();
+    const wordId = await createWord(t, user, {
+      term: 'bark',
+      meaning: 'ladrar',
+      step: 2,
+      status: 'learning',
+      nextReviewAt: ago(HOUR),
+    });
+    await t.prisma.vocabularyItem.update({ where: { id: wordId }, data: { definition: DEFINITION } });
+    await t.prisma.exercise.create({
+      data: {
+        vocabularyItemId: wordId,
+        type: 'cloze',
+        prompt: {
+          instruction: 'Completá con la palabra que falta.',
+          context: 'The dogs ____ at night.',
+          hint: 'vieja',
+        },
+        solution: { acceptedAnswers: ['bark'], caseSensitive: false },
+        explanation: 'Es lo que hacen los perros.',
+        schemaVersion: 'exercise-v1',
+        origin: 'provider',
+      },
+    });
+    return { user, session, wordId };
+  }
+
+  async function pastAttempt(user: User, wordId: string, minutesAgo: number, isCorrect: boolean, type = 'cloze') {
+    await t.prisma.reviewAttempt.create({
+      data: {
+        userId: user.id,
+        vocabularyItemId: wordId,
+        exerciseType: type as 'cloze',
+        isCorrect,
+        evaluationMethod: 'normalized_match',
+        grade: isCorrect ? 'good' : 'again',
+        affectsSchedule: true,
+        schedulerVersion: 'ladder-v1',
+        stepBefore: 2,
+        stepAfter: isCorrect ? 3 : 0,
+        nextReviewAtAfter: ago(HOUR),
+        idempotencyKey: randomUUID(),
+        answeredAt: ago(minutesAgo * MIN),
+      },
+    });
+  }
+
+  async function clozeItem(session: WebSession) {
+    const body = (await start(session).expect(200)).body.session as {
+      items: Array<Item & { prompt: Item['prompt'] & Record<string, unknown> }>;
+    };
+    const item = body.items[0] as Item & { prompt: Record<string, unknown> };
+    expect(item.type).toBe('cloze');
+    return item;
+  }
+
+  it('el primer completar lleva la traducción; después de acertar uno, la definición; tras fallar, otra vez la traducción', async () => {
+    const { user, session, wordId } = await clozeWord();
+
+    const first = await clozeItem(session);
+    expect(first.prompt).toMatchObject({ hint: 'ladrar', hintKind: 'translation', hintLanguage: 'es' });
+    expect(first.prompt.translationHint).toBeUndefined();
+
+    await pastAttempt(user, wordId, 30, true);
+    const second = await clozeItem(session);
+    expect(second.prompt).toMatchObject({
+      hint: DEFINITION,
+      hintKind: 'definition',
+      hintLanguage: 'en',
+      translationHint: 'ladrar',
+    });
+
+    // Un fallo posterior (de cualquier tipo) vuelve a la traducción hasta acertar otro completar.
+    await pastAttempt(user, wordId, 10, false, 'multiple_choice');
+    expect((await clozeItem(session)).prompt).toMatchObject({ hint: 'ladrar', hintKind: 'translation' });
+
+    // Sin definición (ya se pidió y no vino ninguna que sirva), siempre la traducción.
+    await pastAttempt(user, wordId, 5, true);
+    await t.prisma.vocabularyItem.update({
+      where: { id: wordId },
+      data: { definition: null, definitionRequestedAt: ago(HOUR) },
+    });
+    expect((await clozeItem(session)).prompt).toMatchObject({ hint: 'ladrar', hintKind: 'translation' });
+  });
+
+  it('«Ver en español»: acertar cuenta como "Me costó" y no se puede cambiar la calificación', async () => {
+    const { user, session, wordId } = await clozeWord();
+    await pastAttempt(user, wordId, 30, true);
+    const item = await clozeItem(session);
+    expect(item.prompt.hintKind).toBe('definition');
+
+    const response = await request(t.server)
+      .post('/api/v1/reviews/attempts')
+      .set(session.headers)
+      .send({ sessionItemId: item.id, answer: 'bark', idempotencyKey: randomUUID(), hintRevealed: true })
+      .expect(200);
+    expect(response.body).toMatchObject({ isCorrect: true, grade: 'hard', canAdjustGrade: false });
+    const attempt = await t.prisma.reviewAttempt.findUniqueOrThrow({
+      where: { id: response.body.attemptId as string },
+    });
+    expect(attempt.hintRevealed).toBe(true);
+    await request(t.server)
+      .patch(`/api/v1/reviews/attempts/${attempt.id}`)
+      .set(session.headers)
+      .send({ grade: 'easy' })
+      .expect(409);
+  });
+
+  it('«Ver en español» se ignora si la pista ya era la traducción', async () => {
+    const { session } = await clozeWord();
+    const item = await clozeItem(session);
+    const response = await request(t.server)
+      .post('/api/v1/reviews/attempts')
+      .set(session.headers)
+      .send({ sessionItemId: item.id, answer: 'bark', idempotencyKey: randomUUID(), hintRevealed: true })
+      .expect(200);
+    expect(response.body).toMatchObject({ isCorrect: true, grade: 'good', canAdjustGrade: true });
+  });
+
+  it('a una palabra sin definición se le pide una sola vez, junto con un completar extra', async () => {
+    const { user, session } = await signedIn();
+    const wordId = await createWord(t, user, { term: 'bark', meaning: 'ladrar', nextReviewAt: ago(HOUR) });
+    await start(session).expect(200);
+    const [call] = fake.calls(EXERCISES);
+    const items = call?.body?.items as Array<{ ref: string; want_definition: boolean; exercise_types: string[] }>;
+    expect(items).toEqual([expect.objectContaining({ ref: wordId, want_definition: true })]);
+    const word = await t.prisma.vocabularyItem.findUniqueOrThrow({ where: { id: wordId } });
+    expect(word.definition).toBe(FAKE_DEFINITION);
+    expect(word.definitionRequestedAt).toEqual(NOW);
+
+    // Ya tiene ejercicios y definición: la próxima sesión no vuelve a pedir nada.
+    await t.prisma.vocabularyItem.update({ where: { id: wordId }, data: { definition: null } });
+    await start(session).expect(200);
+    expect(fake.calls(EXERCISES)).toHaveLength(1);
+  });
+
+  it('con ejercicios guardados pero sin definición, pide solo un completar con la definición', async () => {
+    const { user, session } = await signedIn();
+    const wordId = await createWord(t, user, { term: 'bark', meaning: 'ladrar', nextReviewAt: ago(HOUR) });
+    await start(session).expect(200); // genera los ejercicios (y marca la definición pedida)
+    await t.prisma.vocabularyItem.update({
+      where: { id: wordId },
+      data: { definition: null, definitionRequestedAt: null },
+    });
+    await start(session).expect(200);
+    const second = fake.calls(EXERCISES)[1];
+    expect(second?.body?.items).toEqual([
+      expect.objectContaining({ ref: wordId, want_definition: true, exercise_types: ['cloze'] }),
+    ]);
   });
 });

@@ -2587,6 +2587,11 @@
           },
           "note": {
             "type": "string"
+          },
+          "definition": {
+            "type": "string",
+            "example": "the hard outer covering of a tree",
+            "description": "Definición de este sentido en el idioma que se aprende (PRD-03)."
           }
         },
         "required": [
@@ -2670,6 +2675,11 @@
           "primaryTranslation": {
             "type": "string",
             "example": "ladrar"
+          },
+          "definition": {
+            "type": "string",
+            "example": "to make the short, loud sound that a dog makes",
+            "description": "Definición breve en el idioma que se aprende, de la palabra en ese idioma (PRD-03). Falta en traducciones guardadas antes de esa versión o si no pasó las reglas de calidad."
           },
           "partOfSpeech": {
             "type": "string",
@@ -3051,6 +3061,11 @@
               "$ref": "#/components/schemas/SenseDto"
             }
           },
+          "definition": {
+            "type": "string",
+            "nullable": true,
+            "description": "Definición en el idioma que se aprende (PRD-03): pista de los huecos más avanzados."
+          },
           "notes": {
             "type": "string",
             "nullable": true
@@ -3101,6 +3116,7 @@
           "partOfSpeech",
           "register",
           "senses",
+          "definition",
           "notes",
           "lookupDirection",
           "origin",
@@ -3281,6 +3297,11 @@
               "$ref": "#/components/schemas/SenseDto"
             }
           },
+          "definition": {
+            "type": "string",
+            "nullable": true,
+            "description": "Definición en el idioma que se aprende (PRD-03): pista de los huecos más avanzados."
+          },
           "notes": {
             "type": "string",
             "nullable": true
@@ -3344,6 +3365,7 @@
           "partOfSpeech",
           "register",
           "senses",
+          "definition",
           "notes",
           "lookupDirection",
           "origin",
@@ -3374,6 +3396,12 @@
             "items": {
               "$ref": "#/components/schemas/SenseInputDto"
             }
+          },
+          "definition": {
+            "type": "string",
+            "maxLength": 300,
+            "nullable": true,
+            "description": "Definición en el idioma que se aprende, usada como pista (PRD-03). `null` o vacía la borra. Si cambia `meaning` y no se manda, se borra y se vuelve a pedir con los próximos ejercicios."
           },
           "examples": {
             "maxItems": 10,
@@ -3471,6 +3499,23 @@
           "hint": {
             "type": "string",
             "description": "Pista (huecos)."
+          },
+          "hintKind": {
+            "type": "string",
+            "enum": [
+              "translation",
+              "definition"
+            ],
+            "description": "Qué es la pista (PRD-03): la traducción, o la definición en el idioma que se aprende."
+          },
+          "hintLanguage": {
+            "type": "string",
+            "example": "en",
+            "description": "Idioma de la pista, para `lang`."
+          },
+          "translationHint": {
+            "type": "string",
+            "description": "Solo con `hintKind: \"definition\"`: la traducción para «Ver en español». Si se usa, mandar `hintRevealed: true` al responder (una correcta cuenta como `hard`)."
           },
           "term": {
             "type": "string",
@@ -4001,6 +4046,10 @@
             "type": "string",
             "format": "uuid",
             "description": "Generada por el cliente; un reintento con la misma clave no duplica."
+          },
+          "hintRevealed": {
+            "type": "boolean",
+            "description": "Se tocó «Ver en español» en un hueco con definición (PRD-03). Si es correcta, cuenta como `hard` y no se puede cambiar la calificación. En otros ejercicios se ignora."
           }
         },
         "required": [

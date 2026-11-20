@@ -90,4 +90,5 @@ Prisma Migrate no genera migraciones de reversión automáticas. La política es
 | Migración | Fase | Qué hace |
 |-----------|------|----------|
 | `20261020002014_exercise_reports` | 6 | Enum `exercise_report_reason`, tabla `exercise_reports` (FKs en cascada, única por persona y ejercicio, dos índices) y el `CHECK exercise_reports_comment_not_blank` escrito a mano. Aditiva: no toca datos existentes. Verificado que después `prisma migrate dev --create-only` no genera diferencias. |
+| `20261120143417_pista_definicion` | PRD-03 | Enum `hint_kind`; columnas `vocabulary_items.definition` y `definition_requested_at` (nulas), `practice_session_items.hint_kind` (nula) y `review_attempts.hint_revealed` (`false` por defecto). Aditiva: no toca datos existentes. |
 | `20261020010323_push_subscriptions` | 7 | Columna `user_preferences.last_reminder_on` (`date`, nula), tabla `push_subscriptions` (única por `endpoint`, índice por usuario, cascada) y los `CHECK` `push_subscriptions_endpoint_https` y `push_subscriptions_failure_count`. Aditiva. |

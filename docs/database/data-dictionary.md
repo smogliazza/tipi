@@ -131,6 +131,8 @@ Una sesión es válida si `revoked_at IS NULL AND now() < expires_at AND now() <
 | `part_of_speech` | `part_of_speech` | sí | — | — | Categoría gramatical del sentido principal. | `verb` |
 | `register` | `language_register` | sí | — | — | Registro del sentido principal. | `neutral` |
 | `senses` | `jsonb` | no | `'[]'` | `CHECK (jsonb_typeof(senses) = 'array')`; esquema validado en app | Sentidos alternativos (ver [formato](schema.md#vocabulary_itemssenses)). | `[{"meaning":"corteza"}]` |
+| `definition` | `varchar(300)` | sí | — | — | Definición breve en el idioma que se aprende, del sentido de `meaning` (PRD-03). Pista de los huecos avanzados. Viene de la caché de traducciones al guardar, del lote de ejercicios o de la persona. | `to make the short, loud sound that a dog makes` |
+| `definition_requested_at` | `timestamptz` | sí | — | — | Cuándo se le pidió la definición al servicio lingüístico; se pide una sola vez por significado. | — |
 | `notes` | `text` | sí | — | `CHECK (char_length(notes) <= 1000)` | Contexto o nota personal. | `Lo escuché en un podcast` |
 | `lookup_direction` | `lookup_direction` | no | — | — | Dirección en la que se buscó. | `to_native` |
 | `origin` | `content_origin` | no | — | `CHECK (origin IN ('provider','demo','manual'))` | Procedencia del significado. | `provider` |
@@ -262,6 +264,7 @@ Agregada en la Fase 6 (migración `20261020002014_exercise_reports`).
 | `vocabulary_item_id` | `uuid` | no | — | FK → `vocabulary_items.id` `ON DELETE CASCADE`; UK `(session_id, vocabulary_item_id)` | Palabra practicada. | — |
 | `exercise_id` | `uuid` | no | — | FK → `exercises.id` `ON DELETE CASCADE` | Ejercicio mostrado. | — |
 | `affects_schedule` | `boolean` | no | `true` | — | `false` en práctica extra. | `true` |
+| `hint_kind` | `hint_kind` | sí | — | — | Pista elegida al armar la sesión para un `cloze` (PRD-03): `translation` o `definition`. `NULL` en otros tipos y en sesiones anteriores. | `definition` |
 | `answered_at` | `timestamptz` | sí | — | — | Cuándo se respondió. | — |
 
 ---
@@ -289,6 +292,7 @@ Agregada en la Fase 6 (migración `20261020002014_exercise_reports`).
 | `idempotency_key` | `uuid` | no | — | UK `(user_id, idempotency_key)` | Clave enviada por el cliente para reintentos seguros. | — |
 | `answered_at` | `timestamptz` | no | `now()` | — | Momento de la respuesta (base del cálculo). | — |
 | `grade_adjusted_at` | `timestamptz` | sí | — | — | Si la persona cambió la calificación después ("Fue fácil"). | — |
+| `hint_revealed` | `boolean` | no | `false` | — | Tocó «Ver en español» en un hueco con definición (PRD-03): una correcta queda `hard` y no se puede ajustar. | `false` |
 
 ---
 

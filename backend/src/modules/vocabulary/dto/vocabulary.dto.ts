@@ -171,6 +171,21 @@ export class UpdateVocabularyDto {
   senses?: SenseInputDto[];
 
   @ApiProperty({
+    type: String,
+    maxLength: 300,
+    required: false,
+    nullable: true,
+    description:
+      'Definición en el idioma que se aprende, usada como pista (PRD-03). `null` o vacía la borra. Si cambia ' +
+      '`meaning` y no se manda, se borra y se vuelve a pedir con los próximos ejercicios.',
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(300)
+  definition?: string | null;
+
+  @ApiProperty({
     type: [ExampleInputDto],
     required: false,
     maxItems: 10,
@@ -301,6 +316,13 @@ export class VocabularyItemDto {
 
   @ApiProperty({ type: [SenseDto] })
   senses!: SenseDto[];
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Definición en el idioma que se aprende (PRD-03): pista de los huecos más avanzados.',
+  })
+  definition!: string | null;
 
   @ApiProperty({ nullable: true, type: String })
   notes!: string | null;

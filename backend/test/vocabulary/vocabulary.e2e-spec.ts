@@ -273,6 +273,34 @@ describe('GET/PATCH/DELETE /vocabulary/:id', () => {
     });
   });
 
+  it('definición (PRD-03): se edita, se borra, y al cambiar el significado se vuelve a pedir', async () => {
+    const session = await signedIn();
+    const id = (await save(session, BARK)).body.id as string;
+    const patch = (data: Record<string, unknown>) =>
+      request(t.server).patch(`/api/v1/vocabulary/${id}`).set(session.headers).send(data).expect(200);
+
+    expect((await patch({ definition: '  to make a loud sound  ' })).body.definition).toBe('to make a loud sound');
+    await t.prisma.vocabularyItem.update({ where: { id }, data: { definitionRequestedAt: new Date() } });
+    // Otro cambio no la toca.
+    expect((await patch({ notes: 'x' })).body.definition).toBe('to make a loud sound');
+
+    // Cambia el significado sin mandar definición: la vieja describía el anterior.
+    expect((await patch({ meaning: 'corteza' })).body.definition).toBeNull();
+    const word = await t.prisma.vocabularyItem.findUniqueOrThrow({ where: { id } });
+    expect(word.definitionRequestedAt).toBeNull();
+
+    // Cambia el significado mandando la definición del sentido nuevo.
+    expect((await patch({ meaning: 'ladrar', definition: 'the sound a dog makes' })).body.definition).toBe(
+      'the sound a dog makes',
+    );
+    expect((await patch({ definition: null })).body.definition).toBeNull();
+    await request(t.server)
+      .patch(`/api/v1/vocabulary/${id}`)
+      .set(session.headers)
+      .send({ definition: 'x'.repeat(301) })
+      .expect(400);
+  });
+
   it('archivar suspende los repasos y desarchivar los reanuda', async () => {
     const session = await signedIn();
     const id = (await save(session, BARK)).body.id as string;

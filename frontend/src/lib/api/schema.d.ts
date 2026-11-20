@@ -891,6 +891,11 @@ export interface components {
             /** @enum {string} */
             register?: "neutral" | "formal" | "informal" | "colloquial" | "slang" | "technical";
             note?: string;
+            /**
+             * @description Definición de este sentido en el idioma que se aprende (PRD-03).
+             * @example the hard outer covering of a tree
+             */
+            definition?: string;
         };
         TranslationExampleDto: {
             /**
@@ -930,6 +935,11 @@ export interface components {
             targetLanguage: string;
             /** @example ladrar */
             primaryTranslation: string;
+            /**
+             * @description Definición breve en el idioma que se aprende, de la palabra en ese idioma (PRD-03). Falta en traducciones guardadas antes de esa versión o si no pasó las reglas de calidad.
+             * @example to make the short, loud sound that a dog makes
+             */
+            definition?: string;
             /** @enum {string|null} */
             partOfSpeech: "noun" | "verb" | "adjective" | "adverb" | "pronoun" | "preposition" | "conjunction" | "interjection" | "determiner" | "phrase" | "idiom" | "other" | null;
             /** @enum {string|null} */
@@ -1026,6 +1036,8 @@ export interface components {
             /** @enum {string|null} */
             register: "neutral" | "formal" | "informal" | "colloquial" | "slang" | "technical" | null;
             senses: components["schemas"]["SenseDto"][];
+            /** @description Definición en el idioma que se aprende (PRD-03): pista de los huecos más avanzados. */
+            definition: string | null;
             notes: string | null;
             /** @enum {string} */
             lookupDirection: "to_native" | "to_learning";
@@ -1083,6 +1095,8 @@ export interface components {
             /** @enum {string|null} */
             register: "neutral" | "formal" | "informal" | "colloquial" | "slang" | "technical" | null;
             senses: components["schemas"]["SenseDto"][];
+            /** @description Definición en el idioma que se aprende (PRD-03): pista de los huecos más avanzados. */
+            definition: string | null;
             notes: string | null;
             /** @enum {string} */
             lookupDirection: "to_native" | "to_learning";
@@ -1106,6 +1120,8 @@ export interface components {
             notes?: string | null;
             /** @description Reemplaza todos los sentidos. */
             senses?: components["schemas"]["SenseInputDto"][];
+            /** @description Definición en el idioma que se aprende, usada como pista (PRD-03). `null` o vacía la borra. Si cambia `meaning` y no se manda, se borra y se vuelve a pedir con los próximos ejercicios. */
+            definition?: string | null;
             /** @description Reemplaza todos los ejemplos (quedan con origen `manual`). */
             examples?: components["schemas"]["ExampleInputDto"][];
             /** @description Archivar pausa los repasos sin borrar la palabra. */
@@ -1146,6 +1162,18 @@ export interface components {
             options?: components["schemas"]["OptionDto"][];
             /** @description Pista (huecos). */
             hint?: string;
+            /**
+             * @description Qué es la pista (PRD-03): la traducción, o la definición en el idioma que se aprende.
+             * @enum {string}
+             */
+            hintKind?: "translation" | "definition";
+            /**
+             * @description Idioma de la pista, para `lang`.
+             * @example en
+             */
+            hintLanguage?: string;
+            /** @description Solo con `hintKind: "definition"`: la traducción para «Ver en español». Si se usa, mandar `hintRevealed: true` al responder (una correcta cuenta como `hard`). */
+            translationHint?: string;
             /** @description Término a recordar (recuerdo). */
             term?: string;
         };
@@ -1318,6 +1346,8 @@ export interface components {
              * @description Generada por el cliente; un reintento con la misma clave no duplica.
              */
             idempotencyKey: string;
+            /** @description Se tocó «Ver en español» en un hueco con definición (PRD-03). Si es correcta, cuenta como `hard` y no se puede cambiar la calificación. En otros ejercicios se ignora. */
+            hintRevealed?: boolean;
         };
         SessionProgressDto: {
             answered: number;

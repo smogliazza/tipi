@@ -68,6 +68,7 @@ export function toItemDto(row: ItemRow): VocabularyItemDto {
     partOfSpeech: row.partOfSpeech,
     register: row.register,
     senses: toSenses(row.senses),
+    definition: row.definition,
     notes: row.notes,
     lookupDirection: row.lookupDirection,
     origin: row.origin as VocabularyItemDto['origin'],

@@ -43,6 +43,7 @@ export function makeItem(overrides: Partial<VocabularyItem> = {}): VocabularyIte
     partOfSpeech: 'verb',
     register: 'neutral',
     senses: [],
+    definition: null,
     notes: null,
     lookupDirection: 'to_native',
     origin: 'manual',
